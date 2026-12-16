@@ -2,9 +2,9 @@
 
 import { useTable } from "@tanstack/react-table"
 
-import { FitTable } from "@/registry/new-york/fit-table/components/fit-table"
-import { columns, type Issue } from "@/registry/new-york/fit-table-demo/columns"
-import { features } from "@/registry/new-york/fit-table-demo/data-table-features"
+import { FitTable } from "@/registry/new-york/blocks/fit-table/components/fit-table"
+import { columns, type Issue } from "@/registry/new-york/blocks/fit-table-demo/columns"
+import { features } from "@/registry/new-york/blocks/fit-table-demo/data-table-features"
 
 export function FitTableDemo({ data }: { data: Issue[] }) {
   const table = useTable({

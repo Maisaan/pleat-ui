@@ -3,8 +3,8 @@
 import { createColumnHelper, type Column } from "@tanstack/react-table"
 import { ArrowDown, ArrowUp, ArrowUpDown, MoreHorizontal } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
-import type { DataTableFeatures } from "@/registry/new-york/fit-table-demo/data-table-features"
+import { Button } from "@/registry/new-york/ui/button"
+import type { DataTableFeatures } from "@/registry/new-york/blocks/fit-table-demo/data-table-features"
 
 export type Issue = {
   key: string

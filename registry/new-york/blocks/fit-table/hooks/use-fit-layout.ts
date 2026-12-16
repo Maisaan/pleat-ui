@@ -8,7 +8,7 @@ import {
   isSameLayout,
   type FitLayout,
   type FitLayoutInput,
-} from "@/registry/new-york/fit-table/lib/fit-layout"
+} from "@/registry/new-york/blocks/fit-table/lib/fit-layout"
 
 const useIsomorphicLayoutEffect =
   typeof window === "undefined" ? React.useEffect : React.useLayoutEffect

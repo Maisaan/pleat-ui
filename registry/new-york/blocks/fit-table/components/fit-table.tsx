@@ -16,7 +16,7 @@ import {
 import { ArrowDown, ArrowUp, ChevronRight } from "lucide-react"
 
 import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
+import { Button } from "@/registry/new-york/ui/button"
 import {
   Table,
   TableBody,
@@ -24,13 +24,13 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table"
-import { useFitLayout } from "@/registry/new-york/fit-table/hooks/use-fit-layout"
+} from "@/registry/new-york/ui/table"
+import { useFitLayout } from "@/registry/new-york/blocks/fit-table/hooks/use-fit-layout"
 import type {
   FitColumnRole,
   FitLayout,
   MeasuredColumn,
-} from "@/registry/new-york/fit-table/lib/fit-layout"
+} from "@/registry/new-york/blocks/fit-table/lib/fit-layout"
 
 export type FitColumnMeta = {
   priority?: number

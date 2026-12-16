@@ -7,7 +7,7 @@ import {
   tableFeatures,
 } from "@tanstack/react-table"
 
-import type { FitColumnMeta } from "@/registry/new-york/fit-table/components/fit-table"
+import type { FitColumnMeta } from "@/registry/new-york/blocks/fit-table/components/fit-table"
 
 export const features = tableFeatures({
   columnPinningFeature,
