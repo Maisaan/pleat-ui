@@ -4,7 +4,7 @@
 set -euo pipefail
 
 work_dir=$1
-item_url=${2:-http://localhost:3104/r/pleat-table.json}
+item_url=${2:-http://localhost:3104/r/table.json}
 repo_dir=$(cd "$(dirname "$0")/.." && pwd)
 demo_dir=$repo_dir/registry/new-york/blocks/pleat-table-demo
 

@@ -13,8 +13,8 @@ export default function Home() {
       </header>
       <main className="flex flex-col gap-4 rounded-lg border p-4">
         <div className="flex items-center justify-between gap-4">
-          <code className="text-muted-foreground text-sm">npx shadcn@latest add &lt;registry-url&gt;/r/pleat-table.json</code>
-          <OpenInV0Button name="pleat-table" className="w-fit" />
+          <code className="text-muted-foreground text-sm">npx shadcn@latest add &lt;registry-url&gt;/r/table.json</code>
+          <OpenInV0Button name="table" className="w-fit" />
         </div>
         <PleatTablePlayground />
       </main>

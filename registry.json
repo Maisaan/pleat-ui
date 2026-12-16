@@ -4,7 +4,7 @@
   "homepage": "https://github.com/Maisaan/pleat-ui",
   "items": [
     {
-      "name": "pleat-table",
+      "name": "table",
       "type": "registry:component",
       "title": "Pleat Table",
       "description": "A TanStack Table view that never scrolls sideways. When columns stop fitting, low-priority columns move into expandable rows, then must-have columns stack under the title.",
