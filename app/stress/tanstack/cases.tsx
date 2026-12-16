@@ -387,6 +387,7 @@ function StringMeta({ width }: { width: number }) {
   const table = useTable({ features: stringMetaFeatures, columns: stringMetaColumns, data: people, getRowId: (p) => p.id })
   return (
     <Frame name="string-meta" width={width}>
+      {/* @ts-expect-error -- meta that conflicts with FitColumnMeta is rejected at compile time */}
       <FitTable table={table} />
     </Frame>
   )
