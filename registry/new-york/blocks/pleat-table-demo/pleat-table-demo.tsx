@@ -5,10 +5,8 @@ import { useTable } from "@tanstack/react-table"
 import { CircleCheck, Trash2 } from "lucide-react"
 
 import { Button } from "@/registry/new-york/ui/button"
-import {
-  PleatTable,
-  PleatTablePagination,
-} from "@/registry/new-york/blocks/pleat-table/components/pleat-table"
+import { PleatTable } from "@/registry/new-york/blocks/pleat-table/components/pleat-table"
+import { PleatTablePagination } from "@/registry/new-york/blocks/pleat-table-pagination/components/pleat-table-pagination"
 import { columns, features, type Issue } from "@/registry/new-york/blocks/pleat-table-demo/columns"
 
 const PAGE_SIZES = [5, 10, 20]

@@ -13,11 +13,13 @@ cd "$work_dir"
 CI=1 pnpm dlx shadcn@latest init -d -n next-app --no-monorepo </dev/null
 cd next-app
 CI=1 pnpm dlx shadcn@latest add "$item_url" -y </dev/null
+CI=1 pnpm dlx shadcn@latest add "${item_url%table.json}table-pagination.json" -y </dev/null
 
 mkdir -p components/demo
 rewrite_imports() {
   sed -e 's#@/registry/new-york/ui/#@/components/ui/#' \
       -e 's#@/registry/new-york/blocks/pleat-table/components/pleat-table#@/components/pleat-table#' \
+      -e 's#@/registry/new-york/blocks/pleat-table-pagination/components/pleat-table-pagination#@/components/pleat-table-pagination#' \
       -e 's#@/registry/new-york/blocks/pleat-table-demo/#@/components/demo/#' "$1"
 }
 for file in columns.tsx pleat-table-demo.tsx; do

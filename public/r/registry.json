@@ -32,6 +32,26 @@
           "type": "registry:lib"
         }
       ]
+    },
+    {
+      "name": "table-pagination",
+      "type": "registry:component",
+      "title": "Pleat Table Pagination",
+      "description": "An optional pagination bar for TanStack Table that drops controls as its container narrows, so it never scrolls sideways either.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.1",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "native-select"
+      ],
+      "files": [
+        {
+          "path": "registry/new-york/blocks/pleat-table-pagination/components/pleat-table-pagination.tsx",
+          "type": "registry:component"
+        }
+      ]
     }
   ]
 }
