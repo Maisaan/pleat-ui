@@ -5,8 +5,13 @@ import { useTable } from "@tanstack/react-table"
 import { CircleCheck, Trash2 } from "lucide-react"
 
 import { Button } from "@/registry/new-york/ui/button"
-import { PleatTable } from "@/registry/new-york/blocks/pleat-table/components/pleat-table"
+import {
+  PleatTable,
+  PleatTablePagination,
+} from "@/registry/new-york/blocks/pleat-table/components/pleat-table"
 import { columns, features, type Issue } from "@/registry/new-york/blocks/pleat-table-demo/columns"
+
+const PAGE_SIZES = [5, 10, 20]
 
 export function PleatTableDemo({ initialIssues }: { initialIssues: Issue[] }) {
   const [issues, setIssues] = React.useState(initialIssues)
@@ -18,6 +23,7 @@ export function PleatTableDemo({ initialIssues }: { initialIssues: Issue[] }) {
     initialState: {
       columnPinning: { start: ["select"], end: ["actions"] },
       sorting: [{ id: "dueInDays", desc: false }],
+      pagination: { pageIndex: 0, pageSize: PAGE_SIZES[0] },
     },
   })
 
@@ -33,39 +39,42 @@ export function PleatTableDemo({ initialIssues }: { initialIssues: Issue[] }) {
   }
 
   return (
-    <PleatTable
-      table={table}
-      className="rounded-md border"
-      selectionActions={() => (
-        <>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="size-8"
-            aria-label="Mark done"
-            title="Mark done"
-            onClick={() =>
-              updateSelected((selected, rest) =>
-                [...selected.map((issue) => ({ ...issue, status: "done" as const, progress: 100 })), ...rest]
-              )
-            }
-          >
-            <CircleCheck />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="text-destructive hover:text-destructive size-8"
-            aria-label="Delete"
-            title="Delete"
-            onClick={() => updateSelected((_selected, rest) => rest)}
-          >
-            <Trash2 />
-          </Button>
-        </>
-      )}
-    />
+    <div className="flex flex-col gap-3">
+      <PleatTable
+        table={table}
+        className="rounded-md border"
+        selectionActions={() => (
+          <>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-8"
+              aria-label="Mark done"
+              title="Mark done"
+              onClick={() =>
+                updateSelected((selected, rest) =>
+                  [...selected.map((issue) => ({ ...issue, status: "done" as const, progress: 100 })), ...rest]
+                )
+              }
+            >
+              <CircleCheck />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="text-destructive hover:text-destructive size-8"
+              aria-label="Delete"
+              title="Delete"
+              onClick={() => updateSelected((_selected, rest) => rest)}
+            >
+              <Trash2 />
+            </Button>
+          </>
+        )}
+      />
+      <PleatTablePagination table={table} pageSizes={PAGE_SIZES} />
+    </div>
   )
 }

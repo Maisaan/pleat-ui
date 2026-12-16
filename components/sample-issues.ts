@@ -4,6 +4,11 @@ export const shortIssues: Issue[] = [
   { key: "ENG-412", title: "Fix flaky checkout test", repo: "web/checkout", status: "in-progress", progress: 64, assignees: ["AK", "BL"], dueInDays: 2, priority: 2, labels: ["bug", "ci"], cost: 1240 },
   { key: "ENG-398", title: "Migrate auth to passkeys", repo: "api/auth", status: "blocked", progress: 20, assignees: ["AK", "BL", "CM"], dueInDays: -3, priority: 1, labels: ["security"], cost: -310 },
   { key: "ENG-377", title: "Dark mode for settings", repo: "web/settings", status: "done", progress: 100, assignees: ["DN"], dueInDays: 9, priority: 3, labels: ["ui"], cost: 80 },
+  { key: "ENG-421", title: "Cache avatar thumbnails", repo: "web/profile", status: "todo", progress: 0, assignees: ["EO"], dueInDays: 5, priority: 3, labels: ["perf"], cost: 150 },
+  { key: "ENG-409", title: "Rate limit login attempts", repo: "api/auth", status: "in-progress", progress: 40, assignees: ["CM"], dueInDays: 1, priority: 1, labels: ["security"], cost: 420 },
+  { key: "ENG-388", title: "Export invoices as CSV", repo: "web/billing", status: "todo", progress: 0, assignees: ["FP", "GQ"], dueInDays: 14, priority: 2, labels: ["billing"], cost: 600 },
+  { key: "ENG-366", title: "Retry failed webhooks", repo: "api/webhooks", status: "done", progress: 100, assignees: ["BL"], dueInDays: -1, priority: 2, labels: ["reliability"], cost: 210 },
+  { key: "ENG-352", title: "Keyboard shortcuts help", repo: "web/shell", status: "todo", progress: 10, assignees: [], priority: 3, labels: ["ui", "a11y"] },
 ]
 
 export const longIssues: Issue[] = [
@@ -19,7 +24,7 @@ export const longIssues: Issue[] = [
     labels: ["incident", "payments", "infrastructure", "needs-triage"],
     cost: 1234567.89,
   },
-  { key: "ENG-398", title: "Migrate auth to passkeys", repo: "api/auth", status: "blocked", progress: null, assignees: [], dueInDays: -3, priority: 1, labels: [], cost: null },
+  { key: "ENG-398", title: "Migrate auth to passkeys", repo: "api/auth", status: "blocked", assignees: [], dueInDays: -3, priority: 1, labels: [] },
   {
     key: "ENG-377",
     title: "Dark mode for settings, notifications, billing, and the onboarding checklist",
@@ -31,5 +36,30 @@ export const longIssues: Issue[] = [
     priority: 3,
     labels: ["ui", "design-system", "accessibility"],
     cost: 80,
+  },
+  {
+    key: "ENG-104388",
+    title: "Export every invoice, credit note and refund as CSV with per-region tax breakdowns for the finance team",
+    repo: "web/billing/exports",
+    status: "todo",
+    progress: 0,
+    assignees: ["FP", "GQ", "HR", "IS"],
+    dueInDays: 14,
+    priority: 2,
+    labels: ["billing", "finance", "exports"],
+    cost: 98000,
+  },
+  { key: "ENG-366", title: "Retry failed webhooks", repo: "api/webhooks", status: "done", assignees: [], priority: 2, labels: [] },
+  {
+    key: "ENG-352",
+    title: "Keyboard shortcuts help overlay with searchable commands and per-platform modifier keys",
+    repo: "web/shell/command-palette",
+    status: "in-progress",
+    progress: 35,
+    assignees: ["AK", "DN"],
+    dueInDays: 6,
+    priority: 3,
+    labels: ["ui", "a11y", "keyboard"],
+    cost: 1500,
   },
 ]

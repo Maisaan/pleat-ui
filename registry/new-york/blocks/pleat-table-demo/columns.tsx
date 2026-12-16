@@ -3,7 +3,9 @@
 import * as React from "react"
 import {
   createColumnHelper,
+  createPaginatedRowModel,
   createSortedRowModel,
+  rowPaginationFeature,
   rowSelectionFeature,
   rowSortingFeature,
   tableFeatures,
@@ -23,12 +25,12 @@ export type Issue = {
   title: string
   repo: string
   status: "todo" | "in-progress" | "blocked" | "done"
-  progress: number | null
+  progress?: number
   assignees: string[]
-  dueInDays: number | null
+  dueInDays?: number
   priority: 1 | 2 | 3
   labels: string[]
-  cost: number | null
+  cost?: number
 }
 
 const STATUS_LABEL: Record<Issue["status"], string> = {
@@ -45,7 +47,9 @@ export const features = tableFeatures({
   ...pleatTableFeatures,
   rowSelectionFeature,
   rowSortingFeature,
+  rowPaginationFeature,
   sortedRowModel: createSortedRowModel(),
+  paginatedRowModel: createPaginatedRowModel(),
 })
 
 const columnHelper = createColumnHelper<typeof features, Issue>()
@@ -102,10 +106,11 @@ export const columns = columnHelper.columns([
   }),
   columnHelper.accessor("progress", {
     header: PleatTableSortHeader,
+    sortUndefined: "last",
     meta: { label: "Progress", priority: 1, width: 140 },
     cell: ({ getValue }) => {
       const progress = getValue()
-      if (progress === null) return null
+      if (progress === undefined) return null
       return (
         <div className="flex items-center gap-2">
           <div className="bg-primary/15 h-1.5 flex-1 overflow-hidden rounded-full">
@@ -141,10 +146,11 @@ export const columns = columnHelper.columns([
   }),
   columnHelper.accessor("dueInDays", {
     header: PleatTableSortHeader,
+    sortUndefined: "last",
     meta: { label: "Due", priority: 2 },
     cell: ({ getValue }) => {
       const days = getValue()
-      if (days === null) return null
+      if (days === undefined) return null
       return days < 0 ? <span className="text-destructive">Overdue {-days}d</span> : <span>in {days} days</span>
     },
   }),
@@ -176,10 +182,11 @@ export const columns = columnHelper.columns([
   }),
   columnHelper.accessor("cost", {
     header: PleatTableSortHeader,
+    sortUndefined: "last",
     meta: { label: "Cost", priority: 4 },
     cell: ({ getValue }) => {
       const cost = getValue()
-      if (cost === null) return null
+      if (cost === undefined) return null
       return (
         <span className={cost < 0 ? "text-destructive font-mono tabular-nums" : "font-mono tabular-nums"}>
           {cost.toLocaleString("en-US", { style: "currency", currency: "USD" })}
