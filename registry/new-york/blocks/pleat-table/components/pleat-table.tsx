@@ -20,10 +20,12 @@ import {
   type Table as TanStackTable,
   type TableFeatures,
 } from "@tanstack/react-table"
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight } from "lucide-react"
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/registry/new-york/ui/button"
+import { Checkbox } from "@/registry/new-york/ui/checkbox"
+import { NativeSelect, NativeSelectOption } from "@/registry/new-york/ui/native-select"
 import {
   Table,
   TableCell,
@@ -67,6 +69,10 @@ type PleatRow = Row<CalledFeatures, RowData>
 
 const DEFAULT_TITLE_MIN_WIDTH = 180
 const EXPANDER_CELL_CLASS = "px-1 text-center"
+const DETAIL_TRACK_WIDTH = 104
+const DETAIL_COLUMN_GAP = 16
+const INDETERMINATE_CHECKBOX_CLASS =
+  "data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary dark:data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground [&[data-state=indeterminate]_svg]:hidden data-[state=indeterminate]:after:mx-auto data-[state=indeterminate]:after:block data-[state=indeterminate]:after:h-0.5 data-[state=indeterminate]:after:w-2 data-[state=indeterminate]:after:rounded-full data-[state=indeterminate]:after:bg-current data-[state=indeterminate]:after:content-['']"
 const INTERACTIVE_SELECTOR = [
   "a",
   "button",
@@ -124,7 +130,10 @@ function ariaSort(column: PleatColumn, canSort: boolean) {
 type PleatTableProps<TFeatures extends PleatTableFeatures, TData extends RowData> = Omit<
   React.ComponentProps<"div">,
   "children"
-> & { table: TanStackTable<TFeatures, TData> }
+> & {
+  table: TanStackTable<TFeatures, TData>
+  selectionActions?: () => React.ReactNode
+}
 
 function PleatTable<TFeatures extends PleatTableFeatures, TData extends RowData>({
   table,
@@ -141,8 +150,12 @@ function PleatTable<TFeatures extends PleatTableFeatures, TData extends RowData>
 function PleatTableRoot({
   table,
   className,
+  selectionActions,
   ...props
-}: Omit<React.ComponentProps<"div">, "children"> & { table: PleatTableInstance }) {
+}: Omit<React.ComponentProps<"div">, "children"> & {
+  table: PleatTableInstance
+  selectionActions?: () => React.ReactNode
+}) {
   const containerRef = React.useRef<HTMLDivElement>(null)
   const [measureTable, setMeasureTable] = React.useState<HTMLTableElement | null>(null)
 
@@ -176,7 +189,13 @@ function PleatTableRoot({
       className={cn("relative w-full [--pleat-first-line:1.25rem]", className)}
       {...props}
     >
-      <PleatTableView table={table} headers={headers} layout={layout} titleColumn={titleColumn} />
+      <PleatTableView
+        table={table}
+        headers={headers}
+        layout={layout}
+        titleColumn={titleColumn}
+        selectionActions={selectionActions}
+      />
       {/* After the view, so a fixed id rendered in a cell resolves to the visible copy. */}
       <PleatTableMeasure ref={setMeasureTable} table={table} headers={headers} />
     </div>
@@ -250,11 +269,13 @@ function PleatTableView({
   headers,
   layout,
   titleColumn,
+  selectionActions,
 }: {
   table: PleatTableInstance
   headers: PleatHeader[]
   layout: PleatLayout
   titleColumn: PleatColumn | undefined
+  selectionActions?: () => React.ReactNode
 }) {
   const [expandedRowIds, setExpandedRowIds] = React.useState<ReadonlySet<string>>(new Set())
   const detailsIdPrefix = React.useId()
@@ -273,6 +294,8 @@ function PleatTableView({
   const startHeaders = shownHeaders.filter((header) => header.column.getIsPinned() === "start")
   const endHeaders = shownHeaders.filter((header) => header.column.getIsPinned() === "end")
   const restColumnCount = shownHeaders.length - startHeaders.length + (canExpand ? 1 : 0)
+  const selectedCount = canSelect ? table.getSelectedRowModel().rows.length : 0
+  const showsSelectionBar = selectionActions !== undefined && selectedCount > 0
 
   const toggleRow = (rowId: string) =>
     setExpandedRowIds((current) => {
@@ -310,24 +333,35 @@ function PleatTableView({
       )}
       <TableHeader>
         <TableRow>
-          {isStacked ? (
+          {showsSelectionBar || isStacked ? (
             <>
               {startHeaders.map((header) => (
                 <TableHead key={header.id}>
                   <FlexRender header={header} />
                 </TableHead>
               ))}
-              <TableHead colSpan={restColumnCount} aria-label={titleColumn && columnLabel(titleColumn)}>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="truncate">{titleColumn && columnLabel(titleColumn)}</span>
-                  <div className="flex min-w-0 items-center gap-1">
-                    {canSort && <PleatTableSortControl columns={headers.map((header) => header.column)} />}
-                    {endHeaders.map((header) => (
-                      <FlexRender key={header.id} header={header} />
-                    ))}
+              {showsSelectionBar ? (
+                <TableHead colSpan={restColumnCount}>
+                  <PleatTableSelectionBar
+                    count={selectedCount}
+                    onClear={() => table.resetRowSelection()}
+                  >
+                    {selectionActions()}
+                  </PleatTableSelectionBar>
+                </TableHead>
+              ) : (
+                <TableHead colSpan={restColumnCount} aria-label={titleColumn && columnLabel(titleColumn)}>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate">{titleColumn && columnLabel(titleColumn)}</span>
+                    <div className="flex min-w-0 items-center gap-1">
+                      {canSort && <PleatTableSortControl columns={headers.map((header) => header.column)} />}
+                      {endHeaders.map((header) => (
+                        <FlexRender key={header.id} header={header} />
+                      ))}
+                    </div>
                   </div>
-                </div>
-              </TableHead>
+                </TableHead>
+              )}
             </>
           ) : (
             <>
@@ -360,7 +394,7 @@ function PleatTableView({
               data-slot="pleat-table-row-group"
               data-state={canSelect && row.getIsSelected() ? "selected" : undefined}
               data-expanded={isExpanded || undefined}
-              className="hover:bg-muted/50 data-[state=selected]:bg-muted border-b transition-colors last:border-b-0"
+              className="hover:bg-muted/50 data-[state=selected]:bg-muted transition-colors [&>tr:last-child>td]:border-b last:[&>tr:last-child>td]:border-b-0"
             >
               <tr
                 data-slot="table-row"
@@ -420,7 +454,7 @@ function PleatTableView({
                 <tr data-slot="pleat-table-details" id={detailsId}>
                   {startHeaders.length > 0 && <TableCell colSpan={startHeaders.length} />}
                   <TableCell colSpan={restColumnCount} className="pt-1 pb-3 whitespace-normal">
-                    <PleatTableDetails cells={details} />
+                    <PleatTableDetails cells={details} columnWidths={layout.columnWidths} />
                   </TableCell>
                 </tr>
               )}
@@ -428,6 +462,37 @@ function PleatTableView({
           )
         })}
     </Table>
+  )
+}
+
+function PleatTableSelectionBar({
+  count,
+  onClear,
+  children,
+}: {
+  count: number
+  onClear: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <div data-slot="pleat-table-selection-bar" className="flex items-center justify-between gap-2">
+      <div className="flex min-w-0 items-center gap-1">
+        <span role="status" className="truncate font-medium tabular-nums">
+          {count} selected
+        </span>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="size-8"
+          aria-label="Clear selection"
+          onClick={onClear}
+        >
+          <X />
+        </Button>
+      </div>
+      <div className="flex shrink-0 items-center gap-1">{children}</div>
+    </div>
   )
 }
 
@@ -451,11 +516,27 @@ function PleatTableExpandButton({
   )
 }
 
-function PleatTableDetails({ cells }: { cells: PleatCell[] }) {
+// Snapping widths to shared tracks keeps detail items aligned in columns across wrapped lines.
+function detailItemWidth(naturalWidth: number) {
+  const trackCount = Math.max(1, Math.ceil(naturalWidth / DETAIL_TRACK_WIDTH))
+  return trackCount * DETAIL_TRACK_WIDTH + (trackCount - 1) * DETAIL_COLUMN_GAP
+}
+
+function PleatTableDetails({
+  cells,
+  columnWidths,
+}: {
+  cells: PleatCell[]
+  columnWidths: PleatLayout["columnWidths"]
+}) {
   return (
-    <dl className="grid grid-cols-[repeat(auto-fill,minmax(min(6rem,100%),1fr))] gap-x-4 gap-y-3">
+    <dl className="flex flex-wrap gap-y-3" style={{ columnGap: DETAIL_COLUMN_GAP }}>
       {cells.map((cell) => (
-        <div key={cell.id} className="min-w-0">
+        <div
+          key={cell.id}
+          className="max-w-full min-w-0"
+          style={{ flexBasis: detailItemWidth(columnWidths[cell.column.id] ?? 0) }}
+        >
           <dt className="text-muted-foreground text-xs">{columnLabel(cell.column)}</dt>
           <dd className="mt-0.5 [overflow-wrap:anywhere]">
             <FlexRender cell={cell} />
@@ -473,22 +554,23 @@ function PleatTableSortControl({ columns }: { columns: PleatColumn[] }) {
 
   return (
     <div className="flex min-w-0 items-center gap-1">
-      <select
+      <NativeSelect
+        size="sm"
         aria-label="Sort by"
         value={primary?.id ?? ""}
         onChange={(event) => {
           const column = sortable.find((candidate) => candidate.id === event.target.value)
           column?.toggleSorting(false)
         }}
-        className="border-input bg-background h-8 max-w-40 min-w-0 truncate rounded-md border px-2 text-sm font-normal"
+        className="max-w-40 truncate font-normal"
       >
-        {!primary && <option value="">Sort by…</option>}
+        {!primary && <NativeSelectOption value="">Sort by…</NativeSelectOption>}
         {sortable.map((column) => (
-          <option key={column.id} value={column.id}>
+          <NativeSelectOption key={column.id} value={column.id}>
             {columnLabel(column)}
-          </option>
+          </NativeSelectOption>
         ))}
-      </select>
+      </NativeSelect>
       {primary && (
         <Button
           type="button"
@@ -531,36 +613,26 @@ function PleatTableSelectAll({
 }: {
   table: Pick<
     PleatTableInstance,
-    "getIsAllRowsSelected" | "getIsSomeRowsSelected" | "getToggleAllRowsSelectedHandler"
+    "getIsAllRowsSelected" | "getIsSomeRowsSelected" | "toggleAllRowsSelected"
   >
 }) {
   const isAllSelected = table.getIsAllRowsSelected()
   return (
-    <input
-      type="checkbox"
+    <Checkbox
       aria-label="Select all"
-      className="accent-primary size-4"
-      checked={isAllSelected}
-      ref={(input) => {
-        if (input) input.indeterminate = table.getIsSomeRowsSelected() && !isAllSelected
-      }}
-      onChange={table.getToggleAllRowsSelectedHandler()}
+      className={INDETERMINATE_CHECKBOX_CLASS}
+      checked={isAllSelected || (table.getIsSomeRowsSelected() && "indeterminate")}
+      onCheckedChange={(checked) => table.toggleAllRowsSelected(checked === true)}
     />
   )
 }
 
-function PleatTableSelectRow({
-  row,
-}: {
-  row: Pick<PleatRow, "getIsSelected" | "getToggleSelectedHandler">
-}) {
+function PleatTableSelectRow({ row }: { row: Pick<PleatRow, "getIsSelected" | "toggleSelected"> }) {
   return (
-    <input
-      type="checkbox"
+    <Checkbox
       aria-label="Select row"
-      className="accent-primary size-4"
       checked={row.getIsSelected()}
-      onChange={row.getToggleSelectedHandler()}
+      onCheckedChange={(checked) => row.toggleSelected(checked === true)}
     />
   )
 }

@@ -286,8 +286,8 @@ function StressBody({ name }: { name: string }) {
   if (name === "grouped") return <GroupedTable />
   if (name === "noRowId") return <NoRowIdTable />
   if (name === "visibility") return <VisibilityTable />
-  if (name === "demoShort") return <PleatTableDemo data={shortIssues} />
-  if (name === "demoLong") return <PleatTableDemo data={longIssues} />
+  if (name === "demoShort") return <PleatTableDemo initialIssues={shortIssues} />
+  if (name === "demoLong") return <PleatTableDemo initialIssues={longIssues} />
   if (name === "mutate") return <MutatingTable />
   const scenario = SCENARIOS[name]
   if (!scenario) return <p>Unknown scenario {name}</p>

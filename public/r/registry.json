@@ -14,7 +14,9 @@
       ],
       "registryDependencies": [
         "table",
-        "button"
+        "button",
+        "checkbox",
+        "native-select"
       ],
       "files": [
         {

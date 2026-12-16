@@ -1,15 +1,19 @@
 "use client"
 
+import * as React from "react"
 import { useTable } from "@tanstack/react-table"
+import { CircleCheck, Trash2 } from "lucide-react"
 
+import { Button } from "@/registry/new-york/ui/button"
 import { PleatTable } from "@/registry/new-york/blocks/pleat-table/components/pleat-table"
 import { columns, features, type Issue } from "@/registry/new-york/blocks/pleat-table-demo/columns"
 
-export function PleatTableDemo({ data }: { data: Issue[] }) {
+export function PleatTableDemo({ initialIssues }: { initialIssues: Issue[] }) {
+  const [issues, setIssues] = React.useState(initialIssues)
   const table = useTable({
     features,
     columns,
-    data,
+    data: issues,
     getRowId: (issue) => issue.key,
     initialState: {
       columnPinning: { start: ["select"], end: ["actions"] },
@@ -17,5 +21,51 @@ export function PleatTableDemo({ data }: { data: Issue[] }) {
     },
   })
 
-  return <PleatTable table={table} className="rounded-md border" />
+  const updateSelected = (update: (selected: Issue[], rest: Issue[]) => Issue[]) => {
+    const selectedKeys = new Set(table.getSelectedRowModel().rows.map((row) => row.id))
+    setIssues((current) =>
+      update(
+        current.filter((issue) => selectedKeys.has(issue.key)),
+        current.filter((issue) => !selectedKeys.has(issue.key))
+      )
+    )
+    table.resetRowSelection()
+  }
+
+  return (
+    <PleatTable
+      table={table}
+      className="rounded-md border"
+      selectionActions={() => (
+        <>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-8"
+            aria-label="Mark done"
+            title="Mark done"
+            onClick={() =>
+              updateSelected((selected, rest) =>
+                [...selected.map((issue) => ({ ...issue, status: "done" as const, progress: 100 })), ...rest]
+              )
+            }
+          >
+            <CircleCheck />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="text-destructive hover:text-destructive size-8"
+            aria-label="Delete"
+            title="Delete"
+            onClick={() => updateSelected((_selected, rest) => rest)}
+          >
+            <Trash2 />
+          </Button>
+        </>
+      )}
+    />
+  )
 }

@@ -45,7 +45,10 @@ export function PleatTablePlayground() {
           className="max-w-full min-w-60 resize-x overflow-hidden"
           style={{ width: width ?? "100%" }}
         >
-          <PleatTableDemo data={showLongContent ? longIssues : shortIssues} />
+          <PleatTableDemo
+            key={showLongContent ? "long" : "short"}
+            initialIssues={showLongContent ? longIssues : shortIssues}
+          />
         </div>
       </div>
       <p className="text-muted-foreground text-xs">Drag the bottom-right corner to resize.</p>

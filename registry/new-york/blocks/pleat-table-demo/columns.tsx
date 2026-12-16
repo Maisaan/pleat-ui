@@ -90,7 +90,7 @@ export const columns = columnHelper.columns([
       if (progress === null) return null
       return (
         <div className="flex items-center gap-2">
-          <div className="bg-muted h-1.5 flex-1 overflow-hidden rounded-full">
+          <div className="bg-primary/15 h-1.5 flex-1 overflow-hidden rounded-full">
             <div className="bg-primary h-full rounded-full" style={{ width: `${progress}%` }} />
           </div>
           <span className="w-9 text-right font-mono text-xs tabular-nums">{progress}%</span>
@@ -106,14 +106,14 @@ export const columns = columnHelper.columns([
       const assignees = getValue()
       const hiddenCount = assignees.length - MAX_AVATARS
       return (
-        <div className="flex -space-x-1.5">
+        <div className="flex -space-x-1">
           {assignees.slice(0, MAX_AVATARS).map((initials) => (
-            <span key={initials} className="bg-secondary ring-background grid size-6 place-items-center rounded-full text-[10px] font-semibold ring-2">
+            <span key={initials} className="bg-background ring-background grid size-7 place-items-center rounded-full border text-[11px] font-semibold ring-2">
               {initials}
             </span>
           ))}
           {hiddenCount > 0 && (
-            <span className="bg-muted text-muted-foreground ring-background grid size-6 place-items-center rounded-full text-[10px] ring-2">
+            <span className="bg-background text-muted-foreground ring-background grid size-7 place-items-center rounded-full border text-[11px] ring-2">
               +{hiddenCount}
             </span>
           )}
@@ -145,12 +145,12 @@ export const columns = columnHelper.columns([
       return (
         <div className="flex min-w-0 gap-1">
           {labels.slice(0, MAX_LABELS).map((label) => (
-            <span key={label} title={label} className="bg-secondary max-w-28 truncate rounded px-1.5 py-0.5 text-[11px]">
+            <span key={label} title={label} className="bg-background max-w-28 truncate rounded border px-1.5 py-0.5 text-xs">
               {label}
             </span>
           ))}
           {hiddenCount > 0 && (
-            <span className="text-muted-foreground shrink-0 rounded border px-1.5 py-0.5 text-[11px]">+{hiddenCount}</span>
+            <span className="text-muted-foreground shrink-0 px-1 py-0.5 text-xs">+{hiddenCount}</span>
           )}
         </div>
       )

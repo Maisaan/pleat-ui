@@ -32,8 +32,8 @@ import { longIssues, shortIssues } from "@/components/demo/sample-issues"
 export default function Page() {
   return (
     <main className="mx-auto flex max-w-5xl flex-col gap-6 p-4">
-      <PleatTableDemo data={shortIssues} />
-      <PleatTableDemo data={longIssues} />
+      <PleatTableDemo initialIssues={shortIssues} />
+      <PleatTableDemo initialIssues={longIssues} />
     </main>
   )
 }
