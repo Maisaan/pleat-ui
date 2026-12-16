@@ -15,7 +15,7 @@ const useIsomorphicLayoutEffect =
 
 export function usePleatLayout(
   containerRef: React.RefObject<HTMLElement | null>,
-  measureRef: React.RefObject<HTMLElement | null>,
+  measureElement: HTMLElement | null,
   readInput: (container: HTMLElement, measure: HTMLElement) => PleatLayoutInput
 ): PleatLayout {
   const [layout, setLayout] = React.useState<PleatLayout>(INITIAL_LAYOUT)
@@ -25,9 +25,8 @@ export function usePleatLayout(
   useIsomorphicLayoutEffect(() => {
     updateRef.current = () => {
       const container = containerRef.current
-      const measure = measureRef.current
-      if (!container || !measure) return
-      const input = readInput(container, measure)
+      if (!container || !measureElement) return
+      const input = readInput(container, measureElement)
       setLayout((current) => {
         const next = computePleatLayout(input, current)
         return isSameLayout(current, next) ? current : next
@@ -39,9 +38,9 @@ export function usePleatLayout(
   useIsomorphicLayoutEffect(() => {
     const observer = new ResizeObserver(() => updateRef.current())
     if (containerRef.current) observer.observe(containerRef.current)
-    if (measureRef.current) observer.observe(measureRef.current)
+    if (measureElement) observer.observe(measureElement)
     return () => observer.disconnect()
-  }, [containerRef, measureRef])
+  }, [containerRef, measureElement])
 
   return layout
 }

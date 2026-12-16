@@ -3,6 +3,7 @@
 "use no memo"
 
 import * as React from "react"
+import { createPortal } from "react-dom"
 import {
   columnPinningFeature,
   columnVisibilityFeature,
@@ -144,12 +145,12 @@ function PleatTableRoot({
   ...props
 }: Omit<React.ComponentProps<"div">, "children"> & { table: PleatTableInstance }) {
   const containerRef = React.useRef<HTMLDivElement>(null)
-  const measureRef = React.useRef<HTMLTableElement>(null)
+  const [measureTable, setMeasureTable] = React.useState<HTMLTableElement | null>(null)
 
   const headers = table.getHeaderGroups().at(-1)?.headers ?? []
   const titleColumn = findTitleColumn(headers)
 
-  const layout = usePleatLayout(containerRef, measureRef, (container, measure) => {
+  const layout = usePleatLayout(containerRef, measureTable, (container, measure) => {
     const widthOf = (selector: string) =>
       Math.ceil(measure.querySelector(selector)?.getBoundingClientRect().width ?? 0)
     return {
@@ -178,7 +179,7 @@ function PleatTableRoot({
     >
       <PleatTableView table={table} headers={headers} layout={layout} titleColumn={titleColumn} />
       {/* After the view, so a fixed id rendered in a cell resolves to the visible copy. */}
-      <PleatTableMeasure ref={measureRef} table={table} headers={headers} />
+      <PleatTableMeasure ref={setMeasureTable} table={table} headers={headers} />
     </div>
   )
 }
@@ -192,40 +193,55 @@ function PleatTableMeasure({
   table: PleatTableInstance
   headers: PleatHeader[]
 }) {
+  const [ownForm, setOwnForm] = React.useState<HTMLFormElement | null>(null)
+  // Radio groups and form submission are scoped by form owner, so the copy's fields get a form of their own.
+  // It's created by hand because React warns about a <form> inside the page's <form>.
+  const attachOwnForm = React.useCallback((host: HTMLDivElement) => {
+    const form = document.createElement("form")
+    host.append(form)
+    setOwnForm(form)
+    return () => form.remove()
+  }, [])
+
   return (
     <div
+      ref={attachOwnForm}
       aria-hidden
       inert
       className="pointer-events-none invisible absolute inset-x-0 top-0 h-0 overflow-hidden"
     >
-      {/* Disabled so the copy's form fields are never submitted or validated. */}
-      <fieldset disabled className="contents">
-        <table ref={ref} className="w-max text-sm">
-          <thead>
-            <tr>
-              {headers.map((header) => (
-                <TableHead key={header.id} data-pleat-column={header.column.id}>
-                  <FlexRender header={header} />
-                </TableHead>
-              ))}
-              <TableHead data-pleat-expander className={EXPANDER_CELL_CLASS}>
-                <PleatTableExpandButton expanded={false} />
-              </TableHead>
-            </tr>
-          </thead>
-          <tbody>
-            {table.getRowModel().rows.map((row) => (
-              <tr key={row.id}>
-                {row.getVisibleCells().map((cell) => (
-                  <TableCell key={cell.id}>
-                    <FlexRender cell={cell} />
-                  </TableCell>
+      {ownForm &&
+        createPortal(
+          // Disabled so fields that name the page's form by id are still never submitted or validated.
+          <fieldset disabled className="contents">
+            <table ref={ref} className="w-max text-sm">
+              <thead>
+                <tr>
+                  {headers.map((header) => (
+                    <TableHead key={header.id} data-pleat-column={header.column.id}>
+                      <FlexRender header={header} />
+                    </TableHead>
+                  ))}
+                  <TableHead data-pleat-expander className={EXPANDER_CELL_CLASS}>
+                    <PleatTableExpandButton expanded={false} />
+                  </TableHead>
+                </tr>
+              </thead>
+              <tbody>
+                {table.getRowModel().rows.map((row) => (
+                  <tr key={row.id}>
+                    {row.getVisibleCells().map((cell) => (
+                      <TableCell key={cell.id}>
+                        <FlexRender cell={cell} />
+                      </TableCell>
+                    ))}
+                  </tr>
                 ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </fieldset>
+              </tbody>
+            </table>
+          </fieldset>,
+          ownForm
+        )}
     </div>
   )
 }
