@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "fit-table",
+  "homepage": "https://example.com",
+  "items": [
+    {
+      "name": "fit-table",
+      "type": "registry:component",
+      "title": "Fit Table",
+      "description": "A TanStack Table view that never scrolls sideways. When columns stop fitting, low-priority columns move into expandable rows, then must-have columns stack under the title.",
+      "dependencies": ["@tanstack/react-table@^9.3.1", "lucide-react"],
+      "registryDependencies": ["table", "button"],
+      "files": [
+        { "path": "registry/new-york/fit-table/components/fit-table.tsx", "type": "registry:component" },
+        { "path": "registry/new-york/fit-table/hooks/use-fit-layout.ts", "type": "registry:hook" },
+        { "path": "registry/new-york/fit-table/lib/fit-layout.ts", "type": "registry:lib" }
+      ]
+    }
+  ]
+}
