@@ -1,10 +1,21 @@
 "use client"
 
-import { createColumnHelper, type Column } from "@tanstack/react-table"
-import { ArrowDown, ArrowUp, ArrowUpDown, MoreHorizontal } from "lucide-react"
+import {
+  createColumnHelper,
+  createSortedRowModel,
+  rowSelectionFeature,
+  rowSortingFeature,
+  tableFeatures,
+} from "@tanstack/react-table"
+import { MoreHorizontal } from "lucide-react"
 
 import { Button } from "@/registry/new-york/ui/button"
-import type { DataTableFeatures } from "@/registry/new-york/blocks/fit-table-demo/data-table-features"
+import {
+  fitTableFeatures,
+  FitTableSelectAll,
+  FitTableSelectRow,
+  FitTableSortHeader,
+} from "@/registry/new-york/blocks/fit-table/components/fit-table"
 
 export type Issue = {
   key: string
@@ -29,47 +40,19 @@ const PRIORITY_LABEL = { 1: "Urgent", 2: "High", 3: "Low" } as const
 const MAX_AVATARS = 3
 const MAX_LABELS = 2
 
-const columnHelper = createColumnHelper<DataTableFeatures, Issue>()
+export const features = tableFeatures({
+  ...fitTableFeatures,
+  rowSelectionFeature,
+  rowSortingFeature,
+  sortedRowModel: createSortedRowModel(),
+})
 
-function SortableHeader<TValue>({ column, label }: { column: Column<DataTableFeatures, Issue, TValue>; label: string }) {
-  const sorted = column.getIsSorted()
-  const Icon = sorted === "asc" ? ArrowUp : sorted === "desc" ? ArrowDown : ArrowUpDown
-  return (
-    <Button variant="ghost" size="sm" className="-ml-2 h-8 max-w-[calc(100%+0.5rem)]" onClick={column.getToggleSortingHandler()}>
-      <span className="truncate">{label}</span>
-      <Icon className="size-3.5 shrink-0 opacity-60" />
-    </Button>
-  )
-}
+const columnHelper = createColumnHelper<typeof features, Issue>()
 
 export const columns = columnHelper.columns([
-  columnHelper.display({
-    id: "select",
-    enableSorting: false,
-    header: ({ table }) => (
-      <input
-        type="checkbox"
-        aria-label="Select all"
-        className="accent-primary size-4"
-        checked={table.getIsAllRowsSelected()}
-        ref={(input) => {
-          if (input) input.indeterminate = table.getIsSomeRowsSelected()
-        }}
-        onChange={table.getToggleAllRowsSelectedHandler()}
-      />
-    ),
-    cell: ({ row }) => (
-      <input
-        type="checkbox"
-        aria-label={`Select ${row.original.key}`}
-        className="accent-primary size-4"
-        checked={row.getIsSelected()}
-        onChange={row.getToggleSelectedHandler()}
-      />
-    ),
-  }),
+  columnHelper.display({ id: "select", header: FitTableSelectAll, cell: FitTableSelectRow }),
   columnHelper.accessor("title", {
-    header: ({ column }) => <SortableHeader column={column} label="Issue" />,
+    header: FitTableSortHeader,
     meta: { label: "Issue" },
     cell: ({ row }) => (
       <div className="min-w-0">
@@ -100,7 +83,7 @@ export const columns = columnHelper.columns([
     ),
   }),
   columnHelper.accessor("progress", {
-    header: ({ column }) => <SortableHeader column={column} label="Progress" />,
+    header: FitTableSortHeader,
     meta: { label: "Progress", priority: 1, width: 140 },
     cell: ({ getValue }) => {
       const progress = getValue()
@@ -139,7 +122,7 @@ export const columns = columnHelper.columns([
     },
   }),
   columnHelper.accessor("dueInDays", {
-    header: ({ column }) => <SortableHeader column={column} label="Due" />,
+    header: FitTableSortHeader,
     meta: { label: "Due", priority: 2 },
     cell: ({ getValue }) => {
       const days = getValue()
@@ -148,7 +131,7 @@ export const columns = columnHelper.columns([
     },
   }),
   columnHelper.accessor("priority", {
-    header: ({ column }) => <SortableHeader column={column} label="Priority" />,
+    header: FitTableSortHeader,
     meta: { label: "Priority", priority: 3 },
     cell: ({ getValue }) => PRIORITY_LABEL[getValue()],
   }),
@@ -174,7 +157,7 @@ export const columns = columnHelper.columns([
     },
   }),
   columnHelper.accessor("cost", {
-    header: ({ column }) => <SortableHeader column={column} label="Cost" />,
+    header: FitTableSortHeader,
     meta: { label: "Cost", priority: 4 },
     cell: ({ getValue }) => {
       const cost = getValue()
@@ -188,7 +171,6 @@ export const columns = columnHelper.columns([
   }),
   columnHelper.display({
     id: "actions",
-    enableSorting: false,
     cell: ({ row }) => (
       <Button variant="ghost" size="icon" className="size-8" aria-label={`Actions for ${row.original.key}`}>
         <MoreHorizontal />
