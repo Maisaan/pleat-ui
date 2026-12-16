@@ -26,7 +26,6 @@ import { cn } from "@/lib/utils"
 import { Button } from "@/registry/new-york/ui/button"
 import {
   Table,
-  TableBody,
   TableCell,
   TableHead,
   TableHeader,
@@ -274,7 +273,6 @@ function PleatTableView({
   const startHeaders = shownHeaders.filter((header) => header.column.getIsPinned() === "start")
   const endHeaders = shownHeaders.filter((header) => header.column.getIsPinned() === "end")
   const restColumnCount = shownHeaders.length - startHeaders.length + (canExpand ? 1 : 0)
-  const titleSpansEnd = endHeaders.every((header) => !header.column.columnDef.header)
 
   const toggleRow = (rowId: string) =>
     setExpandedRowIds((current) => {
@@ -319,25 +317,17 @@ function PleatTableView({
                   <FlexRender header={header} />
                 </TableHead>
               ))}
-              <TableHead
-                colSpan={titleSpansEnd ? restColumnCount : 1}
-                aria-label={titleColumn && columnLabel(titleColumn)}
-              >
+              <TableHead colSpan={restColumnCount} aria-label={titleColumn && columnLabel(titleColumn)}>
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate">{titleColumn && columnLabel(titleColumn)}</span>
-                  {canSort && <PleatTableSortControl columns={headers.map((header) => header.column)} />}
+                  <div className="flex min-w-0 items-center gap-1">
+                    {canSort && <PleatTableSortControl columns={headers.map((header) => header.column)} />}
+                    {endHeaders.map((header) => (
+                      <FlexRender key={header.id} header={header} />
+                    ))}
+                  </div>
                 </div>
               </TableHead>
-              {!titleSpansEnd && (
-                <>
-                  {endHeaders.map((header) => (
-                    <TableHead key={header.id}>
-                      <FlexRender header={header} />
-                    </TableHead>
-                  ))}
-                  {expanderHead}
-                </>
-              )}
             </>
           ) : (
             <>
@@ -355,7 +345,6 @@ function PleatTableView({
           )}
         </TableRow>
       </TableHeader>
-      <TableBody>
         {rows.map((row, rowIndex) => {
           const cells = row.getVisibleCells()
           const facts = cells.filter((cell) => isStackedFact(cell.column))
@@ -365,11 +354,17 @@ function PleatTableView({
           const detailsId = `${detailsIdPrefix}-details-${rowIndex}`
 
           return (
-            <React.Fragment key={row.id}>
-              <TableRow
-                data-state={canSelect && row.getIsSelected() ? "selected" : undefined}
-                data-expanded={isExpanded || undefined}
-                className={cn(hasDetails && "cursor-pointer", isExpanded && "bg-muted/50 border-b-0")}
+            // One tbody per row, so the row and its details share hover, selection and the bottom border.
+            <tbody
+              key={row.id}
+              data-slot="pleat-table-row-group"
+              data-state={canSelect && row.getIsSelected() ? "selected" : undefined}
+              data-expanded={isExpanded || undefined}
+              className="hover:bg-muted/50 data-[state=selected]:bg-muted border-b transition-colors last:border-b-0"
+            >
+              <tr
+                data-slot="table-row"
+                className={cn(hasDetails && "cursor-pointer")}
                 onClick={
                   hasDetails
                     ? (event) => {
@@ -420,23 +415,18 @@ function PleatTableView({
                     )}
                   </TableCell>
                 )}
-              </TableRow>
+              </tr>
               {isExpanded && (
-                <TableRow
-                  data-slot="pleat-table-details"
-                  id={detailsId}
-                  className="bg-muted/50 hover:bg-muted/50"
-                >
+                <tr data-slot="pleat-table-details" id={detailsId}>
                   {startHeaders.length > 0 && <TableCell colSpan={startHeaders.length} />}
-                  <TableCell colSpan={restColumnCount} className="pt-0 pb-3 whitespace-normal">
+                  <TableCell colSpan={restColumnCount} className="pt-1 pb-3 whitespace-normal">
                     <PleatTableDetails cells={details} />
                   </TableCell>
-                </TableRow>
+                </tr>
               )}
-            </React.Fragment>
+            </tbody>
           )
         })}
-      </TableBody>
     </Table>
   )
 }
@@ -463,7 +453,7 @@ function PleatTableExpandButton({
 
 function PleatTableDetails({ cells }: { cells: PleatCell[] }) {
   return (
-    <dl className="grid grid-cols-[repeat(auto-fill,minmax(min(8rem,100%),1fr))] gap-x-4 gap-y-3">
+    <dl className="grid grid-cols-[repeat(auto-fill,minmax(min(6rem,100%),1fr))] gap-x-4 gap-y-3">
       {cells.map((cell) => (
         <div key={cell.id} className="min-w-0">
           <dt className="text-muted-foreground text-xs">{columnLabel(cell.column)}</dt>
@@ -544,14 +534,15 @@ function PleatTableSelectAll({
     "getIsAllRowsSelected" | "getIsSomeRowsSelected" | "getToggleAllRowsSelectedHandler"
   >
 }) {
+  const isAllSelected = table.getIsAllRowsSelected()
   return (
     <input
       type="checkbox"
       aria-label="Select all"
       className="accent-primary size-4"
-      checked={table.getIsAllRowsSelected()}
+      checked={isAllSelected}
       ref={(input) => {
-        if (input) input.indeterminate = table.getIsSomeRowsSelected()
+        if (input) input.indeterminate = table.getIsSomeRowsSelected() && !isAllSelected
       }}
       onChange={table.getToggleAllRowsSelectedHandler()}
     />
