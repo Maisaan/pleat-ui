@@ -120,3 +120,11 @@
     @apply bg-background text-foreground;
   }
 }
+
+.shiki span {
+  color: var(--shiki-light);
+}
+
+.dark .shiki span {
+  color: var(--shiki-dark);
+}

@@ -51,6 +51,45 @@
           "type": "registry:component"
         }
       ]
+    },
+    {
+      "name": "table-demo",
+      "type": "registry:block",
+      "title": "Pleat Table Demo",
+      "description": "An issue tracker built with Pleat Table: sorting, row selection with bulk actions, and pagination. Resize the window to watch columns fold into rows.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.1",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://maisaan.github.io/pleat-ui/r/table.json",
+        "https://maisaan.github.io/pleat-ui/r/table-pagination.json",
+        "button",
+        "checkbox"
+      ],
+      "files": [
+        {
+          "path": "registry/new-york/blocks/pleat-table-demo/page.tsx",
+          "type": "registry:page",
+          "target": "app/pleat-table/page.tsx"
+        },
+        {
+          "path": "registry/new-york/blocks/pleat-table-demo/pleat-table-demo.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/new-york/blocks/pleat-table-demo/columns.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/new-york/blocks/pleat-table-demo/selection-cells.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/new-york/blocks/pleat-table-demo/sample-issues.ts",
+          "type": "registry:lib"
+        }
+      ]
     }
   ]
 }

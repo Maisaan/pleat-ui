@@ -32,7 +32,7 @@ export type Issue = {
   cost?: number
 }
 
-const STATUS_LABEL: Record<Issue["status"], string> = {
+export const STATUS_LABEL: Record<Issue["status"], string> = {
   todo: "Todo",
   "in-progress": "In progress",
   blocked: "Blocked",

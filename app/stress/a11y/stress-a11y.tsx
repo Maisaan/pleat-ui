@@ -4,7 +4,7 @@ import * as React from "react"
 import { createPortal } from "react-dom"
 import { createColumnHelper, useTable } from "@tanstack/react-table"
 
-import { shortIssues } from "@/components/sample-issues"
+import { shortIssues } from "@/registry/new-york/blocks/pleat-table-demo/sample-issues"
 import { PleatTable } from "@/registry/new-york/blocks/pleat-table/components/pleat-table"
 import { columns, features, type Issue } from "@/registry/new-york/blocks/pleat-table-demo/columns"
 

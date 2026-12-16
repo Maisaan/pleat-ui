@@ -185,6 +185,7 @@ type PleatTableProps<TFeatures extends PleatTableFeatures, TData extends RowData
 > & {
   table: TanStackTable<TFeatures, TData>
   selectionActions?: () => React.ReactNode
+  onLayoutChange?: (layout: PleatLayout) => void
 }
 
 function PleatTable<TFeatures extends PleatTableFeatures, TData extends RowData>({
@@ -203,10 +204,12 @@ function PleatTableRoot({
   table,
   className,
   selectionActions,
+  onLayoutChange,
   ...props
 }: Omit<React.ComponentProps<"div">, "children"> & {
   table: PleatTableInstance
   selectionActions?: () => React.ReactNode
+  onLayoutChange?: (layout: PleatLayout) => void
 }) {
   const containerRef = React.useRef<HTMLDivElement>(null)
   const [measureTable, setMeasureTable] = React.useState<HTMLTableElement | null>(null)
@@ -232,6 +235,15 @@ function PleatTableRoot({
       ),
     }
   })
+
+  // Kept in a ref so an inline callback that sets state can't re-trigger the effect in a loop.
+  const onLayoutChangeRef = React.useRef(onLayoutChange)
+  React.useEffect(() => {
+    onLayoutChangeRef.current = onLayoutChange
+  })
+  React.useEffect(() => {
+    onLayoutChangeRef.current?.(layout)
+  }, [layout])
 
   return (
     <div
@@ -778,3 +790,4 @@ function PleatTableSortHeader({
 }
 
 export { PleatTable, PleatTableSortHeader }
+export type { PleatLayout }

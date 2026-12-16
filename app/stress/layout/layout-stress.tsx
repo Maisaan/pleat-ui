@@ -9,7 +9,7 @@ import {
   useTable,
 } from "@tanstack/react-table"
 
-import { longIssues, shortIssues } from "@/components/sample-issues"
+import { longIssues, shortIssues } from "@/registry/new-york/blocks/pleat-table-demo/sample-issues"
 import { PleatTable, pleatTableFeatures, PleatTableSortHeader } from "@/registry/new-york/blocks/pleat-table/components/pleat-table"
 import { PleatTableDemo } from "@/registry/new-york/blocks/pleat-table-demo/pleat-table-demo"
 

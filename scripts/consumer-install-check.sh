@@ -30,10 +30,9 @@ if [ "$component_base" = radix ]; then
         -e 's#@/registry/new-york/blocks/pleat-table-pagination/components/pleat-table-pagination#@/components/pleat-table-pagination#' \
         -e 's#@/registry/new-york/blocks/pleat-table-demo/#@/components/demo/#' "$1"
   }
-  for file in columns.tsx pleat-table-demo.tsx selection-cells.tsx; do
+  for file in columns.tsx pleat-table-demo.tsx selection-cells.tsx sample-issues.ts; do
     rewrite_imports "$demo_dir/$file" > "components/demo/$file"
   done
-  rewrite_imports "$repo_dir/components/sample-issues.ts" > components/demo/sample-issues.ts
 
   cat > app/page.tsx <<'PAGE'
 import { PleatTableDemo } from "@/components/demo/pleat-table-demo"

@@ -2,23 +2,63 @@
 
 import * as React from "react"
 
-import { longIssues, shortIssues } from "@/components/sample-issues"
+import { cn } from "@/lib/utils"
+import { ResizableFrame } from "@/components/resizable-frame"
+import { longIssues, shortIssues } from "@/registry/new-york/blocks/pleat-table-demo/sample-issues"
 import { PleatTableDemo } from "@/registry/new-york/blocks/pleat-table-demo/pleat-table-demo"
-import { Button } from "@/registry/new-york/ui/button"
+import type { PleatLayout } from "@/registry/new-york/blocks/pleat-table/components/pleat-table"
 
-const WIDTH_PRESETS = [
-  { label: "Phone", width: 320 },
-  { label: "Tablet", width: 560 },
-  { label: "Full", width: null },
-] as const
+const LAYOUT_STAGES = [
+  { kind: "table", label: "Table" },
+  { kind: "collapsed", label: "Collapsed" },
+  { kind: "stacked", label: "Stacked" },
+] as const satisfies { kind: PleatLayout["kind"]; label: string }[]
+
+function pluralizeColumns(count: number) {
+  return `${count} ${count === 1 ? "column" : "columns"}`
+}
+
+function describeLayout({ kind, hiddenColumnIds }: PleatLayout) {
+  const folded = pluralizeColumns(hiddenColumnIds.length)
+  switch (kind) {
+    case "table":
+      return "Every column fits."
+    case "collapsed":
+      return `${folded} moved into row details.`
+    case "stacked":
+      return `Must-have columns moved under the title. ${folded} in row details.`
+  }
+}
+
+function LayoutStatus({ layout }: { layout: PleatLayout }) {
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <span className="flex items-center gap-1">
+        {LAYOUT_STAGES.map((stage) => (
+          <span
+            key={stage.kind}
+            aria-current={stage.kind === layout.kind ? "step" : undefined}
+            className={cn(
+              "rounded-full border px-2 py-0.5",
+              stage.kind === layout.kind && "bg-foreground text-background border-foreground font-medium"
+            )}
+          >
+            {stage.label}
+          </span>
+        ))}
+      </span>
+      <span>{describeLayout(layout)}</span>
+    </p>
+  )
+}
 
 export function PleatTablePlayground() {
-  const [width, setWidth] = React.useState<number | null>(null)
   const [showLongContent, setShowLongContent] = React.useState(false)
+  const [layout, setLayout] = React.useState<PleatLayout | null>(null)
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2 text-sm">
+    <ResizableFrame
+      controls={
         <label className="text-muted-foreground flex items-center gap-2">
           <input
             type="checkbox"
@@ -28,30 +68,14 @@ export function PleatTablePlayground() {
           />
           Long content and empty values
         </label>
-        <span className="flex-1" />
-        {WIDTH_PRESETS.map((preset) => (
-          <Button
-            key={preset.label}
-            variant={width === preset.width ? "secondary" : "outline"}
-            size="sm"
-            onClick={() => setWidth(preset.width)}
-          >
-            {preset.label}
-          </Button>
-        ))}
-      </div>
-      <div className="rounded-lg border border-dashed p-3">
-        <div
-          className="max-w-full min-w-60 resize-x overflow-hidden"
-          style={{ width: width ?? "100%" }}
-        >
-          <PleatTableDemo
-            key={showLongContent ? "long" : "short"}
-            initialIssues={showLongContent ? longIssues : shortIssues}
-          />
-        </div>
-      </div>
-      <p className="text-muted-foreground text-xs">Drag the bottom-right corner to resize.</p>
-    </div>
+      }
+      status={layout && <LayoutStatus layout={layout} />}
+    >
+      <PleatTableDemo
+        key={showLongContent ? "long" : "short"}
+        initialIssues={showLongContent ? longIssues : shortIssues}
+        onLayoutChange={setLayout}
+      />
+    </ResizableFrame>
   )
 }
