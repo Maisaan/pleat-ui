@@ -22,18 +22,14 @@ type PaginationInstance = Table<{ rowPaginationFeature: typeof rowPaginationFeat
 const DEFAULT_PAGE_SIZES = [10, 20, 50]
 const PAGE_BUTTON_ICON_CLASS = "rtl:-scale-x-100"
 
-type PleatTablePaginationProps<TFeatures extends PaginatedFeatures, TData extends RowData> = Omit<
-  React.ComponentProps<"nav">,
-  "children"
-> & {
-  table: Table<TFeatures, TData>
+type PaginationNavProps = Omit<React.ComponentProps<"nav">, "children"> & {
   pageSizes?: number[]
 }
 
 function PleatTablePagination<TFeatures extends PaginatedFeatures, TData extends RowData>({
   table,
   ...props
-}: PleatTablePaginationProps<TFeatures, TData>) {
+}: PaginationNavProps & { table: Table<TFeatures, TData> }) {
   // Feature methods don't resolve on a generic TFeatures, so narrow to the one feature this bar uses.
   const paginationTable = table as unknown as PaginationInstance
   return (
@@ -48,10 +44,7 @@ function PleatTablePaginationBar({
   pageSizes = DEFAULT_PAGE_SIZES,
   className,
   ...props
-}: Omit<React.ComponentProps<"nav">, "children"> & {
-  table: PaginationInstance
-  pageSizes?: number[]
-}) {
+}: PaginationNavProps & { table: PaginationInstance }) {
   const { pageIndex, pageSize } = table.store.state.pagination
   const pageCount = Math.max(1, table.getPageCount())
 

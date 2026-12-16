@@ -12,6 +12,7 @@ import {
 } from "@tanstack/react-table"
 import { MoreHorizontal } from "lucide-react"
 
+import { cn } from "@/lib/utils"
 import { Button } from "@/registry/new-york/ui/button"
 import {
   pleatTableFeatures,
@@ -37,6 +38,12 @@ const STATUS_LABEL: Record<Issue["status"], string> = {
   "in-progress": "In progress",
   blocked: "Blocked",
   done: "Done",
+}
+const STATUS_DOT_COLOR: Record<Issue["status"], string> = {
+  todo: "bg-sky-500",
+  "in-progress": "bg-sky-500",
+  blocked: "bg-red-500",
+  done: "bg-emerald-500",
 }
 const PRIORITY_LABEL = { 1: "Urgent", 2: "High", 3: "Low" } as const
 const MAX_AVATARS = 3
@@ -94,15 +101,7 @@ export const columns = columnHelper.columns([
     enableHiding: false,
     cell: ({ getValue }) => (
       <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium">
-        <span
-          className={
-            getValue() === "done"
-              ? "size-1.5 shrink-0 rounded-full bg-emerald-500"
-              : getValue() === "blocked"
-                ? "size-1.5 shrink-0 rounded-full bg-red-500"
-                : "size-1.5 shrink-0 rounded-full bg-sky-500"
-          }
-        />
+        <span className={cn("size-1.5 shrink-0 rounded-full", STATUS_DOT_COLOR[getValue()])} />
         <span className="truncate">{STATUS_LABEL[getValue()]}</span>
       </span>
     ),
@@ -191,7 +190,7 @@ export const columns = columnHelper.columns([
       const cost = getValue()
       if (cost === undefined) return null
       return (
-        <span className={cost < 0 ? "text-destructive font-mono tabular-nums" : "font-mono tabular-nums"}>
+        <span className={cn("font-mono tabular-nums", cost < 0 && "text-destructive")}>
           {cost.toLocaleString("en-US", { style: "currency", currency: "USD" })}
         </span>
       )
