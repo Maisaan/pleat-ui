@@ -319,7 +319,10 @@ function PleatTableView({
   )
 
   return (
-    <Table className={isMeasured ? "table-fixed" : "table-auto"}>
+    <Table
+      data-layout={layout.kind}
+      className={cn("group/pleat-table", isMeasured ? "table-fixed" : "table-auto")}
+    >
       {isMeasured && (
         <colgroup>
           {shownHeaders.map(({ column }) => (

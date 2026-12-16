@@ -1,5 +1,6 @@
 "use client"
 
+import * as React from "react"
 import {
   createColumnHelper,
   createSortedRowModel,
@@ -49,6 +50,19 @@ export const features = tableFeatures({
 
 const columnHelper = createColumnHelper<typeof features, Issue>()
 
+function PathWithBreaks({ path }: { path: string }) {
+  return path.split("/").map((segment, index) => (
+    <React.Fragment key={index}>
+      {index > 0 && (
+        <>
+          /<wbr />
+        </>
+      )}
+      {segment}
+    </React.Fragment>
+  ))
+}
+
 export const columns = columnHelper.columns([
   columnHelper.display({ id: "select", header: PleatTableSelectAll, cell: PleatTableSelectRow }),
   columnHelper.accessor("title", {
@@ -56,11 +70,15 @@ export const columns = columnHelper.columns([
     meta: { label: "Issue" },
     cell: ({ row }) => (
       <div className="min-w-0">
-        <div className="line-clamp-2 font-medium [overflow-wrap:anywhere]">
-          <span className="text-muted-foreground mr-1.5 font-mono text-xs font-normal">{row.original.key}</span>
+        <div className="line-clamp-2 font-medium [overflow-wrap:anywhere] group-data-[layout=stacked]/pleat-table:line-clamp-none">
+          <span className="text-muted-foreground mr-1.5 font-mono text-xs font-normal group-data-[layout=stacked]/pleat-table:block">
+            {row.original.key}
+          </span>
           {row.original.title}
         </div>
-        <div className="text-muted-foreground truncate text-xs">{row.original.repo}</div>
+        <div className="text-muted-foreground truncate text-xs [overflow-wrap:anywhere] group-data-[layout=stacked]/pleat-table:whitespace-normal">
+          <PathWithBreaks path={row.original.repo} />
+        </div>
       </div>
     ),
   }),
