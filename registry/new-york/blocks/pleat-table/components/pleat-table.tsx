@@ -289,11 +289,14 @@ function PleatTableView({
   const isDetail = (column: PleatColumn) => layout.hiddenColumnIds.includes(column.id)
   const isStackedFact = (column: PleatColumn) =>
     isStacked && columnRole(column, titleColumn) === "required"
-  const isShown = (column: PleatColumn) => !isDetail(column) && !isStackedFact(column)
+  const isFloatedAction = (column: PleatColumn) => isStacked && column.getIsPinned() === "end"
+  const isShown = (column: PleatColumn) =>
+    !isDetail(column) && !isStackedFact(column) && !isFloatedAction(column)
+  const hasExpanderColumn = canExpand && !isStacked
   const shownHeaders = headers.filter((header) => isShown(header.column))
   const startHeaders = shownHeaders.filter((header) => header.column.getIsPinned() === "start")
-  const endHeaders = shownHeaders.filter((header) => header.column.getIsPinned() === "end")
-  const restColumnCount = shownHeaders.length - startHeaders.length + (canExpand ? 1 : 0)
+  const endHeaders = headers.filter((header) => header.column.getIsPinned() === "end")
+  const restColumnCount = shownHeaders.length - startHeaders.length + (hasExpanderColumn ? 1 : 0)
   const selectedCount = canSelect ? table.getSelectedRowModel().rows.length : 0
   const showsSelectionBar = selectionActions !== undefined && selectedCount > 0
 
@@ -312,7 +315,7 @@ function PleatTableView({
     </div>
   )
 
-  const expanderHead = canExpand && (
+  const expanderHead = hasExpanderColumn && (
     <TableHead className={EXPANDER_CELL_CLASS}>
       <span className="sr-only">Details</span>
     </TableHead>
@@ -331,7 +334,7 @@ function PleatTableView({
               style={column === titleColumn ? undefined : { width: layout.columnWidths[column.id] }}
             />
           ))}
-          {canExpand && <col style={{ width: layout.expanderWidth }} />}
+          {hasExpanderColumn && <col style={{ width: layout.expanderWidth }} />}
         </colgroup>
       )}
       <TableHeader>
@@ -385,10 +388,18 @@ function PleatTableView({
         {rows.map((row, rowIndex) => {
           const cells = row.getVisibleCells()
           const facts = cells.filter((cell) => isStackedFact(cell.column))
+          const floatedActions = cells.filter((cell) => isFloatedAction(cell.column))
           const details = cells.filter((cell) => isDetail(cell.column) && hasValue(cell))
           const hasDetails = details.length > 0
           const isExpanded = hasDetails && expandedRowIds.has(row.id)
           const detailsId = `${detailsIdPrefix}-details-${rowIndex}`
+          const expandButton = hasDetails && (
+            <PleatTableExpandButton
+              expanded={isExpanded}
+              aria-controls={isExpanded ? detailsId : undefined}
+              onClick={() => toggleRow(row.id)}
+            />
+          )
 
           return (
             // One tbody per row, so the row and its details share hover, selection and the bottom border.
@@ -421,6 +432,18 @@ function PleatTableView({
                           isStacked && "align-top"
                         )}
                       >
+                        {(floatedActions.length > 0 || (isStacked && hasDetails)) && (
+                          // Floated so only the first lines of the title wrap around the actions.
+                          <div
+                            data-slot="pleat-table-row-actions"
+                            className="float-end -mt-1.5 ms-2 flex items-center gap-1"
+                          >
+                            {floatedActions.map((action) => (
+                              <FlexRender key={action.id} cell={action} />
+                            ))}
+                            {expandButton}
+                          </div>
+                        )}
                         <FlexRender cell={cell} />
                         {facts.length > 0 && (
                           <div
@@ -439,18 +462,8 @@ function PleatTableView({
                       </TableCell>
                     )
                   )}
-                {canExpand && (
-                  <TableCell className={cn(EXPANDER_CELL_CLASS, isStacked && "align-top")}>
-                    {firstLine(
-                      hasDetails && (
-                        <PleatTableExpandButton
-                          expanded={isExpanded}
-                          aria-controls={isExpanded ? detailsId : undefined}
-                          onClick={() => toggleRow(row.id)}
-                        />
-                      )
-                    )}
-                  </TableCell>
+                {hasExpanderColumn && (
+                  <TableCell className={EXPANDER_CELL_CLASS}>{expandButton}</TableCell>
                 )}
               </tr>
               {isExpanded && (
