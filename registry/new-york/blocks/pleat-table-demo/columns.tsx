@@ -15,10 +15,9 @@ import { MoreHorizontal } from "lucide-react"
 import { Button } from "@/registry/new-york/ui/button"
 import {
   pleatTableFeatures,
-  PleatTableSelectAll,
-  PleatTableSelectRow,
   PleatTableSortHeader,
 } from "@/registry/new-york/blocks/pleat-table/components/pleat-table"
+import { SelectPageCheckbox, SelectRowCheckbox } from "@/registry/new-york/blocks/pleat-table-demo/selection-cells"
 
 export type Issue = {
   key: string
@@ -68,7 +67,11 @@ function PathWithBreaks({ path }: { path: string }) {
 }
 
 export const columns = columnHelper.columns([
-  columnHelper.display({ id: "select", header: PleatTableSelectAll, cell: PleatTableSelectRow }),
+  columnHelper.display({
+    id: "select",
+    header: ({ table }) => <SelectPageCheckbox table={table} />,
+    cell: ({ row }) => <SelectRowCheckbox row={row} label={`Select ${row.original.key}`} />,
+  }),
   columnHelper.accessor("title", {
     header: PleatTableSortHeader,
     meta: { label: "Issue" },
@@ -196,6 +199,8 @@ export const columns = columnHelper.columns([
   }),
   columnHelper.display({
     id: "actions",
+    header: () => <span className="sr-only">Actions</span>,
+    meta: { label: "Actions" },
     cell: ({ row }) => (
       <Button variant="ghost" size="icon" className="size-8" aria-label={`Actions for ${row.original.key}`}>
         <MoreHorizontal />

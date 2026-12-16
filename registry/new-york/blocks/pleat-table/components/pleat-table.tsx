@@ -24,7 +24,6 @@ import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/registry/new-york/ui/button"
-import { Checkbox } from "@/registry/new-york/ui/checkbox"
 import { NativeSelect, NativeSelectOption } from "@/registry/new-york/ui/native-select"
 import {
   Table,
@@ -71,8 +70,29 @@ const DEFAULT_TITLE_MIN_WIDTH = 180
 const EXPANDER_CELL_CLASS = "px-1 text-center"
 const DETAIL_TRACK_WIDTH = 104
 const DETAIL_COLUMN_GAP = 16
-const INDETERMINATE_CHECKBOX_CLASS =
-  "data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary dark:data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground [&[data-state=indeterminate]_svg]:hidden data-[state=indeterminate]:after:mx-auto data-[state=indeterminate]:after:block data-[state=indeterminate]:after:h-0.5 data-[state=indeterminate]:after:w-2 data-[state=indeterminate]:after:rounded-full data-[state=indeterminate]:after:bg-current data-[state=indeterminate]:after:content-['']"
+const ROW_SELECTOR = 'tbody > tr[data-slot="table-row"]'
+const ROW_NAVIGATION_KEYS = ["ArrowUp", "ArrowDown", "Home", "End"]
+const CONTROL_GROUP_ATTRIBUTE = "data-pleat-controls"
+const EXPANDER_CONTROLS = "pleat:expander"
+const FOCUSABLE_SELECTOR = [
+  "a[href]",
+  "button:not(:disabled)",
+  "input:not(:disabled):not([type=hidden])",
+  "select:not(:disabled)",
+  "textarea:not(:disabled)",
+  "[contenteditable]:not([contenteditable=false])",
+  "[tabindex]:not([tabindex='-1'])",
+].join(", ")
+// Widgets that already use arrow keys or Escape themselves.
+const OWN_KEYS_WIDGET_SELECTOR = [
+  "input:not([type=checkbox]):not([type=button]):not([type=submit]):not([type=reset])",
+  "select",
+  "textarea",
+  "[contenteditable]:not([contenteditable=false])",
+  ...["slider", "radio", "combobox", "listbox", "option", "menuitem", "tab", "spinbutton"].map(
+    (role) => `[role=${role}]`
+  ),
+].join(", ")
 const INTERACTIVE_SELECTOR = [
   "a",
   "button",
@@ -90,9 +110,13 @@ const INTERACTIVE_SELECTOR = [
 
 type LabeledColumn = { id: string; columnDef: { header?: unknown; meta?: object } }
 
-function columnLabel({ id, columnDef: { header, meta } }: LabeledColumn) {
+function explicitColumnLabel({ columnDef: { header, meta } }: LabeledColumn) {
   if (meta && "label" in meta && typeof meta.label === "string") return meta.label
-  return typeof header === "string" ? header : id
+  return typeof header === "string" ? header : undefined
+}
+
+function columnLabel(column: LabeledColumn) {
+  return explicitColumnLabel(column) ?? column.id
 }
 
 function columnRole(column: PleatColumn, titleColumn: PleatColumn | undefined): PleatColumnRole {
@@ -119,6 +143,34 @@ function isRowToggleClick(event: React.MouseEvent<HTMLElement>) {
   const interactive = target.closest(INTERACTIVE_SELECTOR)
   if (interactive && currentTarget.contains(interactive)) return false
   return window.getSelection()?.isCollapsed !== false
+}
+
+function isOwnControlEvent({ target, currentTarget }: React.KeyboardEvent<HTMLElement>) {
+  // React bubbles portal events (menus, dialogs) through the table even though they render elsewhere.
+  if (!(target instanceof Element) || !currentTarget.contains(target)) return false
+  return !target.closest(OWN_KEYS_WIDGET_SELECTOR)
+}
+
+function controlInTargetRow(event: React.KeyboardEvent<HTMLElement>) {
+  const { target, currentTarget, key } = event
+  if (!isOwnControlEvent(event) || !(target instanceof HTMLElement)) return undefined
+  const row = target.closest(ROW_SELECTOR)
+  if (!row) return undefined
+
+  const rows = [...currentTarget.querySelectorAll(ROW_SELECTOR)]
+  const rowIndex = rows.indexOf(row)
+  const targetRowIndex =
+    key === "Home" ? 0 : key === "End" ? rows.length - 1 : rowIndex + (key === "ArrowDown" ? 1 : -1)
+  const targetRow = rows[targetRowIndex]
+  if (!targetRow || targetRow === row) return undefined
+
+  const group = target.closest(`[${CONTROL_GROUP_ATTRIBUTE}]`)
+  const groupKey = group?.getAttribute(CONTROL_GROUP_ATTRIBUTE)
+  const indexInGroup = group ? [...group.querySelectorAll(FOCUSABLE_SELECTOR)].indexOf(target) : 0
+  const targetGroup =
+    groupKey && targetRow.querySelector(`[${CONTROL_GROUP_ATTRIBUTE}="${CSS.escape(groupKey)}"]`)
+  const candidates = [...(targetGroup || targetRow).querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)]
+  return candidates[Math.min(Math.max(indexInGroup, 0), candidates.length - 1)]
 }
 
 function ariaSort(column: PleatColumn, canSort: boolean) {
@@ -278,7 +330,9 @@ function PleatTableView({
   selectionActions?: () => React.ReactNode
 }) {
   const [expandedRowIds, setExpandedRowIds] = React.useState<ReadonlySet<string>>(new Set())
-  const detailsIdPrefix = React.useId()
+  const rowIdPrefix = React.useId()
+  const headerRef = React.useRef<HTMLTableSectionElement>(null)
+  const isFocusInSelectionBar = React.useRef(false)
   const rows = table.getRowModel().rows
 
   const isMeasured = layout !== INITIAL_LAYOUT
@@ -289,16 +343,29 @@ function PleatTableView({
   const isDetail = (column: PleatColumn) => layout.hiddenColumnIds.includes(column.id)
   const isStackedFact = (column: PleatColumn) =>
     isStacked && columnRole(column, titleColumn) === "required"
-  const isFloatedAction = (column: PleatColumn) => isStacked && column.getIsPinned() === "end"
+  const isFooterAction = (column: PleatColumn) => isStacked && column.getIsPinned() === "end"
   const isShown = (column: PleatColumn) =>
-    !isDetail(column) && !isStackedFact(column) && !isFloatedAction(column)
+    !isDetail(column) && !isStackedFact(column) && !isFooterAction(column)
   const hasExpanderColumn = canExpand && !isStacked
   const shownHeaders = headers.filter((header) => isShown(header.column))
   const startHeaders = shownHeaders.filter((header) => header.column.getIsPinned() === "start")
   const endHeaders = headers.filter((header) => header.column.getIsPinned() === "end")
   const restColumnCount = shownHeaders.length - startHeaders.length + (hasExpanderColumn ? 1 : 0)
+  const startColumnsWidth = startHeaders.reduce(
+    (sum, { column }) => sum + (layout.columnWidths[column.id] ?? 0),
+    0
+  )
   const selectedCount = canSelect ? table.getSelectedRowModel().rows.length : 0
   const showsSelectionBar = selectionActions !== undefined && selectedCount > 0
+  const titleLabel = titleColumn && columnLabel(titleColumn)
+
+  React.useEffect(() => {
+    if (showsSelectionBar || !isFocusInSelectionBar.current) return
+    isFocusInSelectionBar.current = false
+    if (document.activeElement === document.body) {
+      headerRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)?.focus()
+    }
+  })
 
   const toggleRow = (rowId: string) =>
     setExpandedRowIds((current) => {
@@ -308,6 +375,20 @@ function PleatTableView({
       return next
     })
 
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLTableElement>) => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
+    if (event.key === "Escape" && selectedCount > 0 && isOwnControlEvent(event)) {
+      event.preventDefault()
+      table.resetRowSelection()
+      return
+    }
+    if (event.shiftKey || !ROW_NAVIGATION_KEYS.includes(event.key)) return
+    const control = controlInTargetRow(event)
+    if (!control) return
+    event.preventDefault()
+    control.focus()
+  }
+
   // Always the same element, so switching layouts doesn't remount cell content and drop focus.
   const firstLine = (content: React.ReactNode) => (
     <div className={isStacked ? "flex min-h-(--pleat-first-line) items-center" : "contents"}>
@@ -315,86 +396,119 @@ function PleatTableView({
     </div>
   )
 
-  const expanderHead = hasExpanderColumn && (
-    <TableHead className={EXPANDER_CELL_CLASS}>
-      <span className="sr-only">Details</span>
-    </TableHead>
+  const selectionBar = showsSelectionBar && (
+    <PleatTableSelectionBar
+      role="group"
+      aria-label="Bulk actions"
+      count={selectedCount}
+      onClear={() => table.resetRowSelection()}
+      onFocus={() => {
+        isFocusInSelectionBar.current = true
+      }}
+      onBlur={(event) => {
+        const isLeavingBar =
+          event.target.isConnected && !event.currentTarget.contains(event.relatedTarget)
+        if (isLeavingBar) isFocusInSelectionBar.current = false
+      }}
+    >
+      {selectionActions()}
+    </PleatTableSelectionBar>
   )
 
   return (
-    <Table
-      data-layout={layout.kind}
-      className={cn("group/pleat-table", isMeasured ? "table-fixed" : "table-auto")}
-    >
-      {isMeasured && (
-        <colgroup>
-          {shownHeaders.map(({ column }) => (
-            <col
-              key={column.id}
-              style={column === titleColumn ? undefined : { width: layout.columnWidths[column.id] }}
-            />
-          ))}
-          {hasExpanderColumn && <col style={{ width: layout.expanderWidth }} />}
-        </colgroup>
-      )}
-      <TableHeader>
-        <TableRow>
-          {showsSelectionBar || isStacked ? (
-            <>
-              {startHeaders.map((header) => (
-                <TableHead key={header.id}>
-                  <FlexRender header={header} />
-                </TableHead>
-              ))}
-              {showsSelectionBar ? (
-                <TableHead colSpan={restColumnCount}>
-                  <PleatTableSelectionBar
-                    count={selectedCount}
-                    onClear={() => table.resetRowSelection()}
-                  >
-                    {selectionActions()}
-                  </PleatTableSelectionBar>
-                </TableHead>
-              ) : (
-                <TableHead colSpan={restColumnCount} aria-label={titleColumn && columnLabel(titleColumn)}>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate">{titleColumn && columnLabel(titleColumn)}</span>
-                    <div className="flex min-w-0 items-center gap-1">
-                      {canSort && <PleatTableSortControl columns={headers.map((header) => header.column)} />}
-                      {endHeaders.map((header) => (
-                        <FlexRender key={header.id} header={header} />
-                      ))}
+    <>
+      <Table
+        data-layout={layout.kind}
+        className={cn("group/pleat-table", isMeasured ? "table-fixed" : "table-auto")}
+        onKeyDown={handleKeyDown}
+      >
+        {isMeasured && (
+          <colgroup>
+            {shownHeaders.map(({ column }) => (
+              <col
+                key={column.id}
+                style={column === titleColumn ? undefined : { width: layout.columnWidths[column.id] }}
+              />
+            ))}
+            {hasExpanderColumn && <col style={{ width: layout.expanderWidth }} />}
+          </colgroup>
+        )}
+        <TableHeader ref={headerRef}>
+          {/* Relative so the selection bar can cover the column headers without removing them. */}
+          <TableRow className="relative">
+            {isStacked ? (
+              <>
+                {startHeaders.map((header) => (
+                  <TableHead key={header.id}>
+                    <FlexRender header={header} />
+                  </TableHead>
+                ))}
+                <TableHead colSpan={restColumnCount} aria-label={titleLabel}>
+                  {selectionBar || (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate">{titleLabel}</span>
+                      <div className="flex min-w-0 items-center gap-1">
+                        {canSort && (
+                          <PleatTableSortControl columns={headers.map((header) => header.column)} />
+                        )}
+                        {endHeaders.map((header) => (
+                          <FlexRender key={header.id} header={header} />
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </TableHead>
-              )}
-            </>
-          ) : (
-            <>
-              {shownHeaders.map((header) => (
-                <TableHead
-                  key={header.id}
-                  aria-sort={ariaSort(header.column, canSort)}
-                  className="overflow-hidden text-ellipsis"
-                >
-                  <FlexRender header={header} />
-                </TableHead>
-              ))}
-              {expanderHead}
-            </>
-          )}
-        </TableRow>
-      </TableHeader>
+              </>
+            ) : (
+              <>
+                {shownHeaders.map((header, index) => {
+                  const isCovered = showsSelectionBar && header.column.getIsPinned() !== "start"
+                  return (
+                    <TableHead
+                      key={header.id}
+                      aria-sort={ariaSort(header.column, canSort)}
+                      className="overflow-hidden text-ellipsis"
+                    >
+                      {isCovered ? (
+                        <span className="sr-only">{explicitColumnLabel(header.column)}</span>
+                      ) : (
+                        <FlexRender header={header} />
+                      )}
+                      {/* In the first header cell, so the bar doesn't become part of a data column's header name. */}
+                      {index === 0 && selectionBar && (
+                        <div
+                          className="absolute inset-y-0 end-0 flex items-center px-2"
+                          style={{ insetInlineStart: startColumnsWidth }}
+                        >
+                          {selectionBar}
+                        </div>
+                      )}
+                    </TableHead>
+                  )
+                })}
+                {hasExpanderColumn && (
+                  <TableHead className={EXPANDER_CELL_CLASS}>
+                    <span className="sr-only">Details</span>
+                  </TableHead>
+                )}
+              </>
+            )}
+          </TableRow>
+        </TableHeader>
         {rows.map((row, rowIndex) => {
           const cells = row.getVisibleCells()
           const facts = cells.filter((cell) => isStackedFact(cell.column))
-          const floatedActions = cells.filter((cell) => isFloatedAction(cell.column))
+          const footerActions = cells.filter((cell) => isFooterAction(cell.column))
           const details = cells.filter((cell) => isDetail(cell.column) && hasValue(cell))
           const hasDetails = details.length > 0
+          const hasFooterActions = isStacked && (footerActions.length > 0 || hasDetails)
           const isExpanded = hasDetails && expandedRowIds.has(row.id)
-          const detailsId = `${detailsIdPrefix}-details-${rowIndex}`
+          const rowIdBase = `${rowIdPrefix}-row-${rowIndex}`
+          const titleId = `${rowIdBase}-title`
+          const detailsId = `${rowIdBase}-details`
           const expandButton = hasDetails && (
             <PleatTableExpandButton
+              aria-describedby={titleId}
               expanded={isExpanded}
               aria-controls={isExpanded ? detailsId : undefined}
               onClick={() => toggleRow(row.id)}
@@ -408,7 +522,7 @@ function PleatTableView({
               data-slot="pleat-table-row-group"
               data-state={canSelect && row.getIsSelected() ? "selected" : undefined}
               data-expanded={isExpanded || undefined}
-              className="hover:bg-muted/50 data-[state=selected]:bg-muted transition-colors [&>tr:last-child>td]:border-b last:[&>tr:last-child>td]:border-b-0"
+              className="hover:bg-muted/30 data-[state=selected]:bg-muted/50 transition-colors [&>tr:last-child>td]:border-b last:[&>tr:last-child>td]:border-b-0"
             >
               <tr
                 data-slot="table-row"
@@ -427,43 +541,71 @@ function PleatTableView({
                     cell.column === titleColumn ? (
                       <TableCell
                         key={cell.id}
+                        {...{ [CONTROL_GROUP_ATTRIBUTE]: cell.column.id }}
                         className={cn(
                           "overflow-hidden whitespace-normal [overflow-wrap:anywhere]",
                           isStacked && "align-top"
                         )}
                       >
-                        {(floatedActions.length > 0 || (isStacked && hasDetails)) && (
-                          // Floated so only the first lines of the title wrap around the actions.
-                          <div
-                            data-slot="pleat-table-row-actions"
-                            className="float-end -mt-1.5 ms-2 flex items-center gap-1"
-                          >
-                            {floatedActions.map((action) => (
-                              <FlexRender key={action.id} cell={action} />
-                            ))}
-                            {expandButton}
-                          </div>
-                        )}
-                        <FlexRender cell={cell} />
-                        {facts.length > 0 && (
-                          <div
-                            data-slot="pleat-table-facts"
-                            className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1"
-                          >
-                            {facts.map((fact) => (
-                              <FlexRender key={fact.id} cell={fact} />
-                            ))}
+                        <div id={titleId}>
+                          <FlexRender cell={cell} />
+                        </div>
+                        {(facts.length > 0 || hasFooterActions) && (
+                          <div data-slot="pleat-table-row-footer" className="mt-2 flex items-center gap-2">
+                            <div
+                              data-slot="pleat-table-facts"
+                              className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1"
+                            >
+                              {facts.map((fact) => (
+                                <div
+                                  key={fact.id}
+                                  {...{ [CONTROL_GROUP_ATTRIBUTE]: fact.column.id }}
+                                  className="flex min-w-0 items-center"
+                                >
+                                  <span className="sr-only">{columnLabel(fact.column)}: </span>
+                                  <FlexRender cell={fact} />
+                                </div>
+                              ))}
+                            </div>
+                            {hasFooterActions && (
+                              <div
+                                data-slot="pleat-table-row-actions"
+                                className="-my-1.5 flex shrink-0 items-center gap-1"
+                              >
+                                {footerActions.map((action) => (
+                                  <div
+                                    key={action.id}
+                                    {...{ [CONTROL_GROUP_ATTRIBUTE]: action.column.id }}
+                                    className="contents"
+                                  >
+                                    <FlexRender cell={action} />
+                                  </div>
+                                ))}
+                                <div {...{ [CONTROL_GROUP_ATTRIBUTE]: EXPANDER_CONTROLS }} className="contents">
+                                  {expandButton}
+                                </div>
+                              </div>
+                            )}
                           </div>
                         )}
                       </TableCell>
                     ) : (
-                      <TableCell key={cell.id} className={cn("overflow-hidden", isStacked && "align-top")}>
+                      <TableCell
+                        key={cell.id}
+                        {...{ [CONTROL_GROUP_ATTRIBUTE]: cell.column.id }}
+                        className={cn("overflow-hidden", isStacked && "align-top")}
+                      >
                         {firstLine(<FlexRender cell={cell} />)}
                       </TableCell>
                     )
                   )}
                 {hasExpanderColumn && (
-                  <TableCell className={EXPANDER_CELL_CLASS}>{expandButton}</TableCell>
+                  <TableCell
+                    {...{ [CONTROL_GROUP_ATTRIBUTE]: EXPANDER_CONTROLS }}
+                    className={EXPANDER_CELL_CLASS}
+                  >
+                    {expandButton}
+                  </TableCell>
                 )}
               </tr>
               {isExpanded && (
@@ -477,7 +619,13 @@ function PleatTableView({
             </tbody>
           )
         })}
-    </Table>
+      </Table>
+      {canSelect && (
+        <div role="status" className="sr-only">
+          {selectedCount > 0 ? `${selectedCount} selected` : ""}
+        </div>
+      )}
+    </>
   )
 }
 
@@ -485,15 +633,20 @@ function PleatTableSelectionBar({
   count,
   onClear,
   children,
-}: {
+  className,
+  ...props
+}: React.ComponentProps<"div"> & {
   count: number
   onClear: () => void
-  children: React.ReactNode
 }) {
   return (
-    <div data-slot="pleat-table-selection-bar" className="flex items-center justify-between gap-2">
+    <div
+      data-slot="pleat-table-selection-bar"
+      className={cn("flex w-full items-center justify-between gap-2", className)}
+      {...props}
+    >
       <div className="flex min-w-0 items-center gap-1">
-        <span role="status" className="truncate font-medium tabular-nums">
+        <span className="truncate font-medium tabular-nums">
           {count} selected
         </span>
         <Button
@@ -624,33 +777,4 @@ function PleatTableSortHeader({
   )
 }
 
-function PleatTableSelectAll({
-  table,
-}: {
-  table: Pick<
-    PleatTableInstance,
-    "getIsAllPageRowsSelected" | "getIsSomePageRowsSelected" | "toggleAllPageRowsSelected"
-  >
-}) {
-  const isAllSelected = table.getIsAllPageRowsSelected()
-  return (
-    <Checkbox
-      aria-label="Select all on this page"
-      className={INDETERMINATE_CHECKBOX_CLASS}
-      checked={isAllSelected || (table.getIsSomePageRowsSelected() && "indeterminate")}
-      onCheckedChange={(checked) => table.toggleAllPageRowsSelected(checked === true)}
-    />
-  )
-}
-
-function PleatTableSelectRow({ row }: { row: Pick<PleatRow, "getIsSelected" | "toggleSelected"> }) {
-  return (
-    <Checkbox
-      aria-label="Select row"
-      checked={row.getIsSelected()}
-      onCheckedChange={(checked) => row.toggleSelected(checked === true)}
-    />
-  )
-}
-
-export { PleatTable, PleatTableSelectAll, PleatTableSelectRow, PleatTableSortHeader }
+export { PleatTable, PleatTableSortHeader }

@@ -24,6 +24,12 @@ export default function Home() {
           <OpenInV0Button name="table" className="w-fit" />
         </div>
         <PleatTablePlayground />
+        <p className="text-muted-foreground text-sm">
+          Optional pagination bar:{" "}
+          <code className="[overflow-wrap:anywhere]">
+            npx shadcn@latest add {REGISTRY_URL}/table-pagination.json
+          </code>
+        </p>
       </main>
     </div>
   )

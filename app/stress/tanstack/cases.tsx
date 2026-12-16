@@ -26,10 +26,9 @@ import {
 import {
   PleatTable,
   pleatTableFeatures,
-  PleatTableSelectAll,
-  PleatTableSelectRow,
   PleatTableSortHeader,
 } from "@/registry/new-york/blocks/pleat-table/components/pleat-table"
+import { SelectPageCheckbox, SelectRowCheckbox } from "@/registry/new-york/blocks/pleat-table-demo/selection-cells"
 import { Frame, people, peopleWithChildren, type Person } from "@/app/stress/tanstack/shared"
 
 const minimalFeatures = tableFeatures({ ...pleatTableFeatures })
@@ -60,7 +59,11 @@ const fullFeatures = tableFeatures({
 })
 const fullHelper = createColumnHelper<typeof fullFeatures, Person>()
 const fullColumns = fullHelper.columns([
-  fullHelper.display({ id: "select", header: PleatTableSelectAll, cell: PleatTableSelectRow }),
+  fullHelper.display({
+    id: "select",
+    header: ({ table }) => <SelectPageCheckbox table={table} />,
+    cell: ({ row }) => <SelectRowCheckbox row={row} label={`Select row ${row.id}`} />,
+  }),
   fullHelper.accessor("name", { header: PleatTableSortHeader, meta: { label: "Name" } }),
   fullHelper.accessor("role", { header: "Role", enableHiding: false }),
   fullHelper.accessor("email", { header: PleatTableSortHeader, meta: { label: "Email", priority: 1 } }),
@@ -124,7 +127,11 @@ function MultiSort({ width }: { width: number }) {
 }
 
 const groupedHeaderColumns = fullHelper.columns([
-  fullHelper.display({ id: "select", header: PleatTableSelectAll, cell: PleatTableSelectRow }),
+  fullHelper.display({
+    id: "select",
+    header: ({ table }) => <SelectPageCheckbox table={table} />,
+    cell: ({ row }) => <SelectRowCheckbox row={row} label={`Select row ${row.id}`} />,
+  }),
   fullHelper.accessor("name", { header: "Name" }),
   fullHelper.group({
     id: "contact",

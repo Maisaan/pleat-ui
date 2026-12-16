@@ -82,53 +82,66 @@ function PleatTablePaginationBar({
           <span aria-live="polite" className="px-2 text-sm whitespace-nowrap tabular-nums">
             Page {pageIndex + 1} of {pageCount}
           </span>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            className="hidden size-8 @xs:inline-flex"
-            aria-label="First page"
-            disabled={!table.getCanPreviousPage()}
-            onClick={() => table.firstPage()}
+          <PageButton
+            label="First page"
+            className="hidden @xs:inline-flex"
+            canMove={table.getCanPreviousPage()}
+            onMove={() => table.firstPage()}
           >
             <ChevronsLeft className={PAGE_BUTTON_ICON_CLASS} />
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            className="size-8"
-            aria-label="Previous page"
-            disabled={!table.getCanPreviousPage()}
-            onClick={() => table.previousPage()}
+          </PageButton>
+          <PageButton
+            label="Previous page"
+            canMove={table.getCanPreviousPage()}
+            onMove={() => table.previousPage()}
           >
             <ChevronLeft className={PAGE_BUTTON_ICON_CLASS} />
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            className="size-8"
-            aria-label="Next page"
-            disabled={!table.getCanNextPage()}
-            onClick={() => table.nextPage()}
-          >
+          </PageButton>
+          <PageButton label="Next page" canMove={table.getCanNextPage()} onMove={() => table.nextPage()}>
             <ChevronRight className={PAGE_BUTTON_ICON_CLASS} />
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            className="hidden size-8 @xs:inline-flex"
-            aria-label="Last page"
-            disabled={!table.getCanNextPage()}
-            onClick={() => table.lastPage()}
+          </PageButton>
+          <PageButton
+            label="Last page"
+            className="hidden @xs:inline-flex"
+            canMove={table.getCanNextPage()}
+            onMove={() => table.lastPage()}
           >
             <ChevronsRight className={PAGE_BUTTON_ICON_CLASS} />
-          </Button>
+          </PageButton>
         </div>
       </div>
     </nav>
+  )
+}
+
+function PageButton({
+  label,
+  canMove,
+  onMove,
+  className,
+  children,
+}: {
+  label: string
+  canMove: boolean
+  onMove: () => void
+  className?: string
+  children: React.ReactNode
+}) {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="icon"
+      // aria-disabled rather than disabled, so focus stays on the button after reaching the last page.
+      aria-disabled={!canMove || undefined}
+      aria-label={label}
+      className={cn("size-8 aria-disabled:cursor-not-allowed aria-disabled:opacity-50", className)}
+      onClick={() => {
+        if (canMove) onMove()
+      }}
+    >
+      {children}
+    </Button>
   )
 }
 
