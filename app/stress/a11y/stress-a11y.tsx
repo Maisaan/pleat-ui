@@ -5,8 +5,8 @@ import { createPortal } from "react-dom"
 import { createColumnHelper, useTable } from "@tanstack/react-table"
 
 import { shortIssues } from "@/components/sample-issues"
-import { FitTable } from "@/registry/new-york/blocks/fit-table/components/fit-table"
-import { columns, features, type Issue } from "@/registry/new-york/blocks/fit-table-demo/columns"
+import { PleatTable } from "@/registry/new-york/blocks/pleat-table/components/pleat-table"
+import { columns, features, type Issue } from "@/registry/new-york/blocks/pleat-table-demo/columns"
 
 function NoteField({ issueKey }: { issueKey: string }) {
   const id = React.useId()
@@ -128,7 +128,7 @@ export function StressA11y() {
         }}
       >
         <div dir={dir} style={{ width: width ?? "100%" }}>
-          <FitTable table={table} className="rounded-md border" />
+          <PleatTable table={table} className="rounded-md border" />
         </div>
         <button id="submit" type="submit" className="mt-2 rounded border px-2">Submit</button>
       </form>

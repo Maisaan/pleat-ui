@@ -3,22 +3,22 @@
 import * as React from "react"
 
 import {
-  computeFitLayout,
+  computePleatLayout,
   INITIAL_LAYOUT,
   isSameLayout,
-  type FitLayout,
-  type FitLayoutInput,
-} from "@/registry/new-york/blocks/fit-table/lib/fit-layout"
+  type PleatLayout,
+  type PleatLayoutInput,
+} from "@/registry/new-york/blocks/pleat-table/lib/pleat-layout"
 
 const useIsomorphicLayoutEffect =
   typeof window === "undefined" ? React.useEffect : React.useLayoutEffect
 
-export function useFitLayout(
+export function usePleatLayout(
   containerRef: React.RefObject<HTMLElement | null>,
   measureRef: React.RefObject<HTMLElement | null>,
-  readInput: (container: HTMLElement, measure: HTMLElement) => FitLayoutInput
-): FitLayout {
-  const [layout, setLayout] = React.useState<FitLayout>(INITIAL_LAYOUT)
+  readInput: (container: HTMLElement, measure: HTMLElement) => PleatLayoutInput
+): PleatLayout {
+  const [layout, setLayout] = React.useState<PleatLayout>(INITIAL_LAYOUT)
   const updateRef = React.useRef<() => void>(() => {})
 
   // Runs after every render: new data or columns change the measured widths.
@@ -29,7 +29,7 @@ export function useFitLayout(
       if (!container || !measure) return
       const input = readInput(container, measure)
       setLayout((current) => {
-        const next = computeFitLayout(input, current)
+        const next = computePleatLayout(input, current)
         return isSameLayout(current, next) ? current : next
       })
     }

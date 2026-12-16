@@ -11,11 +11,11 @@ import { MoreHorizontal } from "lucide-react"
 
 import { Button } from "@/registry/new-york/ui/button"
 import {
-  fitTableFeatures,
-  FitTableSelectAll,
-  FitTableSelectRow,
-  FitTableSortHeader,
-} from "@/registry/new-york/blocks/fit-table/components/fit-table"
+  pleatTableFeatures,
+  PleatTableSelectAll,
+  PleatTableSelectRow,
+  PleatTableSortHeader,
+} from "@/registry/new-york/blocks/pleat-table/components/pleat-table"
 
 export type Issue = {
   key: string
@@ -41,7 +41,7 @@ const MAX_AVATARS = 3
 const MAX_LABELS = 2
 
 export const features = tableFeatures({
-  ...fitTableFeatures,
+  ...pleatTableFeatures,
   rowSelectionFeature,
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
@@ -50,9 +50,9 @@ export const features = tableFeatures({
 const columnHelper = createColumnHelper<typeof features, Issue>()
 
 export const columns = columnHelper.columns([
-  columnHelper.display({ id: "select", header: FitTableSelectAll, cell: FitTableSelectRow }),
+  columnHelper.display({ id: "select", header: PleatTableSelectAll, cell: PleatTableSelectRow }),
   columnHelper.accessor("title", {
-    header: FitTableSortHeader,
+    header: PleatTableSortHeader,
     meta: { label: "Issue" },
     cell: ({ row }) => (
       <div className="min-w-0">
@@ -83,7 +83,7 @@ export const columns = columnHelper.columns([
     ),
   }),
   columnHelper.accessor("progress", {
-    header: FitTableSortHeader,
+    header: PleatTableSortHeader,
     meta: { label: "Progress", priority: 1, width: 140 },
     cell: ({ getValue }) => {
       const progress = getValue()
@@ -122,7 +122,7 @@ export const columns = columnHelper.columns([
     },
   }),
   columnHelper.accessor("dueInDays", {
-    header: FitTableSortHeader,
+    header: PleatTableSortHeader,
     meta: { label: "Due", priority: 2 },
     cell: ({ getValue }) => {
       const days = getValue()
@@ -131,7 +131,7 @@ export const columns = columnHelper.columns([
     },
   }),
   columnHelper.accessor("priority", {
-    header: FitTableSortHeader,
+    header: PleatTableSortHeader,
     meta: { label: "Priority", priority: 3 },
     cell: ({ getValue }) => PRIORITY_LABEL[getValue()],
   }),
@@ -157,7 +157,7 @@ export const columns = columnHelper.columns([
     },
   }),
   columnHelper.accessor("cost", {
-    header: FitTableSortHeader,
+    header: PleatTableSortHeader,
     meta: { label: "Cost", priority: 4 },
     cell: ({ getValue }) => {
       const cost = getValue()

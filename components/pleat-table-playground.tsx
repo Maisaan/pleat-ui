@@ -3,7 +3,7 @@
 import * as React from "react"
 
 import { longIssues, shortIssues } from "@/components/sample-issues"
-import { FitTableDemo } from "@/registry/new-york/blocks/fit-table-demo/fit-table-demo"
+import { PleatTableDemo } from "@/registry/new-york/blocks/pleat-table-demo/pleat-table-demo"
 import { Button } from "@/registry/new-york/ui/button"
 
 const WIDTH_PRESETS = [
@@ -12,7 +12,7 @@ const WIDTH_PRESETS = [
   { label: "Full", width: null },
 ] as const
 
-export function FitTablePlayground() {
+export function PleatTablePlayground() {
   const [width, setWidth] = React.useState<number | null>(null)
   const [showLongContent, setShowLongContent] = React.useState(false)
 
@@ -45,7 +45,7 @@ export function FitTablePlayground() {
           className="max-w-full min-w-60 resize-x overflow-hidden"
           style={{ width: width ?? "100%" }}
         >
-          <FitTableDemo data={showLongContent ? longIssues : shortIssues} />
+          <PleatTableDemo data={showLongContent ? longIssues : shortIssues} />
         </div>
       </div>
       <p className="text-muted-foreground text-xs">Drag the bottom-right corner to resize.</p>

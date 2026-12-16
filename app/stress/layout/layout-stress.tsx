@@ -10,8 +10,8 @@ import {
 } from "@tanstack/react-table"
 
 import { longIssues, shortIssues } from "@/components/sample-issues"
-import { FitTable, fitTableFeatures, FitTableSortHeader } from "@/registry/new-york/blocks/fit-table/components/fit-table"
-import { FitTableDemo } from "@/registry/new-york/blocks/fit-table-demo/fit-table-demo"
+import { PleatTable, pleatTableFeatures, PleatTableSortHeader } from "@/registry/new-york/blocks/pleat-table/components/pleat-table"
+import { PleatTableDemo } from "@/registry/new-york/blocks/pleat-table-demo/pleat-table-demo"
 
 type StressRow = Record<string, string> & { id: string }
 
@@ -29,7 +29,7 @@ type ColSpec = {
 type Scenario = { columns: ColSpec[]; rows: StressRow[] }
 
 const features = tableFeatures({
-  ...fitTableFeatures,
+  ...pleatTableFeatures,
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
 })
@@ -209,14 +209,14 @@ function ScenarioTable({ scenario, rows }: { scenario: Scenario; rows: StressRow
     getRowId: (row) => row.id,
     initialState: { columnPinning: pinning },
   })
-  return <FitTable table={table} className="rounded-md border" />
+  return <PleatTable table={table} className="rounded-md border" />
 }
 
 const SORTABLE_COLUMNS = columnHelper.columns([
-  columnHelper.accessor("name", { header: FitTableSortHeader, meta: { label: "Name" } }),
-  columnHelper.accessor("status", { header: FitTableSortHeader, enableHiding: false, meta: { label: "Status" } }),
-  columnHelper.accessor("owner", { header: FitTableSortHeader, meta: { label: "Owner", priority: 1 } }),
-  columnHelper.accessor("amount", { header: FitTableSortHeader, meta: { label: "Amount", priority: 2 } }),
+  columnHelper.accessor("name", { header: PleatTableSortHeader, meta: { label: "Name" } }),
+  columnHelper.accessor("status", { header: PleatTableSortHeader, enableHiding: false, meta: { label: "Status" } }),
+  columnHelper.accessor("owner", { header: PleatTableSortHeader, meta: { label: "Owner", priority: 1 } }),
+  columnHelper.accessor("amount", { header: PleatTableSortHeader, meta: { label: "Amount", priority: 2 } }),
 ])
 
 function MutatingTable() {
@@ -236,7 +236,7 @@ function MutatingTable() {
         <button id="swap-long" className="rounded border px-2" onClick={() => setRows(makeRows(3, (index) => ({ ...basicRow(index), owner: LONG_ID, name: LONG_URL })))}>long data</button>
         <button id="clear" className="rounded border px-2" onClick={() => setRows([])}>clear</button>
       </div>
-      <FitTable table={table} className="rounded-md border" />
+      <PleatTable table={table} className="rounded-md border" />
     </div>
   )
 }
@@ -255,13 +255,13 @@ const GROUPED_COLUMNS = columnHelper.columns([
 
 function GroupedTable() {
   const table = useTable({ features, columns: GROUPED_COLUMNS, data: makeRows(3, basicRow), getRowId: (row) => row.id })
-  return <FitTable table={table} className="rounded-md border" />
+  return <PleatTable table={table} className="rounded-md border" />
 }
 
 function NoRowIdTable() {
   const [data] = React.useState(() => makeRows(6, basicRow))
   const table = useTable({ features, columns: SORTABLE_COLUMNS, data })
-  return <FitTable table={table} className="rounded-md border" />
+  return <PleatTable table={table} className="rounded-md border" />
 }
 
 function VisibilityTable() {
@@ -277,7 +277,7 @@ function VisibilityTable() {
   return (
     <div className="flex flex-col gap-2">
       <button id="toggle-owner" className="w-fit rounded border px-2 text-xs" onClick={() => setHideOwner((hidden) => !hidden)}>toggle owner</button>
-      <FitTable table={table} className="rounded-md border" />
+      <PleatTable table={table} className="rounded-md border" />
     </div>
   )
 }
@@ -286,8 +286,8 @@ function StressBody({ name }: { name: string }) {
   if (name === "grouped") return <GroupedTable />
   if (name === "noRowId") return <NoRowIdTable />
   if (name === "visibility") return <VisibilityTable />
-  if (name === "demoShort") return <FitTableDemo data={shortIssues} />
-  if (name === "demoLong") return <FitTableDemo data={longIssues} />
+  if (name === "demoShort") return <PleatTableDemo data={shortIssues} />
+  if (name === "demoLong") return <PleatTableDemo data={longIssues} />
   if (name === "mutate") return <MutatingTable />
   const scenario = SCENARIOS[name]
   if (!scenario) return <p>Unknown scenario {name}</p>

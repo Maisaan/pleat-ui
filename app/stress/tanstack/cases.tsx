@@ -24,15 +24,15 @@ import {
 } from "@tanstack/react-table"
 
 import {
-  FitTable,
-  fitTableFeatures,
-  FitTableSelectAll,
-  FitTableSelectRow,
-  FitTableSortHeader,
-} from "@/registry/new-york/blocks/fit-table/components/fit-table"
+  PleatTable,
+  pleatTableFeatures,
+  PleatTableSelectAll,
+  PleatTableSelectRow,
+  PleatTableSortHeader,
+} from "@/registry/new-york/blocks/pleat-table/components/pleat-table"
 import { Frame, people, peopleWithChildren, type Person } from "@/app/stress/tanstack/shared"
 
-const minimalFeatures = tableFeatures({ ...fitTableFeatures })
+const minimalFeatures = tableFeatures({ ...pleatTableFeatures })
 const minimalHelper = createColumnHelper<typeof minimalFeatures, Person>()
 const minimalColumns = minimalHelper.columns([
   minimalHelper.accessor("name", { header: "Name" }),
@@ -47,26 +47,26 @@ function Minimal({ width }: { width: number }) {
   const table = useTable({ features: minimalFeatures, columns: minimalColumns, data: people, getRowId: (p) => p.id })
   return (
     <Frame name="minimal" width={width}>
-      <FitTable table={table} />
+      <PleatTable table={table} />
     </Frame>
   )
 }
 
 const fullFeatures = tableFeatures({
-  ...fitTableFeatures,
+  ...pleatTableFeatures,
   rowSortingFeature,
   rowSelectionFeature,
   sortedRowModel: createSortedRowModel(),
 })
 const fullHelper = createColumnHelper<typeof fullFeatures, Person>()
 const fullColumns = fullHelper.columns([
-  fullHelper.display({ id: "select", header: FitTableSelectAll, cell: FitTableSelectRow }),
-  fullHelper.accessor("name", { header: FitTableSortHeader, meta: { label: "Name" } }),
+  fullHelper.display({ id: "select", header: PleatTableSelectAll, cell: PleatTableSelectRow }),
+  fullHelper.accessor("name", { header: PleatTableSortHeader, meta: { label: "Name" } }),
   fullHelper.accessor("role", { header: "Role", enableHiding: false }),
-  fullHelper.accessor("email", { header: FitTableSortHeader, meta: { label: "Email", priority: 1 } }),
+  fullHelper.accessor("email", { header: PleatTableSortHeader, meta: { label: "Email", priority: 1 } }),
   fullHelper.accessor("team", { header: "Team", meta: { priority: 2 } }),
   fullHelper.accessor("city", { header: "City", meta: { priority: 3 } }),
-  fullHelper.accessor("age", { header: FitTableSortHeader, meta: { label: "Age", priority: 4 } }),
+  fullHelper.accessor("age", { header: PleatTableSortHeader, meta: { label: "Age", priority: 4 } }),
   fullHelper.display({
     id: "actions",
     header: () => (
@@ -88,7 +88,7 @@ function EndPinnedHeader({ width }: { width: number }) {
   })
   return (
     <Frame name="end-pinned-header" width={width}>
-      <FitTable table={table} />
+      <PleatTable table={table} />
     </Frame>
   )
 }
@@ -97,7 +97,7 @@ function UnpinnedSelect({ width }: { width: number }) {
   const table = useTable({ features: fullFeatures, columns: fullColumns, data: people, getRowId: (p) => p.id })
   return (
     <Frame name="unpinned-select" width={width}>
-      <FitTable table={table} />
+      <PleatTable table={table} />
     </Frame>
   )
 }
@@ -118,13 +118,13 @@ function MultiSort({ width }: { width: number }) {
   })
   return (
     <Frame name="multi-sort" width={width}>
-      <FitTable table={table} />
+      <PleatTable table={table} />
     </Frame>
   )
 }
 
 const groupedHeaderColumns = fullHelper.columns([
-  fullHelper.display({ id: "select", header: FitTableSelectAll, cell: FitTableSelectRow }),
+  fullHelper.display({ id: "select", header: PleatTableSelectAll, cell: PleatTableSelectRow }),
   fullHelper.accessor("name", { header: "Name" }),
   fullHelper.group({
     id: "contact",
@@ -147,7 +147,7 @@ function GroupedHeaders({ width }: { width: number }) {
   })
   return (
     <Frame name="grouped-headers" width={width}>
-      <FitTable table={table} />
+      <PleatTable table={table} />
     </Frame>
   )
 }
@@ -185,13 +185,13 @@ function ControlledVisibility({ width }: { width: number }) {
         </button>
         <span data-state-json>{JSON.stringify({ columnVisibility, sorting })}</span>
       </div>
-      <FitTable table={table} />
+      <PleatTable table={table} />
     </Frame>
   )
 }
 
 const expandingFeatures = tableFeatures({
-  ...fitTableFeatures,
+  ...pleatTableFeatures,
   rowExpandingFeature,
   expandedRowModel: createExpandedRowModel(),
 })
@@ -226,7 +226,7 @@ function Expanding({ width }: { width: number }) {
   })
   return (
     <Frame name="expanding" width={width}>
-      <FitTable table={table} />
+      <PleatTable table={table} />
     </Frame>
   )
 }
@@ -239,12 +239,12 @@ function StaleIds({ width }: { width: number }) {
       <button type="button" data-remove-first className="border px-1 text-xs" onClick={() => setData((d) => d.slice(1))}>
         remove first row
       </button>
-      <FitTable table={table} />
+      <PleatTable table={table} />
     </Frame>
   )
 }
 
-const sizingFeatures = tableFeatures({ ...fitTableFeatures, columnSizingFeature, columnResizingFeature })
+const sizingFeatures = tableFeatures({ ...pleatTableFeatures, columnSizingFeature, columnResizingFeature })
 const sizingHelper = createColumnHelper<typeof sizingFeatures, Person>()
 const sizingColumns = sizingHelper.columns([
   sizingHelper.accessor("name", { header: "Name" }),
@@ -256,7 +256,7 @@ function Sizing({ width }: { width: number }) {
   const table = useTable({ features: sizingFeatures, columns: sizingColumns, data: people, getRowId: (p) => p.id })
   return (
     <Frame name="sizing" width={width}>
-      <FitTable table={table} />
+      <PleatTable table={table} />
     </Frame>
   )
 }
@@ -274,7 +274,7 @@ function NarrowSelector({ width }: { width: number }) {
   )
   return (
     <Frame name="narrow-selector" width={width}>
-      <FitTable table={table} />
+      <PleatTable table={table} />
     </Frame>
   )
 }
@@ -292,13 +292,13 @@ function NarrowSelectorSubscribed({ width }: { width: number }) {
   )
   return (
     <Frame name="narrow-selector-subscribed" width={width}>
-      <Subscribe source={table.store}>{() => <FitTable table={table} />}</Subscribe>
+      <Subscribe source={table.store}>{() => <PleatTable table={table} />}</Subscribe>
     </Frame>
   )
 }
 
 const pagingFeatures = tableFeatures({
-  ...fitTableFeatures,
+  ...pleatTableFeatures,
   rowPaginationFeature,
   paginatedRowModel: createPaginatedRowModel(),
 })
@@ -322,13 +322,13 @@ function Paging({ width }: { width: number }) {
       <button type="button" data-next-page className="border px-1 text-xs" onClick={() => table.nextPage()}>
         next
       </button>
-      <FitTable table={table} />
+      <PleatTable table={table} />
     </Frame>
   )
 }
 
 const groupingFeatures = tableFeatures({
-  ...fitTableFeatures,
+  ...pleatTableFeatures,
   columnGroupingFeature,
   rowExpandingFeature,
   groupedRowModel: createGroupedRowModel(),
@@ -351,7 +351,7 @@ function Grouping({ width }: { width: number }) {
   })
   return (
     <Frame name="grouping" width={width}>
-      <FitTable table={table} />
+      <PleatTable table={table} />
     </Frame>
   )
 }
@@ -366,14 +366,14 @@ function AllPinned({ width }: { width: number }) {
   })
   return (
     <Frame name="all-pinned" width={width}>
-      <FitTable table={table} />
+      <PleatTable table={table} />
     </Frame>
   )
 }
 
 const stringMetaFeatures = tableFeatures({
-  columnPinningFeature: fitTableFeatures.columnPinningFeature,
-  columnVisibilityFeature: fitTableFeatures.columnVisibilityFeature,
+  columnPinningFeature: pleatTableFeatures.columnPinningFeature,
+  columnVisibilityFeature: pleatTableFeatures.columnVisibilityFeature,
   columnMeta: {} as { width?: string; priority?: "high" | "low" },
 })
 const stringMetaHelper = createColumnHelper<typeof stringMetaFeatures, Person>()
@@ -387,13 +387,13 @@ function StringMeta({ width }: { width: number }) {
   const table = useTable({ features: stringMetaFeatures, columns: stringMetaColumns, data: people, getRowId: (p) => p.id })
   return (
     <Frame name="string-meta" width={width}>
-      {/* @ts-expect-error -- meta that conflicts with FitColumnMeta is rejected at compile time */}
-      <FitTable table={table} />
+      {/* @ts-expect-error -- meta that conflicts with PleatColumnMeta is rejected at compile time */}
+      <PleatTable table={table} />
     </Frame>
   )
 }
 
-const orderingFeatures = tableFeatures({ ...fitTableFeatures, columnOrderingFeature })
+const orderingFeatures = tableFeatures({ ...pleatTableFeatures, columnOrderingFeature })
 const orderingHelper = createColumnHelper<typeof orderingFeatures, Person>()
 const renderersColumns = orderingHelper.columns([
   orderingHelper.accessor("name", {}),
@@ -413,7 +413,7 @@ function Renderers({ width }: { width: number }) {
   })
   return (
     <Frame name="renderers-ordering" width={width}>
-      <FitTable table={table} />
+      <PleatTable table={table} />
     </Frame>
   )
 }

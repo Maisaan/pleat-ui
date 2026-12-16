@@ -31,39 +31,39 @@ import {
   TableHeader,
   TableRow,
 } from "@/registry/new-york/ui/table"
-import { useFitLayout } from "@/registry/new-york/blocks/fit-table/hooks/use-fit-layout"
+import { usePleatLayout } from "@/registry/new-york/blocks/pleat-table/hooks/use-pleat-layout"
 import {
   INITIAL_LAYOUT,
-  type FitColumnRole,
-  type FitLayout,
+  type PleatColumnRole,
+  type PleatLayout,
   type MeasuredColumn,
-} from "@/registry/new-york/blocks/fit-table/lib/fit-layout"
+} from "@/registry/new-york/blocks/pleat-table/lib/pleat-layout"
 
-export type FitColumnMeta = {
+export type PleatColumnMeta = {
   priority?: number
   label?: string
   width?: number
   minWidth?: number
 }
 
-export const fitTableFeatures = {
+export const pleatTableFeatures = {
   columnPinningFeature,
   columnVisibilityFeature,
-  columnMeta: metaHelper<FitColumnMeta>(),
+  columnMeta: metaHelper<PleatColumnMeta>(),
 }
 
-export type FitTableFeatures = TableFeatures &
-  Omit<typeof fitTableFeatures, "columnMeta"> & { columnMeta?: FitColumnMeta }
+export type PleatTableFeatures = TableFeatures &
+  Omit<typeof pleatTableFeatures, "columnMeta"> & { columnMeta?: PleatColumnMeta }
 
-type CalledFeatures = typeof fitTableFeatures & {
+type CalledFeatures = typeof pleatTableFeatures & {
   rowSelectionFeature: typeof rowSelectionFeature
   rowSortingFeature: typeof rowSortingFeature
 }
-type FitTableInstance = TanStackTable<CalledFeatures, RowData>
-type FitColumn = Column<CalledFeatures, RowData, unknown>
-type FitCell = Cell<CalledFeatures, RowData, unknown>
-type FitHeader = Header<CalledFeatures, RowData, unknown>
-type FitRow = Row<CalledFeatures, RowData>
+type PleatTableInstance = TanStackTable<CalledFeatures, RowData>
+type PleatColumn = Column<CalledFeatures, RowData, unknown>
+type PleatCell = Cell<CalledFeatures, RowData, unknown>
+type PleatHeader = Header<CalledFeatures, RowData, unknown>
+type PleatRow = Row<CalledFeatures, RowData>
 
 const DEFAULT_TITLE_MIN_WIDTH = 180
 const EXPANDER_CELL_CLASS = "px-1 text-center"
@@ -89,18 +89,18 @@ function columnLabel({ id, columnDef: { header, meta } }: LabeledColumn) {
   return typeof header === "string" ? header : id
 }
 
-function columnRole(column: FitColumn, titleColumn: FitColumn | undefined): FitColumnRole {
+function columnRole(column: PleatColumn, titleColumn: PleatColumn | undefined): PleatColumnRole {
   if (column.getIsPinned()) return "pinned"
   if (column === titleColumn) return "title"
   return column.columnDef.enableHiding === false ? "required" : "optional"
 }
 
-function findTitleColumn(headers: FitHeader[]) {
+function findTitleColumn(headers: PleatHeader[]) {
   const unpinned = headers.map((header) => header.column).filter((column) => !column.getIsPinned())
   return unpinned.find((column) => column.accessorFn) ?? unpinned[0]
 }
 
-function hasValue(cell: FitCell) {
+function hasValue(cell: PleatCell) {
   if (!cell.column.accessorFn) return true
   const value = cell.getValue()
   return !(value == null || value === "" || (Array.isArray(value) && value.length === 0))
@@ -115,54 +115,54 @@ function isRowToggleClick(event: React.MouseEvent<HTMLElement>) {
   return window.getSelection()?.isCollapsed !== false
 }
 
-function ariaSort(column: FitColumn, canSort: boolean) {
+function ariaSort(column: PleatColumn, canSort: boolean) {
   if (!canSort) return undefined
   const sorted = column.getIsSorted()
   return sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined
 }
 
-type FitTableProps<TFeatures extends FitTableFeatures, TData extends RowData> = Omit<
+type PleatTableProps<TFeatures extends PleatTableFeatures, TData extends RowData> = Omit<
   React.ComponentProps<"div">,
   "children"
 > & { table: TanStackTable<TFeatures, TData> }
 
-function FitTable<TFeatures extends FitTableFeatures, TData extends RowData>({
+function PleatTable<TFeatures extends PleatTableFeatures, TData extends RowData>({
   table,
   ...props
-}: FitTableProps<TFeatures, TData>) {
+}: PleatTableProps<TFeatures, TData>) {
   // Feature methods don't resolve on a generic TFeatures; sorting and selection may be unregistered.
-  const fitTable = table as unknown as FitTableInstance
-  // Subscribe here so FitTable re-renders even when useTable was given a narrow selector.
+  const pleatTable = table as unknown as PleatTableInstance
+  // Subscribe here so PleatTable re-renders even when useTable was given a narrow selector.
   return (
-    <Subscribe source={fitTable.store}>{() => <FitTableRoot table={fitTable} {...props} />}</Subscribe>
+    <Subscribe source={pleatTable.store}>{() => <PleatTableRoot table={pleatTable} {...props} />}</Subscribe>
   )
 }
 
-function FitTableRoot({
+function PleatTableRoot({
   table,
   className,
   ...props
-}: Omit<React.ComponentProps<"div">, "children"> & { table: FitTableInstance }) {
+}: Omit<React.ComponentProps<"div">, "children"> & { table: PleatTableInstance }) {
   const containerRef = React.useRef<HTMLDivElement>(null)
   const measureRef = React.useRef<HTMLTableElement>(null)
 
   const headers = table.getHeaderGroups().at(-1)?.headers ?? []
   const titleColumn = findTitleColumn(headers)
 
-  const layout = useFitLayout(containerRef, measureRef, (container, measure) => {
+  const layout = usePleatLayout(containerRef, measureRef, (container, measure) => {
     const widthOf = (selector: string) =>
       Math.ceil(measure.querySelector(selector)?.getBoundingClientRect().width ?? 0)
     return {
       availableWidth: container.clientWidth,
       titleMinWidth: titleColumn?.columnDef.meta?.minWidth ?? DEFAULT_TITLE_MIN_WIDTH,
-      expanderWidth: widthOf("[data-fit-expander]"),
+      expanderWidth: widthOf("[data-pleat-expander]"),
       columns: headers.map(
         ({ column }): MeasuredColumn => ({
           id: column.id,
           role: columnRole(column, titleColumn),
           priority: column.columnDef.meta?.priority,
           width:
-            column.columnDef.meta?.width ?? widthOf(`[data-fit-column="${CSS.escape(column.id)}"]`),
+            column.columnDef.meta?.width ?? widthOf(`[data-pleat-column="${CSS.escape(column.id)}"]`),
         })
       ),
     }
@@ -171,26 +171,26 @@ function FitTableRoot({
   return (
     <div
       ref={containerRef}
-      data-slot="fit-table"
+      data-slot="pleat-table"
       data-layout={layout.kind}
-      className={cn("relative w-full [--fit-first-line:1.25rem]", className)}
+      className={cn("relative w-full [--pleat-first-line:1.25rem]", className)}
       {...props}
     >
-      <FitTableView table={table} headers={headers} layout={layout} titleColumn={titleColumn} />
+      <PleatTableView table={table} headers={headers} layout={layout} titleColumn={titleColumn} />
       {/* After the view, so a fixed id rendered in a cell resolves to the visible copy. */}
-      <FitTableMeasure ref={measureRef} table={table} headers={headers} />
+      <PleatTableMeasure ref={measureRef} table={table} headers={headers} />
     </div>
   )
 }
 
-function FitTableMeasure({
+function PleatTableMeasure({
   ref,
   table,
   headers,
 }: {
   ref: React.Ref<HTMLTableElement>
-  table: FitTableInstance
-  headers: FitHeader[]
+  table: PleatTableInstance
+  headers: PleatHeader[]
 }) {
   return (
     <div
@@ -204,12 +204,12 @@ function FitTableMeasure({
           <thead>
             <tr>
               {headers.map((header) => (
-                <TableHead key={header.id} data-fit-column={header.column.id}>
+                <TableHead key={header.id} data-pleat-column={header.column.id}>
                   <FlexRender header={header} />
                 </TableHead>
               ))}
-              <TableHead data-fit-expander className={EXPANDER_CELL_CLASS}>
-                <FitTableExpandButton expanded={false} />
+              <TableHead data-pleat-expander className={EXPANDER_CELL_CLASS}>
+                <PleatTableExpandButton expanded={false} />
               </TableHead>
             </tr>
           </thead>
@@ -230,16 +230,16 @@ function FitTableMeasure({
   )
 }
 
-function FitTableView({
+function PleatTableView({
   table,
   headers,
   layout,
   titleColumn,
 }: {
-  table: FitTableInstance
-  headers: FitHeader[]
-  layout: FitLayout
-  titleColumn: FitColumn | undefined
+  table: PleatTableInstance
+  headers: PleatHeader[]
+  layout: PleatLayout
+  titleColumn: PleatColumn | undefined
 }) {
   const [expandedRowIds, setExpandedRowIds] = React.useState<ReadonlySet<string>>(new Set())
   const detailsIdPrefix = React.useId()
@@ -250,10 +250,10 @@ function FitTableView({
   const canExpand = layout.hiddenColumnIds.length > 0
   const canSort = "rowSortingFeature" in table._features
   const canSelect = "rowSelectionFeature" in table._features
-  const isDetail = (column: FitColumn) => layout.hiddenColumnIds.includes(column.id)
-  const isStackedFact = (column: FitColumn) =>
+  const isDetail = (column: PleatColumn) => layout.hiddenColumnIds.includes(column.id)
+  const isStackedFact = (column: PleatColumn) =>
     isStacked && columnRole(column, titleColumn) === "required"
-  const isShown = (column: FitColumn) => !isDetail(column) && !isStackedFact(column)
+  const isShown = (column: PleatColumn) => !isDetail(column) && !isStackedFact(column)
   const shownHeaders = headers.filter((header) => isShown(header.column))
   const startHeaders = shownHeaders.filter((header) => header.column.getIsPinned() === "start")
   const endHeaders = shownHeaders.filter((header) => header.column.getIsPinned() === "end")
@@ -270,7 +270,7 @@ function FitTableView({
 
   // Always the same element, so switching layouts doesn't remount cell content and drop focus.
   const firstLine = (content: React.ReactNode) => (
-    <div className={isStacked ? "flex min-h-(--fit-first-line) items-center" : "contents"}>
+    <div className={isStacked ? "flex min-h-(--pleat-first-line) items-center" : "contents"}>
       {content}
     </div>
   )
@@ -309,7 +309,7 @@ function FitTableView({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate">{titleColumn && columnLabel(titleColumn)}</span>
-                  {canSort && <FitTableSortControl columns={headers.map((header) => header.column)} />}
+                  {canSort && <PleatTableSortControl columns={headers.map((header) => header.column)} />}
                 </div>
               </TableHead>
               {!titleSpansEnd && (
@@ -376,7 +376,7 @@ function FitTableView({
                         <FlexRender cell={cell} />
                         {facts.length > 0 && (
                           <div
-                            data-slot="fit-table-facts"
+                            data-slot="pleat-table-facts"
                             className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1"
                           >
                             {facts.map((fact) => (
@@ -395,7 +395,7 @@ function FitTableView({
                   <TableCell className={cn(EXPANDER_CELL_CLASS, isStacked && "align-top")}>
                     {firstLine(
                       hasDetails && (
-                        <FitTableExpandButton
+                        <PleatTableExpandButton
                           expanded={isExpanded}
                           aria-controls={isExpanded ? detailsId : undefined}
                           onClick={() => toggleRow(row.id)}
@@ -407,13 +407,13 @@ function FitTableView({
               </TableRow>
               {isExpanded && (
                 <TableRow
-                  data-slot="fit-table-details"
+                  data-slot="pleat-table-details"
                   id={detailsId}
                   className="bg-muted/50 hover:bg-muted/50"
                 >
                   {startHeaders.length > 0 && <TableCell colSpan={startHeaders.length} />}
                   <TableCell colSpan={restColumnCount} className="pt-0 pb-3 whitespace-normal">
-                    <FitTableDetails cells={details} />
+                    <PleatTableDetails cells={details} />
                   </TableCell>
                 </TableRow>
               )}
@@ -425,14 +425,14 @@ function FitTableView({
   )
 }
 
-function FitTableExpandButton({
+function PleatTableExpandButton({
   expanded,
   ...props
 }: React.ComponentProps<typeof Button> & { expanded: boolean }) {
   return (
     <Button
       type="button"
-      data-slot="fit-table-expand"
+      data-slot="pleat-table-expand"
       variant="ghost"
       size="icon"
       className="group size-8"
@@ -445,7 +445,7 @@ function FitTableExpandButton({
   )
 }
 
-function FitTableDetails({ cells }: { cells: FitCell[] }) {
+function PleatTableDetails({ cells }: { cells: PleatCell[] }) {
   return (
     <dl className="grid grid-cols-[repeat(auto-fill,minmax(min(8rem,100%),1fr))] gap-x-4 gap-y-3">
       {cells.map((cell) => (
@@ -460,7 +460,7 @@ function FitTableDetails({ cells }: { cells: FitCell[] }) {
   )
 }
 
-function FitTableSortControl({ columns }: { columns: FitColumn[] }) {
+function PleatTableSortControl({ columns }: { columns: PleatColumn[] }) {
   const sortable = columns.filter((column) => column.getCanSort())
   const primary = sortable.find((column) => column.getSortIndex() === 0)
   const direction = primary?.getIsSorted()
@@ -499,10 +499,10 @@ function FitTableSortControl({ columns }: { columns: FitColumn[] }) {
   )
 }
 
-function FitTableSortHeader({
+function PleatTableSortHeader({
   column,
 }: {
-  column: LabeledColumn & Pick<FitColumn, "getIsSorted" | "getToggleSortingHandler">
+  column: LabeledColumn & Pick<PleatColumn, "getIsSorted" | "getToggleSortingHandler">
 }) {
   const sorted = column.getIsSorted()
   const Icon = sorted === "asc" ? ArrowUp : sorted === "desc" ? ArrowDown : ArrowUpDown
@@ -520,11 +520,11 @@ function FitTableSortHeader({
   )
 }
 
-function FitTableSelectAll({
+function PleatTableSelectAll({
   table,
 }: {
   table: Pick<
-    FitTableInstance,
+    PleatTableInstance,
     "getIsAllRowsSelected" | "getIsSomeRowsSelected" | "getToggleAllRowsSelectedHandler"
   >
 }) {
@@ -542,10 +542,10 @@ function FitTableSelectAll({
   )
 }
 
-function FitTableSelectRow({
+function PleatTableSelectRow({
   row,
 }: {
-  row: Pick<FitRow, "getIsSelected" | "getToggleSelectedHandler">
+  row: Pick<PleatRow, "getIsSelected" | "getToggleSelectedHandler">
 }) {
   return (
     <input
@@ -558,4 +558,4 @@ function FitTableSelectRow({
   )
 }
 
-export { FitTable, FitTableSelectAll, FitTableSelectRow, FitTableSortHeader }
+export { PleatTable, PleatTableSelectAll, PleatTableSelectRow, PleatTableSortHeader }

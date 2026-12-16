@@ -1,29 +1,29 @@
-export type FitColumnRole = "pinned" | "title" | "required" | "optional"
+export type PleatColumnRole = "pinned" | "title" | "required" | "optional"
 
 export type MeasuredColumn = {
   id: string
-  role: FitColumnRole
+  role: PleatColumnRole
   width: number
   priority?: number
 }
 
-export type FitLayoutKind = "table" | "collapsed" | "stacked"
+export type PleatLayoutKind = "table" | "collapsed" | "stacked"
 
-export type FitLayout = {
-  kind: FitLayoutKind
+export type PleatLayout = {
+  kind: PleatLayoutKind
   hiddenColumnIds: string[]
   columnWidths: Record<string, number>
   expanderWidth: number
 }
 
-export type FitLayoutInput = {
+export type PleatLayoutInput = {
   availableWidth: number
   columns: MeasuredColumn[]
   titleMinWidth: number
   expanderWidth: number
 }
 
-export const INITIAL_LAYOUT: FitLayout = {
+export const INITIAL_LAYOUT: PleatLayout = {
   kind: "table",
   hiddenColumnIds: [],
   columnWidths: {},
@@ -70,17 +70,17 @@ function widestLevelThatFits(
   return keptCount
 }
 
-function levelOf(layout: FitLayout, optionalCount: number) {
+function levelOf(layout: PleatLayout, optionalCount: number) {
   if (layout.kind === "stacked") return STACKED_LEVEL
   if (layout.kind === "table") return optionalCount
   return Math.max(0, optionalCount - layout.hiddenColumnIds.length)
 }
 
-export function computeFitLayout(
-  { availableWidth, columns, titleMinWidth, expanderWidth }: FitLayoutInput,
-  current: FitLayout = INITIAL_LAYOUT
-): FitLayout {
-  const withRole = (role: FitColumnRole) => columns.filter((column) => column.role === role)
+export function computePleatLayout(
+  { availableWidth, columns, titleMinWidth, expanderWidth }: PleatLayoutInput,
+  current: PleatLayout = INITIAL_LAYOUT
+): PleatLayout {
+  const withRole = (role: PleatColumnRole) => columns.filter((column) => column.role === role)
   const columnWidths = Object.fromEntries(
     columns.filter((column) => column.role !== "title").map((column) => [column.id, column.width])
   )
@@ -109,7 +109,7 @@ export function computeFitLayout(
   }
 }
 
-export function isSameLayout(a: FitLayout, b: FitLayout) {
+export function isSameLayout(a: PleatLayout, b: PleatLayout) {
   return (
     a.kind === b.kind &&
     a.expanderWidth === b.expanderWidth &&

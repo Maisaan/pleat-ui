@@ -1,12 +1,12 @@
 {
   "$schema": "https://ui.shadcn.com/schema/registry.json",
-  "name": "fit-table",
-  "homepage": "https://example.com",
+  "name": "pleat",
+  "homepage": "https://github.com/Maisaan/pleat-ui",
   "items": [
     {
-      "name": "fit-table",
+      "name": "pleat-table",
       "type": "registry:component",
-      "title": "Fit Table",
+      "title": "Pleat Table",
       "description": "A TanStack Table view that never scrolls sideways. When columns stop fitting, low-priority columns move into expandable rows, then must-have columns stack under the title.",
       "dependencies": [
         "@tanstack/react-table@^9.3.1",
@@ -18,15 +18,15 @@
       ],
       "files": [
         {
-          "path": "registry/new-york/blocks/fit-table/components/fit-table.tsx",
+          "path": "registry/new-york/blocks/pleat-table/components/pleat-table.tsx",
           "type": "registry:component"
         },
         {
-          "path": "registry/new-york/blocks/fit-table/hooks/use-fit-layout.ts",
+          "path": "registry/new-york/blocks/pleat-table/hooks/use-pleat-layout.ts",
           "type": "registry:hook"
         },
         {
-          "path": "registry/new-york/blocks/fit-table/lib/fit-layout.ts",
+          "path": "registry/new-york/blocks/pleat-table/lib/pleat-layout.ts",
           "type": "registry:lib"
         }
       ]

@@ -1,4 +1,4 @@
-import type { Issue } from "@/registry/new-york/blocks/fit-table-demo/columns"
+import type { Issue } from "@/registry/new-york/blocks/pleat-table-demo/columns"
 
 export const shortIssues: Issue[] = [
   { key: "ENG-412", title: "Fix flaky checkout test", repo: "web/checkout", status: "in-progress", progress: 64, assignees: ["AK", "BL"], dueInDays: 2, priority: 2, labels: ["bug", "ci"], cost: 1240 },

@@ -7,14 +7,14 @@
   }
   const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
   window.__state = () => {
-    const fit = document.querySelector('[data-slot="fit-table"]');
-    const cont = fit && fit.querySelector(':scope > [data-slot="table-container"]');
+    const pleat = document.querySelector('[data-slot="pleat-table"]');
+    const cont = pleat && pleat.querySelector(':scope > [data-slot="table-container"]');
     const frameEl = document.getElementById("stress-frame");
     return {
-      layout: fit && fit.dataset.layout,
-      fitW: fit && fit.clientWidth,
+      layout: pleat && pleat.dataset.layout,
+      pleatW: pleat && pleat.clientWidth,
       overflow: cont ? cont.scrollWidth - cont.clientWidth : null,
-      fitOverflow: fit ? fit.scrollWidth - fit.clientWidth : null,
+      pleatOverflow: pleat ? pleat.scrollWidth - pleat.clientWidth : null,
       frameOverflow: frameEl ? frameEl.scrollWidth - frameEl.clientWidth : null,
       docOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     };
@@ -25,12 +25,12 @@
     for (let w = from; step > 0 ? w <= to : w >= to; w += step) {
       el.style.width = w + "px";
       const seen = [];
-      for (let i = 0; i < (opts.frames || 4); i++) { await frame(); seen.push(document.querySelector('[data-slot="fit-table"]')?.dataset.layout); }
+      for (let i = 0; i < (opts.frames || 4); i++) { await frame(); seen.push(document.querySelector('[data-slot="pleat-table"]')?.dataset.layout); }
       const s = window.__state();
       const flips = seen.filter((v, i) => i && v !== seen[i - 1]).length;
       out.push({ w, ...s, flips });
     }
-    const bad = out.filter((r) => r.overflow > 0 || r.fitOverflow > 0 || r.flips > 1);
+    const bad = out.filter((r) => r.overflow > 0 || r.pleatOverflow > 0 || r.flips > 1);
     const transitions = out.filter((r, i) => i && r.layout !== out[i - 1].layout).map((r) => `${r.w}:${r.layout}`);
     return { first: out[0], transitions, bad: bad.slice(0, 15), badCount: bad.length, errs: window.__errs.slice(-5) };
   };
