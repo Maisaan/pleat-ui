@@ -27,8 +27,11 @@ export function useFitLayout(
       const container = containerRef.current
       const measure = measureRef.current
       if (!container || !measure) return
-      const next = computeFitLayout(readInput(container, measure))
-      setLayout((current) => (isSameLayout(current, next) ? current : next))
+      const input = readInput(container, measure)
+      setLayout((current) => {
+        const next = computeFitLayout(input, current)
+        return isSameLayout(current, next) ? current : next
+      })
     }
     updateRef.current()
   })
@@ -36,8 +39,7 @@ export function useFitLayout(
   useIsomorphicLayoutEffect(() => {
     const observer = new ResizeObserver(() => updateRef.current())
     if (containerRef.current) observer.observe(containerRef.current)
-    const measuredTable = measureRef.current?.firstElementChild
-    if (measuredTable) observer.observe(measuredTable)
+    if (measureRef.current) observer.observe(measureRef.current)
     return () => observer.disconnect()
   }, [containerRef, measureRef])
 

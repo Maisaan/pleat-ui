@@ -13,6 +13,7 @@ export type FitLayout = {
   kind: FitLayoutKind
   hiddenColumnIds: string[]
   columnWidths: Record<string, number>
+  expanderWidth: number
 }
 
 export type FitLayoutInput = {
@@ -22,7 +23,17 @@ export type FitLayoutInput = {
   expanderWidth: number
 }
 
-export const INITIAL_LAYOUT: FitLayout = { kind: "table", hiddenColumnIds: [], columnWidths: {} }
+export const INITIAL_LAYOUT: FitLayout = {
+  kind: "table",
+  hiddenColumnIds: [],
+  columnWidths: {},
+  expanderWidth: 0,
+}
+
+// Wider than a classic scrollbar, so a layout change that toggles the page scrollbar can't flip back.
+const UPGRADE_SLACK = 20
+
+const STACKED_LEVEL = -1
 
 const totalWidth = (columns: MeasuredColumn[]) =>
   columns.reduce((sum, column) => sum + column.width, 0)
@@ -38,28 +49,16 @@ function byKeepOrder(columns: MeasuredColumn[]) {
     .map(({ column }) => column)
 }
 
-export function computeFitLayout({
-  availableWidth,
-  columns,
-  titleMinWidth,
-  expanderWidth,
-}: FitLayoutInput): FitLayout {
-  const withRole = (role: FitColumnRole) => columns.filter((column) => column.role === role)
-  const columnWidths = Object.fromEntries(
-    columns.filter((column) => column.role !== "title").map((column) => [column.id, column.width])
-  )
-  const optional = byKeepOrder(withRole("optional"))
-  const alwaysShownWidth =
-    totalWidth(withRole("pinned")) + titleMinWidth + totalWidth(withRole("required"))
-
-  if (alwaysShownWidth + totalWidth(optional) <= availableWidth) {
-    return { kind: "table", hiddenColumnIds: [], columnWidths }
-  }
-
+// Level = optional columns kept: STACKED_LEVEL, then collapsed counts, then optional.length for table.
+function widestLevelThatFits(
+  availableWidth: number,
+  alwaysShownWidth: number,
+  optional: MeasuredColumn[],
+  expanderWidth: number
+) {
+  if (alwaysShownWidth + totalWidth(optional) <= availableWidth) return optional.length
   const budget = availableWidth - expanderWidth
-  if (alwaysShownWidth > budget) {
-    return { kind: "stacked", hiddenColumnIds: optional.map((column) => column.id), columnWidths }
-  }
+  if (alwaysShownWidth > budget) return STACKED_LEVEL
 
   let usedWidth = alwaysShownWidth
   let keptCount = 0
@@ -68,17 +67,52 @@ export function computeFitLayout({
     usedWidth += column.width
     keptCount++
   }
+  return keptCount
+}
 
+function levelOf(layout: FitLayout, optionalCount: number) {
+  if (layout.kind === "stacked") return STACKED_LEVEL
+  if (layout.kind === "table") return optionalCount
+  return Math.max(0, optionalCount - layout.hiddenColumnIds.length)
+}
+
+export function computeFitLayout(
+  { availableWidth, columns, titleMinWidth, expanderWidth }: FitLayoutInput,
+  current: FitLayout = INITIAL_LAYOUT
+): FitLayout {
+  const withRole = (role: FitColumnRole) => columns.filter((column) => column.role === role)
+  const columnWidths = Object.fromEntries(
+    columns.filter((column) => column.role !== "title").map((column) => [column.id, column.width])
+  )
+  const optional = byKeepOrder(withRole("optional"))
+  const titleReserve = Math.min(titleMinWidth, totalWidth(withRole("title")))
+  const alwaysShownWidth =
+    totalWidth(withRole("pinned")) + titleReserve + totalWidth(withRole("required"))
+  const fitsAt = (width: number) =>
+    widestLevelThatFits(width, alwaysShownWidth, optional, expanderWidth)
+
+  const currentLevel = levelOf(current, optional.length)
+  const strictLevel = fitsAt(availableWidth)
+  const level =
+    strictLevel <= currentLevel
+      ? strictLevel
+      : Math.max(currentLevel, fitsAt(availableWidth - UPGRADE_SLACK))
+
+  if (level === optional.length) {
+    return { kind: "table", hiddenColumnIds: [], columnWidths, expanderWidth }
+  }
   return {
-    kind: "collapsed",
-    hiddenColumnIds: optional.slice(keptCount).map((column) => column.id),
+    kind: level === STACKED_LEVEL ? "stacked" : "collapsed",
+    hiddenColumnIds: optional.slice(Math.max(level, 0)).map((column) => column.id),
     columnWidths,
+    expanderWidth,
   }
 }
 
 export function isSameLayout(a: FitLayout, b: FitLayout) {
   return (
     a.kind === b.kind &&
+    a.expanderWidth === b.expanderWidth &&
     a.hiddenColumnIds.join("\0") === b.hiddenColumnIds.join("\0") &&
     JSON.stringify(a.columnWidths) === JSON.stringify(b.columnWidths)
   )
