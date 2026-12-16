@@ -1,5 +1,6 @@
 import { PleatTablePlayground } from "@/components/pleat-table-playground"
 import { OpenInV0Button } from "@/components/open-in-v0-button"
+import { REGISTRY_URL } from "@/lib/site"
 
 export default function Home() {
   return (
@@ -13,7 +14,9 @@ export default function Home() {
       </header>
       <main className="flex flex-col gap-4 rounded-lg border p-4">
         <div className="flex items-center justify-between gap-4">
-          <code className="text-muted-foreground text-sm">npx shadcn@latest add &lt;registry-url&gt;/r/table.json</code>
+          <code className="text-muted-foreground min-w-0 text-sm [overflow-wrap:anywhere]">
+            npx shadcn@latest add {REGISTRY_URL}/table.json
+          </code>
           <OpenInV0Button name="table" className="w-fit" />
         </div>
         <PleatTablePlayground />

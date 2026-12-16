@@ -1,4 +1,5 @@
 import { Button } from "@/registry/new-york/ui/button"
+import { REGISTRY_URL } from "@/lib/site"
 import { cn } from "@/lib/utils"
 
 export function OpenInV0Button({
@@ -16,7 +17,7 @@ export function OpenInV0Button({
       asChild
     >
       <a
-        href={`https://v0.dev/chat/api/open?url=${process.env.NEXT_PUBLIC_BASE_URL}/r/${name}.json`}
+        href={`https://v0.dev/chat/api/open?url=${REGISTRY_URL}/${name}.json`}
         target="_blank"
         rel="noreferrer"
       >

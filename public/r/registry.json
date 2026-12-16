@@ -1,7 +1,7 @@
 {
   "$schema": "https://ui.shadcn.com/schema/registry.json",
   "name": "pleat",
-  "homepage": "https://github.com/Maisaan/pleat-ui",
+  "homepage": "https://maisaan.github.io/pleat-ui",
   "items": [
     {
       "name": "table",
