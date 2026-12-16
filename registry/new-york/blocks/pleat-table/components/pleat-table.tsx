@@ -13,7 +13,6 @@ import {
   type Cell,
   type Column,
   type Header,
-  type Row,
   type RowData,
   type rowSelectionFeature,
   type rowSortingFeature,
@@ -64,7 +63,6 @@ type PleatTableInstance = TanStackTable<CalledFeatures, RowData>
 type PleatColumn = Column<CalledFeatures, RowData, unknown>
 type PleatCell = Cell<CalledFeatures, RowData, unknown>
 type PleatHeader = Header<CalledFeatures, RowData, unknown>
-type PleatRow = Row<CalledFeatures, RowData>
 
 const DEFAULT_TITLE_MIN_WIDTH = 180
 const EXPANDER_CELL_CLASS = "px-1 text-center"
@@ -179,11 +177,7 @@ function ariaSort(column: PleatColumn, canSort: boolean) {
   return sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined
 }
 
-type PleatTableProps<TFeatures extends PleatTableFeatures, TData extends RowData> = Omit<
-  React.ComponentProps<"div">,
-  "children"
-> & {
-  table: TanStackTable<TFeatures, TData>
+type PleatTableContainerProps = Omit<React.ComponentProps<"div">, "children"> & {
   selectionActions?: () => React.ReactNode
   onLayoutChange?: (layout: PleatLayout) => void
 }
@@ -191,7 +185,7 @@ type PleatTableProps<TFeatures extends PleatTableFeatures, TData extends RowData
 function PleatTable<TFeatures extends PleatTableFeatures, TData extends RowData>({
   table,
   ...props
-}: PleatTableProps<TFeatures, TData>) {
+}: PleatTableContainerProps & { table: TanStackTable<TFeatures, TData> }) {
   // Feature methods don't resolve on a generic TFeatures; sorting and selection may be unregistered.
   const pleatTable = table as unknown as PleatTableInstance
   // Subscribe here so PleatTable re-renders even when useTable was given a narrow selector.
@@ -206,11 +200,7 @@ function PleatTableRoot({
   selectionActions,
   onLayoutChange,
   ...props
-}: Omit<React.ComponentProps<"div">, "children"> & {
-  table: PleatTableInstance
-  selectionActions?: () => React.ReactNode
-  onLayoutChange?: (layout: PleatLayout) => void
-}) {
+}: PleatTableContainerProps & { table: PleatTableInstance }) {
   const containerRef = React.useRef<HTMLDivElement>(null)
   const [measureTable, setMeasureTable] = React.useState<HTMLTableElement | null>(null)
 
