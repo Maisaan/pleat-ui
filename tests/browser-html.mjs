@@ -369,7 +369,7 @@ test("right-to-left tables mirror the collapsed chevron", async (t) => {
   assert.equal(await chevron.evaluate((svg) => svg.style.transform), "rotate(90deg)")
 })
 
-test("destroy restores the server markup exactly", async (t) => {
+test("destroy restores the server markup, marking rows that were open", async (t) => {
   const { page } = await open(t)
   await setWidth(page, 200)
   await firstRow(page).getByRole("button", { name: "Show details" }).click()
@@ -379,7 +379,12 @@ test("destroy restores the server markup exactly", async (t) => {
     window.pleat.destroy()
     return container.outerHTML
   })
-  assert.equal(restored, (await page.evaluate(() => window.original)).replace('id="container"', 'id="container" style="width: 520px;"'))
+  const original = await page.evaluate(() => window.original)
+  const expected = original
+    .replace('id="container"', 'id="container" style="width: 520px;"')
+    .replace("<tbody>\n        \n  <tr>", '<tbody>\n        \n  <tr data-expanded="">')
+  assert.notEqual(expected, original.replace('id="container"', 'id="container" style="width: 520px;"'))
+  assert.equal(restored, expected)
 })
 
 test("fields can show one per line, label at the start and value at the end", async (t) => {
@@ -473,7 +478,7 @@ test("pages can open rows themselves, veto toggles and render rows open on the s
     try { pleat.setExpanded(document.createElement("tr"), true) } catch (error) { foreign = error.message }
     const final = shown()
     pleat.destroy()
-    return { fromServer, opened, vetoed, final, toggles, foreign, restored: third.getAttribute("data-expanded"), cleared: first.hasAttribute("data-expanded") }
+    return { fromServer, opened, vetoed, final, toggles, foreign, restored: third.getAttribute("data-expanded"), keptOpen: first.getAttribute("data-expanded") }
   })
   assert.deepEqual(result.fromServer, [2])
   assert.deepEqual(result.opened, { shown: [0, 2], isExpanded: true, toggles: 0 })
@@ -482,7 +487,29 @@ test("pages can open rows themselves, veto toggles and render rows open on the s
   assert.deepEqual(result.toggles, [true, true])
   assert.match(result.foreign, /isn't in this table/)
   assert.equal(result.restored, "")
-  assert.equal(result.cleared, false)
+  assert.equal(result.keptOpen, "")
+  assert.deepEqual(errors, [])
+})
+
+test("content written straight into a cell replaces it, even while the cell is folded", async (t) => {
+  const { page, errors } = await open(t)
+  await setWidth(page, 520)
+  const teamCell = firstRow(page).locator('td[data-pleat-column="team"]')
+  assert.equal(await teamCell.isHidden(), true)
+  await page.evaluate(() => {
+    document.querySelector('#container > table tbody tr td[data-pleat-column="team"]').textContent = "Checkout"
+    window.pleat.refresh()
+  })
+  await firstRow(page).getByRole("button", { name: "Show details" }).click()
+  const team = page.locator('[data-slot="pleat-table-details"] [data-pleat-column="team"] dd')
+  assert.equal(await team.innerText(), "Checkout")
+  await setWidth(page, 1100)
+  assert.equal(await teamCell.innerText(), "Checkout")
+  await page.evaluate(() => {
+    document.querySelector('#container > table tbody tr td[data-pleat-column="team"]').textContent = "Growth"
+    window.pleat.refresh()
+  })
+  assert.equal(await teamCell.innerText(), "Growth")
   assert.deepEqual(errors, [])
 })
 
@@ -716,11 +743,13 @@ test("border spacing counts toward the width, so separated cells never overflow"
   const overflows = []
   for (let width = 900; width >= 300; width -= 16) {
     await setWidth(page, width)
-    const overflow = await page.evaluate(() => {
+    // Undercounted spacing comes out of the title, squeezing it below the width Pleat reserved for it.
+    const titleWidth = await page.evaluate(() => {
       const container = document.querySelector("#container")
-      return container.querySelector(":scope > table").getBoundingClientRect().width - container.clientWidth
+      if (container.dataset.layout === "stacked") return Infinity
+      return container.querySelector(':scope > table th[data-pleat-column="title"]').getBoundingClientRect().width
     })
-    if (overflow > 0.5) overflows.push(`${width}: ${overflow}`)
+    if (titleWidth < 139) overflows.push(`${width}: title ${titleWidth}`)
   }
   assert.deepEqual(overflows, [])
   assert.deepEqual(errors, [])
@@ -791,4 +820,21 @@ test("a table without a title column gets a clear error and stays untouched", as
   })
   assert.match(result.message, /exactly one title column/)
   assert.equal(result.untouched, true)
+})
+
+test("a container without a box of its own gets a clear error", async (t) => {
+  const { page } = await openStandalone(t)
+  const message = await page.evaluate(() => {
+    const container = document.createElement("div")
+    container.style.display = "contents"
+    container.innerHTML = `<table><thead><tr><th>Name</th></tr></thead><tbody><tr><td>Ada</td></tr></tbody></table>`
+    document.body.append(container)
+    try {
+      window.Pleat.mountPleatTable(container)
+      return "mounted"
+    } catch (error) {
+      return error.message
+    }
+  })
+  assert.match(message, /display: contents/)
 })

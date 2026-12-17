@@ -110,7 +110,9 @@ To control setup yourself, skip `data-pleat` and call `Pleat.mountPleatTable(con
 
 ## Open rows
 
-Render `data-expanded` on a `<tr>` to start it open. From JavaScript:
+Render `data-expanded` on a `<tr>` to start it open. `destroy()` leaves it on rows that were open, so a table mounted again after a page cache or htmx swap reopens them.
+
+Tables with `data-pleat` mount when the page has loaded, so call these from a `DOMContentLoaded` listener or later:
 
 ```js
 const pleat = Pleat.getPleatTable(container)
@@ -140,7 +142,7 @@ Pleat notices when rows are added, removed or replaced, for example by htmx or a
 
 Columns keep the widest width seen so far, so they don't shift as you page through server-rendered rows. When the rows become a different dataset, for example after a new search, call `resetWidths()` so columns can shrink again.
 
-If you change the content inside existing cells, call `refresh()`:
+If you change or replace the content of existing cells, even folded ones, call `refresh()`:
 
 ```js
 const pleat = Pleat.getPleatTable(container)
@@ -195,7 +197,7 @@ Pleat adds `data-pleat-column` to cells that don't have it, using the header's c
 
 **Zebra stripes.** Skip details rows when counting: `tbody > tr:nth-child(even of :not([data-slot="pleat-table-details"]))`.
 
-**Filters.** Hide an open row's details with the row: `tr[hidden] + [data-slot="pleat-table-details"] { display: none; }`. A folded cell's text lives in the details row while the row is open, so filter on data attributes, not the row's text.
+**Filters.** Hide rows with the `hidden` attribute, and hide an open row's details with it: `tr[hidden] + [data-slot="pleat-table-details"] { display: none; }`. A filter that sets `style.display` must hide the next details row too. A folded cell's text lives in the details row while the row is open, so filter on data attributes, not the row's text.
 
 **Sorting.** Sort rows by data attributes and move only rows without `data-slot`. Pleat puts each details row back after its row. Drop-in sorters that read cell text, like DataTables, don't work with Pleat.
 
@@ -242,4 +244,4 @@ Returns:
 | `resetWidths` | `() => void` | Forgets the widest widths and measures the current rows. |
 | `isExpanded` | `(row: HTMLTableRowElement) => boolean` | Whether a body row is open. See [Open rows](#open-rows). |
 | `setExpanded` | `(row: HTMLTableRowElement, open: boolean) => void` | Opens or closes a body row. |
-| `destroy` | `() => void` | Restores the original markup and stops observing. |
+| `destroy` | `() => void` | Restores the original markup and stops observing. Rows that were open keep `data-expanded`. |

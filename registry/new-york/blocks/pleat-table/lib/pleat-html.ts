@@ -321,6 +321,9 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
   const table = container.querySelector("table")
   const headerRow = table?.tHead?.rows[0]
   if (!table || !headerRow) throw new Error("Pleat: the container needs a <table> with a <thead> row.")
+  if (getComputedStyle(container).display === "contents") {
+    throw new Error("Pleat: the container has display: contents, so it has no width to fit the table into.")
+  }
   const instance = isRendered(table)
     ? enhance(container, table, headerRow, options)
     : enhanceWhenShown(container, table, headerRow, options)
@@ -778,7 +781,9 @@ function enhance(
   }
 
   const measureTable = shallowCopy(table)
-  measureTable.style.cssText = "width:max-content;table-layout:auto"
+  // Keep the table's own inline styles, like border-spacing, so the copy measures the same.
+  measureTable.style.setProperty("width", "max-content")
+  measureTable.style.setProperty("table-layout", "auto")
   measureFieldset.append(measureTable)
 
   const measuredColumns = columns.filter((column) => column.role !== "details")
@@ -854,11 +859,22 @@ function enhance(
   table.addEventListener("keydown", onKeyDown)
   observeRows()
 
+  // Content written straight into a cell, like td.textContent = "…", either replaced the content Pleat
+  // placed there or sits beside it while the cell is folded. Either way it is the cell's new content.
+  function adoptCellEdits(row: Row) {
+    for (const holder of row.holders) {
+      const written = [...holder.home.childNodes].filter((node) => node !== holder.node && node !== row.card)
+      if (written.length) holder.node.replaceChildren(...written)
+      else if (!holder.node.parentNode) holder.node.replaceChildren()
+    }
+  }
+
   function refresh() {
     if (destroyed) return
     mutations.disconnect()
     try {
       collectRows()
+      for (const row of rows) adoptCellEdits(row)
       fillMeasureTable()
       const before = layout
       observer.update()
@@ -897,8 +913,9 @@ function enhance(
         row.detailsRow.remove()
         for (const holder of row.holders) unwrap(holder)
         row.cursor.restore()
-        if (row.serverExpanded === null) row.element.removeAttribute("data-expanded")
-        else row.element.setAttribute("data-expanded", row.serverExpanded)
+        // Open rows keep the attribute, so a remount after a page cache or htmx swap reopens them.
+        if (!expanded.has(row.element)) row.element.removeAttribute("data-expanded")
+        else row.element.setAttribute("data-expanded", row.serverExpanded ?? "")
       }
       for (const row of [...rows, ...footers]) {
         row.expandCell.remove()
