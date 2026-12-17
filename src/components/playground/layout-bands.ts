@@ -11,8 +11,10 @@ export type LayoutBand = {
   hiddenColumnIds: string[]
 }
 
-const layoutAtWidth = ({ columns, expanderWidth }: PleatLayout) => (availableWidth: number) =>
-  computePleatLayout({ columns, expanderWidth, availableWidth })
+const layoutAtWidth =
+  ({ columns, expanderWidth }: PleatLayout) =>
+  (availableWidth: number) =>
+    computePleatLayout({ columns, expanderWidth, availableWidth })
 
 export function fullTableWidth(layout: PleatLayout, upperBound: number) {
   const layoutAt = layoutAtWidth(layout)

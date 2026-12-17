@@ -24,11 +24,14 @@ export default defineConfig({
         remarkPlugins: [remarkFrontmatter, remarkGfm],
         rehypePlugins: [
           rehypeSlug,
-          [rehypeShiki, {
-            themes: { light: "github-light", dark: "github-dark" },
-            defaultColor: false,
-            transformers: [codeMetadataTransformer],
-          }],
+          [
+            rehypeShiki,
+            {
+              themes: { light: "github-light", dark: "github-dark" },
+              defaultColor: false,
+              transformers: [codeMetadataTransformer],
+            },
+          ],
         ],
       }),
     },

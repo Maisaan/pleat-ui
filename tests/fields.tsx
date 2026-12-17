@@ -35,7 +35,14 @@ const columns = helper.columns([
 ])
 
 const orders: Order[] = [
-  { id: "1", customer: "Aisha Rahman", status: "Paid", team: "Payments", total: 1200, note: "Deliver to the side entrance." },
+  {
+    id: "1",
+    customer: "Aisha Rahman",
+    status: "Paid",
+    team: "Payments",
+    total: 1200,
+    note: "Deliver to the side entrance.",
+  },
   { id: "2", customer: "Ibrahim Nasser", status: "Open", team: "Discovery", total: 80, note: "" },
 ]
 

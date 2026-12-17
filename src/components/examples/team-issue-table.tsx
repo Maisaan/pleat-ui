@@ -2,7 +2,11 @@
 
 import { createColumnHelper, useTable } from "@tanstack/react-table"
 
-import { memoRowCell, PleatTable, pleatTableFeatures } from "@/registry/new-york/blocks/pleat-table/components/pleat-table"
+import {
+  memoRowCell,
+  PleatTable,
+  pleatTableFeatures,
+} from "@/registry/new-york/blocks/pleat-table/components/pleat-table"
 
 type Issue = {
   id: string
@@ -31,10 +35,42 @@ const columns = columnHelper.columns([
 const getRowId = (issue: Issue) => issue.id
 
 const sampleIssues: Issue[] = [
-  { id: "1", title: "Sign in with passkeys", status: "Blocked", assignee: "Ada", due: "Overdue", priority: "Urgent", labels: ["Security"] },
-  { id: "2", title: "Fix flaky checkout test", status: "In progress", assignee: "Ben", due: "Tomorrow", priority: "High", labels: ["Bug", "Tests"] },
-  { id: "3", title: "Faster profile photos", status: "Todo", assignee: "Eli", due: "Friday", priority: "Low", labels: ["Speed"] },
-  { id: "4", title: "Dark mode for settings", status: "Done", assignee: "Dana", due: "Last week", priority: "Low", labels: ["Design"] },
+  {
+    id: "1",
+    title: "Sign in with passkeys",
+    status: "Blocked",
+    assignee: "Ada",
+    due: "Overdue",
+    priority: "Urgent",
+    labels: ["Security"],
+  },
+  {
+    id: "2",
+    title: "Fix flaky checkout test",
+    status: "In progress",
+    assignee: "Ben",
+    due: "Tomorrow",
+    priority: "High",
+    labels: ["Bug", "Tests"],
+  },
+  {
+    id: "3",
+    title: "Faster profile photos",
+    status: "Todo",
+    assignee: "Eli",
+    due: "Friday",
+    priority: "Low",
+    labels: ["Speed"],
+  },
+  {
+    id: "4",
+    title: "Dark mode for settings",
+    status: "Done",
+    assignee: "Dana",
+    due: "Last week",
+    priority: "Low",
+    labels: ["Design"],
+  },
 ]
 
 export function TeamIssueTable({ issues = sampleIssues }: { issues?: Issue[] }) {

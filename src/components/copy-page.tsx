@@ -29,15 +29,25 @@ export function CopyPage({ markdownPath }: { markdownPath: string }) {
           </Button>
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
-          <DropdownMenu.Content align="end" sideOffset={4} className="bg-background z-30 min-w-52 rounded-lg border p-1 shadow-md">
+          <DropdownMenu.Content
+            align="end"
+            sideOffset={4}
+            className="bg-background z-30 min-w-52 rounded-lg border p-1 shadow-md"
+          >
             <DropdownMenu.Item asChild className={ITEM_CLASS}>
-              <a href={localUrl} target="_blank" rel="noreferrer"><FileText /> View as Markdown</a>
+              <a href={localUrl} target="_blank" rel="noreferrer">
+                <FileText /> View as Markdown
+              </a>
             </DropdownMenu.Item>
             <DropdownMenu.Item asChild className={ITEM_CLASS}>
-              <a href={`https://claude.ai/new?q=${prompt}`} target="_blank" rel="noreferrer"><ExternalLink /> Open in Claude</a>
+              <a href={`https://claude.ai/new?q=${prompt}`} target="_blank" rel="noreferrer">
+                <ExternalLink /> Open in Claude
+              </a>
             </DropdownMenu.Item>
             <DropdownMenu.Item asChild className={ITEM_CLASS}>
-              <a href={`https://chatgpt.com/?q=${prompt}`} target="_blank" rel="noreferrer"><ExternalLink /> Open in ChatGPT</a>
+              <a href={`https://chatgpt.com/?q=${prompt}`} target="_blank" rel="noreferrer">
+                <ExternalLink /> Open in ChatGPT
+              </a>
             </DropdownMenu.Item>
           </DropdownMenu.Content>
         </DropdownMenu.Portal>

@@ -113,7 +113,9 @@ export function FoldOrderList({
           </li>
         ))}
       </ol>
-      <p role="status" className="sr-only">{announcement}</p>
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
     </>
   )
 }

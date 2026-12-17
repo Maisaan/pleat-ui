@@ -6,13 +6,7 @@ import { ChevronRight, X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/registry/new-york/ui/button"
-import {
-  Table,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/registry/new-york/ui/table"
+import { Table, TableCell, TableHead, TableHeader, TableRow } from "@/registry/new-york/ui/table"
 import {
   FOCUSABLE_SELECTOR,
   OWN_KEYS_WIDGET_SELECTOR,
@@ -107,8 +101,7 @@ function controlInTargetRow(event: React.KeyboardEvent<HTMLElement>) {
   const group = target.closest(`[${CONTROL_GROUP_ATTRIBUTE}]`)
   const groupKey = group?.getAttribute(CONTROL_GROUP_ATTRIBUTE)
   const indexInGroup = group ? [...group.querySelectorAll(FOCUSABLE_SELECTOR)].indexOf(target) : 0
-  const targetGroup =
-    groupKey && targetRow.querySelector(`[${CONTROL_GROUP_ATTRIBUTE}="${CSS.escape(groupKey)}"]`)
+  const targetGroup = groupKey && targetRow.querySelector(`[${CONTROL_GROUP_ATTRIBUTE}="${CSS.escape(groupKey)}"]`)
   const candidates = [...(targetGroup || targetRow).querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)]
   return candidates[Math.min(Math.max(indexInGroup, 0), candidates.length - 1)]
 }
@@ -136,11 +129,14 @@ export function PleatTableView<T>({
 }: ViewProps<T> & Partial<RowIdentity<T>>) {
   const [container, setContainer] = React.useState<HTMLDivElement | null>(null)
   const [measureElement, setMeasureElement] = React.useState<HTMLTableElement | null>(null)
-  const attachContainer = React.useCallback((node: HTMLDivElement | null) => {
-    setContainer(node)
-    if (typeof ref === "function") return ref(node)
-    if (ref) ref.current = node
-  }, [ref])
+  const attachContainer = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      setContainer(node)
+      if (typeof ref === "function") return ref(node)
+      if (ref) ref.current = node
+    },
+    [ref]
+  )
   const layout = usePleatLayout({ container, measureElement, columns, data: measureData, widthsKey })
   const measuredColumns = React.useMemo(
     () => columns.filter((column) => column.width === undefined && column.role !== "details"),
@@ -195,9 +191,10 @@ function PleatTableMeasure<T>({
   className,
   getRowId,
   ...attributes
-}: Pick<ViewProps<T>, "data" | "columns" | "className"> & RowIdentity<T> & {
-  tableRef: React.Ref<HTMLTableElement>
-}) {
+}: Pick<ViewProps<T>, "data" | "columns" | "className"> &
+  RowIdentity<T> & {
+    tableRef: React.Ref<HTMLTableElement>
+  }) {
   const [root, setRoot] = React.useState<ShadowRoot | null>(null)
   const attachMeasure = React.useCallback((host: HTMLDivElement | null) => {
     if (!host) return
@@ -216,42 +213,47 @@ function PleatTableMeasure<T>({
       inert
       className="pointer-events-none invisible absolute inset-x-0 top-0 h-0 overflow-hidden"
     >
-      {root && createPortal(
-        <fieldset disabled data-slot="pleat-table" {...attributes} className={className} style={{ display: "contents" }}>
-          <table ref={tableRef} className="w-max text-sm">
-            <thead>
-              <tr>
-                {columns.map((column) => (
-                  <TableHead key={column.id} data-pleat-column={column.id}>
-                    {column.header}
+      {root &&
+        createPortal(
+          <fieldset
+            disabled
+            data-slot="pleat-table"
+            {...attributes}
+            className={className}
+            style={{ display: "contents" }}
+          >
+            <table ref={tableRef} className="w-max text-sm">
+              <thead>
+                <tr>
+                  {columns.map((column) => (
+                    <TableHead key={column.id} data-pleat-column={column.id}>
+                      {column.header}
+                    </TableHead>
+                  ))}
+                  <TableHead data-pleat-expander className={EXPANDER_CELL_CLASS}>
+                    <PleatTableExpandButton expanded={false} />
                   </TableHead>
-                ))}
-                <TableHead data-pleat-expander className={EXPANDER_CELL_CLASS}>
-                  <PleatTableExpandButton expanded={false} />
-                </TableHead>
-              </tr>
-            </thead>
-            <tbody>
-              {columns.length > 0 && data.map((row) => (
-                <MemoMeasureRow key={getRowId(row)} row={row} columns={columns} />
-              ))}
-            </tbody>
-          </table>
-        </fieldset>,
-        root
-      )}
+                </tr>
+              </thead>
+              <tbody>
+                {columns.length > 0 &&
+                  data.map((row) => <MemoMeasureRow key={getRowId(row)} row={row} columns={columns} />)}
+              </tbody>
+            </table>
+          </fieldset>,
+          root
+        )}
     </div>
   )
 }
 
-function PleatTableMeasureRow<T>({ row, columns }: {
-  row: T
-  columns: readonly PleatViewColumn<T>[]
-}) {
+function PleatTableMeasureRow<T>({ row, columns }: { row: T; columns: readonly PleatViewColumn<T>[] }) {
   return (
     <tr>
       {columns.map((column) => (
-        <TableCell key={column.id} data-pleat-column={column.id}>{column.cell(row)}</TableCell>
+        <TableCell key={column.id} data-pleat-column={column.id}>
+          {column.cell(row)}
+        </TableCell>
       ))}
     </tr>
   )
@@ -274,10 +276,11 @@ function PleatTableBody<T>({
 }: Pick<
   ViewProps<T>,
   "data" | "columns" | "selection" | "sortControl" | "rowClassName" | "expanded" | "onExpandedChange"
-> & RowIdentity<T> & {
-  fieldLayout: FieldLayout
-  layout: PleatLayout
-}) {
+> &
+  RowIdentity<T> & {
+    fieldLayout: FieldLayout
+    layout: PleatLayout
+  }) {
   const [ownExpandedRowIds, setOwnExpandedRowIds] = React.useState<ReadonlySet<string>>(new Set())
   const isControlled = expanded !== undefined
   const expandedRowIds = expanded ?? ownExpandedRowIds
@@ -288,17 +291,11 @@ function PleatTableBody<T>({
   const isStacked = layout.kind === "stacked"
   // Measuring a table that already fits only changes the colgroup.
   const placement = layout.kind === "table" ? INITIAL_LAYOUT : layout
-  const groups = React.useMemo(
-    () => partitionPleatColumns({ columns, layout: placement }),
-    [columns, placement]
-  )
+  const groups = React.useMemo(() => partitionPleatColumns({ columns, layout: placement }), [columns, placement])
   const { visible, startColumns, actions, hasExpanderColumn } = groups
   const titleColumn = columns.find((column) => column.role === "title")
   const restColumnCount = visible.length - startColumns.length + (hasExpanderColumn ? 1 : 0)
-  const startColumnsWidth = startColumns.reduce(
-    (sum, column) => sum + (layout.columnWidths[column.id] ?? 0),
-    0
-  )
+  const startColumnsWidth = startColumns.reduce((sum, column) => sum + (layout.columnWidths[column.id] ?? 0), 0)
   const selectedCount = selection?.count ?? 0
   const selectionActions = selection?.actions
   const showsSelectionBar = selectionActions !== undefined && selectedCount > 0
@@ -360,8 +357,7 @@ function PleatTableBody<T>({
         isFocusInSelectionBar.current = true
       }}
       onBlur={(event) => {
-        const isLeavingBar =
-          event.target.isConnected && !event.currentTarget.contains(event.relatedTarget)
+        const isLeavingBar = event.target.isConnected && !event.currentTarget.contains(event.relatedTarget)
         if (isLeavingBar) isFocusInSelectionBar.current = false
       }}
     >
@@ -512,9 +508,7 @@ function PleatTableRow<T>({
   const { visible, startColumns, details, facts, actions, hasExpanderColumn } = groups
   // Always the same element, so switching layouts doesn't remount cell content and drop focus.
   const firstLine = (content: React.ReactNode) => (
-    <div className={isStacked ? "flex min-h-(--pleat-first-line) items-center" : "contents"}>
-      {content}
-    </div>
+    <div className={isStacked ? "flex min-h-(--pleat-first-line) items-center" : "contents"}>{content}</div>
   )
 
   const hasValue = (column: PleatViewColumn<T>) => column.hasValue?.(row) ?? true
@@ -563,19 +557,12 @@ function PleatTableRow<T>({
               key={column.id}
               data-pleat-column={column.id}
               {...{ [CONTROL_GROUP_ATTRIBUTE]: column.id }}
-              className={cn(
-                "overflow-hidden whitespace-normal [overflow-wrap:anywhere]",
-                isStacked && "align-top"
-              )}
+              className={cn("overflow-hidden whitespace-normal [overflow-wrap:anywhere]", isStacked && "align-top")}
             >
               {/* Always the same element, so switching layouts doesn't remount the title and drop focus. */}
               <div
                 data-slot="pleat-table-row-card"
-                className={
-                  isStacked
-                    ? "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2"
-                    : "contents"
-                }
+                className={isStacked ? "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2" : "contents"}
               >
                 <div id={titleId} className="col-start-1 row-start-1 min-w-0">
                   {column.cell(row)}
@@ -615,11 +602,7 @@ function PleatTableRow<T>({
                     className="col-start-2 row-start-1 -my-1.5 flex items-center gap-1"
                   >
                     {actions.map((action) => (
-                      <div
-                        key={action.id}
-                        {...{ [CONTROL_GROUP_ATTRIBUTE]: action.id }}
-                        className="contents"
-                      >
+                      <div key={action.id} {...{ [CONTROL_GROUP_ATTRIBUTE]: action.id }} className="contents">
                         {action.cell(row)}
                       </div>
                     ))}
@@ -683,9 +666,7 @@ function PleatTableSelectionBar({
       {...props}
     >
       <div className="flex min-w-0 items-center gap-1">
-        <span className="truncate font-medium tabular-nums">
-          {count} selected
-        </span>
+        <span className="truncate font-medium tabular-nums">{count} selected</span>
         <Button
           type="button"
           variant="ghost"
@@ -702,10 +683,7 @@ function PleatTableSelectionBar({
   )
 }
 
-function PleatTableExpandButton({
-  expanded,
-  ...props
-}: React.ComponentProps<typeof Button> & { expanded: boolean }) {
+function PleatTableExpandButton({ expanded, ...props }: React.ComponentProps<typeof Button> & { expanded: boolean }) {
   return (
     <Button
       type="button"
@@ -774,10 +752,13 @@ function PleatTableFields<T>({
 }) {
   const rows = fieldLayout === "rows"
   return (
-    <dl className={rows
-      ? "flex max-w-md flex-col gap-1"
-      : "grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(9rem,calc(50%-0.5rem))),1fr))] gap-x-4 gap-y-3"
-    }>
+    <dl
+      className={
+        rows
+          ? "flex max-w-md flex-col gap-1"
+          : "grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(9rem,calc(50%-0.5rem))),1fr))] gap-x-4 gap-y-3"
+      }
+    >
       {columns.map((column) => (
         <div
           key={column.id}
@@ -786,9 +767,7 @@ function PleatTableFields<T>({
           className={rows ? FIELD_ROW_CLASS : "min-w-0"}
         >
           <dt className={cn("text-muted-foreground", rows ? "shrink-0" : "text-xs")}>{columnLabel(column)}</dt>
-          <dd className={cn("[overflow-wrap:anywhere]", rows ? "min-w-0 text-end" : "mt-0.5")}>
-            {column.cell(row)}
-          </dd>
+          <dd className={cn("[overflow-wrap:anywhere]", rows ? "min-w-0 text-end" : "mt-0.5")}>{column.cell(row)}</dd>
         </div>
       ))}
     </dl>

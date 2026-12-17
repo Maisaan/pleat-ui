@@ -11,7 +11,11 @@ import {
 } from "@tanstack/react-table"
 
 import { longIssues, shortIssues } from "@/registry/new-york/blocks/pleat-table-demo/sample-issues"
-import { PleatTable, pleatTableFeatures, PleatTableSortHeader } from "@/registry/new-york/blocks/pleat-table/components/pleat-table"
+import {
+  PleatTable,
+  pleatTableFeatures,
+  PleatTableSortHeader,
+} from "@/registry/new-york/blocks/pleat-table/components/pleat-table"
 import { PleatTableView } from "@/registry/new-york/blocks/pleat-table/components/pleat-table-view"
 import { PleatTableDemo } from "@/registry/new-york/blocks/pleat-table-demo/pleat-table-demo"
 
@@ -132,11 +136,20 @@ export const SCENARIOS: Record<string, () => Scenario> = {
   }),
   hugeWidthOptional: () => ({ columns: basicColumns({ region: { width: 2000 } }), rows: makeRows(3, basicRow) }),
   hugeWidthRequired: () => ({ columns: basicColumns({ status: { width: 2000 } }), rows: makeRows(3, basicRow) }),
-  hugeWidthPinned: () => ({ columns: basicColumns({ amount: { width: 2000, pin: "end" } }), rows: makeRows(3, basicRow) }),
+  hugeWidthPinned: () => ({
+    columns: basicColumns({ amount: { width: 2000, pin: "end" } }),
+    rows: makeRows(3, basicRow),
+  }),
   hugeTitleMin: () => ({ columns: basicColumns({ name: { minWidth: 2000 } }), rows: makeRows(3, basicRow) }),
   longStrings: () => ({
     columns: basicColumns(),
-    rows: makeRows(3, (index) => ({ name: LONG_URL, status: LONG_ID, owner: LONG_URL, region: LONG_ID, amount: `${10 ** (15 + index)}` })),
+    rows: makeRows(3, (index) => ({
+      name: LONG_URL,
+      status: LONG_ID,
+      owner: LONG_URL,
+      region: LONG_ID,
+      amount: `${10 ** (15 + index)}`,
+    })),
   }),
   longRequired: () => ({
     columns: basicColumns(),
@@ -145,15 +158,52 @@ export const SCENARIOS: Record<string, () => Scenario> = {
   intl: () => ({
     columns: basicColumns(),
     rows: [
-      { id: "a", name: "مرحبا بالعالم هذا عنوان طويل جدا باللغة العربية", status: "نشط", owner: "محمد", region: "الشرق الأوسط", amount: "١٢٣٬٤٥٦" },
-      { id: "b", name: "这是一个非常长的中文标题用于测试表格布局的换行行为没有空格", status: "进行中", owner: "张伟", region: "亚太地区", amount: "¥123,456" },
-      { id: "c", name: "👨‍👩‍👧‍👦🏳️‍🌈🧑🏽‍🚀 Emoji heavy row 🎉🎉🎉🎉🎉🎉", status: "✅ Done", owner: "🙂🙂🙂", region: "🌍", amount: "💰1,000,000" },
+      {
+        id: "a",
+        name: "مرحبا بالعالم هذا عنوان طويل جدا باللغة العربية",
+        status: "نشط",
+        owner: "محمد",
+        region: "الشرق الأوسط",
+        amount: "١٢٣٬٤٥٦",
+      },
+      {
+        id: "b",
+        name: "这是一个非常长的中文标题用于测试表格布局的换行行为没有空格",
+        status: "进行中",
+        owner: "张伟",
+        region: "亚太地区",
+        amount: "¥123,456",
+      },
+      {
+        id: "c",
+        name: "👨‍👩‍👧‍👦🏳️‍🌈🧑🏽‍🚀 Emoji heavy row 🎉🎉🎉🎉🎉🎉",
+        status: "✅ Done",
+        owner: "🙂🙂🙂",
+        region: "🌍",
+        amount: "💰1,000,000",
+      },
     ],
   }),
   multiline: () => ({
     columns: basicColumns({
-      owner: { pin: "end", render: (value) => <div><div>{value}</div><div className="text-muted-foreground text-xs">second line</div><div className="text-xs">third line</div></div> },
-      status: { render: (value) => <div><div>{value}</div><div className="text-xs">since Monday</div></div> },
+      owner: {
+        pin: "end",
+        render: (value) => (
+          <div>
+            <div>{value}</div>
+            <div className="text-muted-foreground text-xs">second line</div>
+            <div className="text-xs">third line</div>
+          </div>
+        ),
+      },
+      status: {
+        render: (value) => (
+          <div>
+            <div>{value}</div>
+            <div className="text-xs">since Monday</div>
+          </div>
+        ),
+      },
     }),
     rows: makeRows(3, basicRow),
   }),
@@ -168,16 +218,28 @@ export const SCENARIOS: Record<string, () => Scenario> = {
   manyDetails: () => ({
     columns: [
       { id: "name", header: "Name" },
-      ...Array.from({ length: 30 }, (_, index) => ({ id: `d${index}`, header: `Detail field number ${index}`, priority: index })),
+      ...Array.from({ length: 30 }, (_, index) => ({
+        id: `d${index}`,
+        header: `Detail field number ${index}`,
+        priority: index,
+      })),
     ],
     rows: makeRows(3, (row) => ({
       name: `Row ${row}`,
-      ...Object.fromEntries(Array.from({ length: 30 }, (_, index) => [`d${index}`, index === 3 ? LONG_ID : `value ${index}`])),
+      ...Object.fromEntries(
+        Array.from({ length: 30 }, (_, index) => [`d${index}`, index === 3 ? LONG_ID : `value ${index}`])
+      ),
     })),
   }),
   dupIds: () => ({
     columns: basicColumns({
-      status: { render: (value, row) => <label htmlFor={`chk-${row.id}`}><input id={`chk-${row.id}`} type="checkbox" /> {value}</label> },
+      status: {
+        render: (value, row) => (
+          <label htmlFor={`chk-${row.id}`}>
+            <input id={`chk-${row.id}`} type="checkbox" /> {value}
+          </label>
+        ),
+      },
     }),
     rows: makeRows(3, basicRow),
   }),
@@ -188,15 +250,19 @@ export const SCENARIOS: Record<string, () => Scenario> = {
 }
 
 function buildColumns(specs: ColSpec[]) {
-  return columnHelper.columns(specs.map((spec) =>
-    columnHelper.accessor((row) => row[spec.id] ?? "", {
-      id: spec.id,
-      header: spec.header ?? spec.id,
-      enableHiding: spec.required ? false : undefined,
-      meta: { priority: spec.priority, width: spec.width, minWidth: spec.minWidth },
-      cell: spec.render ? ({ getValue, row }) => spec.render?.(getValue(), row.original) : ({ getValue }) => getValue(),
-    })
-  ))
+  return columnHelper.columns(
+    specs.map((spec) =>
+      columnHelper.accessor((row) => row[spec.id] ?? "", {
+        id: spec.id,
+        header: spec.header ?? spec.id,
+        enableHiding: spec.required ? false : undefined,
+        meta: { priority: spec.priority, width: spec.width, minWidth: spec.minWidth },
+        cell: spec.render
+          ? ({ getValue, row }) => spec.render?.(getValue(), row.original)
+          : ({ getValue }) => getValue(),
+      })
+    )
+  )
 }
 
 function ScenarioTable({ scenario, rows }: { scenario: Scenario; rows: StressRow[] }) {
@@ -233,11 +299,36 @@ function MutatingTable() {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap gap-2 text-xs">
-        <button type="button" id="remove-first" className="rounded border px-2" onClick={() => setRows((current) => current.slice(1))}>remove first</button>
-        <button type="button" id="reverse" className="rounded border px-2" onClick={() => setRows((current) => [...current].reverse())}>reverse</button>
-        <button type="button" id="reset" className="rounded border px-2" onClick={() => setRows(makeRows(6, basicRow))}>reset</button>
-        <button type="button" id="swap-long" className="rounded border px-2" onClick={() => setRows(makeRows(3, (index) => ({ ...basicRow(index), owner: LONG_ID, name: LONG_URL })))}>long data</button>
-        <button type="button" id="clear" className="rounded border px-2" onClick={() => setRows([])}>clear</button>
+        <button
+          type="button"
+          id="remove-first"
+          className="rounded border px-2"
+          onClick={() => setRows((current) => current.slice(1))}
+        >
+          remove first
+        </button>
+        <button
+          type="button"
+          id="reverse"
+          className="rounded border px-2"
+          onClick={() => setRows((current) => [...current].reverse())}
+        >
+          reverse
+        </button>
+        <button type="button" id="reset" className="rounded border px-2" onClick={() => setRows(makeRows(6, basicRow))}>
+          reset
+        </button>
+        <button
+          type="button"
+          id="swap-long"
+          className="rounded border px-2"
+          onClick={() => setRows(makeRows(3, (index) => ({ ...basicRow(index), owner: LONG_ID, name: LONG_URL })))}
+        >
+          long data
+        </button>
+        <button type="button" id="clear" className="rounded border px-2" onClick={() => setRows([])}>
+          clear
+        </button>
       </div>
       <PleatTable table={table} className="rounded-md border" />
     </div>
@@ -279,7 +370,14 @@ function VisibilityTable() {
   })
   return (
     <div className="flex flex-col gap-2">
-      <button type="button" id="toggle-owner" className="w-fit rounded border px-2 text-xs" onClick={() => setHideOwner((hidden) => !hidden)}>toggle owner</button>
+      <button
+        type="button"
+        id="toggle-owner"
+        className="w-fit rounded border px-2 text-xs"
+        onClick={() => setHideOwner((hidden) => !hidden)}
+      >
+        toggle owner
+      </button>
       <PleatTable table={table} className="rounded-md border" />
     </div>
   )

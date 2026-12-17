@@ -5,10 +5,7 @@ export type PleatColumn = {
   width?: number
   minWidth?: number
   priority?: number
-} & (
-  | { role: "pinned"; side?: "start" | "end" }
-  | { role: "title" | "required" | "optional" | "details" }
-)
+} & ({ role: "pinned"; side?: "start" | "end" } | { role: "title" | "required" | "optional" | "details" })
 
 export type MeasuredColumn = PleatColumn & { width: number }
 
@@ -43,8 +40,7 @@ const UPGRADE_SLACK = 20
 
 const STACKED_LEVEL = -1
 
-const totalWidth = (columns: readonly MeasuredColumn[]) =>
-  columns.reduce((sum, column) => sum + column.width, 0)
+const totalWidth = (columns: readonly MeasuredColumn[]) => columns.reduce((sum, column) => sum + column.width, 0)
 
 // Level = optional columns kept: STACKED_LEVEL, then collapsed counts, then optional.length for table.
 function widestLevelThatFits(
@@ -116,9 +112,7 @@ export function computePleatLayout(
   const currentLevel = levelOf(current, optional)
   const strictLevel = fitsAt(availableWidth)
   const level =
-    strictLevel <= currentLevel
-      ? strictLevel
-      : Math.max(currentLevel, fitsAt(availableWidth - UPGRADE_SLACK))
+    strictLevel <= currentLevel ? strictLevel : Math.max(currentLevel, fitsAt(availableWidth - UPGRADE_SLACK))
 
   if (level === optional.length) {
     return { kind: "table", hiddenColumnIds: [], columns, columnWidths, expanderWidth }
@@ -141,10 +135,15 @@ export function isSameLayout(a: PleatLayout, b: PleatLayout) {
     a.columns.length === b.columns.length &&
     a.columns.every((column, index) => {
       const other = b.columns.at(index)
-      return other !== undefined && column.id === other.id && column.role === other.role &&
-        column.width === other.width && column.minWidth === other.minWidth &&
+      return (
+        other !== undefined &&
+        column.id === other.id &&
+        column.role === other.role &&
+        column.width === other.width &&
+        column.minWidth === other.minWidth &&
         column.priority === other.priority &&
         (column.role !== "pinned" || (other.role === "pinned" && column.side === other.side))
+      )
     })
   )
 }

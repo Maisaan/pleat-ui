@@ -95,7 +95,9 @@ function readDocs() {
 }
 
 function attribute(element: MdxJsxFlowElement, name: string) {
-  const match = element.attributes.find((attr): attr is MdxJsxAttribute => attr.type === "mdxJsxAttribute" && attr.name === name)
+  const match = element.attributes.find(
+    (attr): attr is MdxJsxAttribute => attr.type === "mdxJsxAttribute" && attr.name === name
+  )
   const value = match?.value
   if (value === undefined || value === null) return undefined
   if (typeof value !== "string") throw new Error(`<${element.name} ${name}> must be a string in docs MDX`)
@@ -115,7 +117,13 @@ function paragraph(text: string): Paragraph {
 }
 
 function linkParagraph(text: string, url: string): Paragraph {
-  return { type: "paragraph", children: [{ type: "text", value: text }, { type: "link", url, children: [{ type: "text", value: url }] }] }
+  return {
+    type: "paragraph",
+    children: [
+      { type: "text", value: text },
+      { type: "link", url, children: [{ type: "text", value: url }] },
+    ],
+  }
 }
 
 // Preserve the same copyable example in the Markdown version of each live preview.
@@ -128,7 +136,10 @@ function elementToMarkdown(element: MdxJsxFlowElement, examples: Snippets): Root
     case "Installation":
       return [
         snippetCode(examples, attribute(element, "item")),
-        linkParagraph("To copy the files by hand, read them from ", `${REGISTRY_URL}/${attribute(element, "item")}.json`),
+        linkParagraph(
+          "To copy the files by hand, read them from ",
+          `${REGISTRY_URL}/${attribute(element, "item")}.json`
+        ),
       ]
     default:
       return element.children as RootContent[]
@@ -173,14 +184,18 @@ function registryItems() {
 }
 
 function llmsIndex(pages: ParsedPage[]) {
-  const sections = DOCS_NAV.map((group) => [
-    `## ${group.title}`,
-    "",
-    ...pages
-      .filter((page) => page.group === group.title)
-      .map((page) => `- [${page.title}](${SITE_URL}${page.markdownPath}): ${page.description}`),
-  ].join("\n"))
-  const registry = registryItems().map((item) => `- [${item.title}](${REGISTRY_URL}/${item.name}.json): ${item.description}`)
+  const sections = DOCS_NAV.map((group) =>
+    [
+      `## ${group.title}`,
+      "",
+      ...pages
+        .filter((page) => page.group === group.title)
+        .map((page) => `- [${page.title}](${SITE_URL}${page.markdownPath}): ${page.description}`),
+    ].join("\n")
+  )
+  const registry = registryItems().map(
+    (item) => `- [${item.title}](${REGISTRY_URL}/${item.name}.json): ${item.description}`
+  )
   return [
     "# Pleat UI",
     "",

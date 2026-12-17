@@ -1,6 +1,9 @@
 "use client"
 
-import { PleatTableView, type PleatViewColumn } from "@/registry/new-york/blocks/pleat-table/components/pleat-table-view"
+import {
+  PleatTableView,
+  type PleatViewColumn,
+} from "@/registry/new-york/blocks/pleat-table/components/pleat-table-view"
 
 const issues = [
   { id: "1", title: "Fix checkout on mobile", status: "Open", owner: "Sam", team: "Payments" },

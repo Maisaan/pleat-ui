@@ -6,13 +6,15 @@ const lib = "registry/new-york/blocks/pleat-table/lib"
 export default defineConfig({
   publicDir: false,
   // Import the public entry directly so the HTML download needs no hashed shared chunks.
-  plugins: [{
-    name: "pleat-browser-imports",
-    enforce: "pre",
-    resolveId(id) {
-      if (id === "./pleat-html") return { id: "./pleat-html.js", external: true }
+  plugins: [
+    {
+      name: "pleat-browser-imports",
+      enforce: "pre",
+      resolveId(id) {
+        if (id === "./pleat-html") return { id: "./pleat-html.js", external: true }
+      },
     },
-  }],
+  ],
   build: {
     outDir: "public/pleat",
     minify: false,

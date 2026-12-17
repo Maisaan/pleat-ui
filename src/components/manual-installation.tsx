@@ -2,7 +2,8 @@ import sources from "virtual:registry-sources"
 
 import { CodeView } from "@/components/code-block"
 
-const STEP_CLASS = "flex flex-col gap-3 ps-8 relative before:absolute before:start-0 before:top-0 before:grid before:size-6 before:place-items-center before:rounded-full before:bg-muted before:text-xs before:font-medium before:content-[counter(step)] [counter-increment:step]"
+const STEP_CLASS =
+  "flex flex-col gap-3 ps-8 relative before:absolute before:start-0 before:top-0 before:grid before:size-6 before:place-items-center before:rounded-full before:bg-muted before:text-xs before:font-medium before:content-[counter(step)] [counter-increment:step]"
 
 export default function ManualInstallation({ item }: { item: keyof typeof sources.items }) {
   const { dependencies, components, targets } = sources.items[item]

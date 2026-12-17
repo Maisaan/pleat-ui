@@ -60,9 +60,10 @@ export function PleatTableDemo({
               aria-label="Mark done"
               title="Mark done"
               onClick={() =>
-                updateSelected((selected, rest) =>
-                  [...selected.map((issue) => ({ ...issue, status: "done" as const, progress: 100 })), ...rest]
-                )
+                updateSelected((selected, rest) => [
+                  ...selected.map((issue) => ({ ...issue, status: "done" as const, progress: 100 })),
+                  ...rest,
+                ])
               }
             >
               <CircleCheck />

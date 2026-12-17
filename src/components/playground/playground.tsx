@@ -131,7 +131,7 @@ export function PleatTablePlayground() {
       setIssues(issues.filter((issue) => !selected.has(issue.key)))
       table.firstPage()
     } else {
-      setIssues(issues.map((issue) => selected.has(issue.key) ? { ...issue, status: "done", progress: 100 } : issue))
+      setIssues(issues.map((issue) => (selected.has(issue.key) ? { ...issue, status: "done", progress: 100 } : issue)))
     }
     table.resetRowSelection()
   }
@@ -146,7 +146,9 @@ export function PleatTablePlayground() {
           </p>
           <div className="flex flex-wrap gap-2">
             <Button asChild size="sm">
-              <Link to="/docs/">Quick start <ArrowRight /></Link>
+              <Link to="/docs/">
+                Quick start <ArrowRight />
+              </Link>
             </Button>
             <Button
               variant="outline"
@@ -160,12 +162,17 @@ export function PleatTablePlayground() {
             </Button>
           </div>
         </div>
-        <div id="demo-settings" className={cn("flex-1 flex-col gap-6 border-t p-5 lg:flex", showSettings ? "flex" : "hidden")}>
+        <div
+          id="demo-settings"
+          className={cn("flex-1 flex-col gap-6 border-t p-5 lg:flex", showSettings ? "flex" : "hidden")}
+        >
           <RailSection title="Sample data">
-            {([
-              ["longTitles", "Long titles"],
-              ["emptyFields", "Empty fields"],
-            ] as const).map(([option, label]) => (
+            {(
+              [
+                ["longTitles", "Long titles"],
+                ["emptyFields", "Empty fields"],
+              ] as const
+            ).map(([option, label]) => (
               <label key={option} className="flex cursor-pointer items-center justify-between gap-3 text-sm">
                 {label}
                 <Switch
@@ -219,7 +226,9 @@ export function PleatTablePlayground() {
           ) : (
             <div className="flex flex-wrap items-center justify-center gap-3 py-6 text-sm">
               No issues left.
-              <Button variant="outline" onClick={() => loadSample(sample)}>Restore issues</Button>
+              <Button variant="outline" onClick={() => loadSample(sample)}>
+                Restore issues
+              </Button>
             </div>
           )
         }
@@ -230,11 +239,17 @@ export function PleatTablePlayground() {
               <span className={cn("rounded px-1.5 py-0.5 font-mono text-xs font-semibold", KIND_STYLE[layout.kind])}>
                 {layout.kind}
               </span>
-              <span role="status" className="min-w-0 flex-1">{describeLayout(layout)}</span>
-              <span className="text-muted-foreground font-mono text-xs max-sm:hidden">onLayoutChange × {layoutEvents}</span>
+              <span role="status" className="min-w-0 flex-1">
+                {describeLayout(layout)}
+              </span>
+              <span className="text-muted-foreground font-mono text-xs max-sm:hidden">
+                onLayoutChange × {layoutEvents}
+              </span>
             </>
           ) : (
-            <span role="status" className="text-muted-foreground">No issues to lay out.</span>
+            <span role="status" className="text-muted-foreground">
+              No issues to lay out.
+            </span>
           )
         }
       >
@@ -246,7 +261,13 @@ export function PleatTablePlayground() {
             onLayoutChange={handleLayoutChange}
             selectionActions={() => (
               <>
-                <Button variant="ghost" size="icon" aria-label="Mark done" title="Mark done" onClick={() => updateSelected("done")}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Mark done"
+                  title="Mark done"
+                  onClick={() => updateSelected("done")}
+                >
                   <CircleCheck />
                 </Button>
                 <Button

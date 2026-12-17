@@ -53,12 +53,7 @@ function PleatTablePaginationBar({
   const pageSizeId = React.useId()
 
   return (
-    <nav
-      data-slot="pleat-table-pagination"
-      aria-label="Pagination"
-      className={cn("@container", className)}
-      {...props}
-    >
+    <nav data-slot="pleat-table-pagination" aria-label="Pagination" className={cn("@container", className)} {...props}>
       <div className="flex items-center justify-between gap-2">
         <label htmlFor={pageSizeId} className="text-muted-foreground hidden items-center gap-2 text-sm @md:flex">
           <span className="hidden whitespace-nowrap @lg:inline">Rows per page</span>
@@ -88,11 +83,7 @@ function PleatTablePaginationBar({
           >
             <ChevronsLeft className={PAGE_BUTTON_ICON_CLASS} />
           </PageButton>
-          <PageButton
-            label="Previous page"
-            canMove={table.getCanPreviousPage()}
-            onMove={() => table.previousPage()}
-          >
+          <PageButton label="Previous page" canMove={table.getCanPreviousPage()} onMove={() => table.previousPage()}>
             <ChevronLeft className={PAGE_BUTTON_ICON_CLASS} />
           </PageButton>
           <PageButton label="Next page" canMove={table.getCanNextPage()} onMove={() => table.nextPage()}>

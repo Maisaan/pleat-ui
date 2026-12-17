@@ -28,7 +28,9 @@ function warnIfCopyStyledDifferently(container: HTMLElement, measureElement: HTM
     if (!visible || measureElement.contains(visible)) continue
     const visibleStyle = getComputedStyle(visible)
     const copyStyle = getComputedStyle(copy)
-    const differing = WIDTH_STYLES.filter((name) => visibleStyle.getPropertyValue(name) !== copyStyle.getPropertyValue(name))
+    const differing = WIDTH_STYLES.filter(
+      (name) => visibleStyle.getPropertyValue(name) !== copyStyle.getPropertyValue(name)
+    )
     if (!differing.length) continue
     console.warn(
       `Pleat: column "${id}" is styled differently in the hidden copy Pleat measures (${differing.join(", ")}), ` +
@@ -114,19 +116,24 @@ export function observePleatLayout({
     }
     const tableStyle = getComputedStyle(measureElement)
     columnGap = tableStyle.borderCollapse === "separate" ? parseFloat(tableStyle.borderSpacing) || 0 : 0
-    const layout = computePleatLayout({
-      availableWidth,
-      columnGap,
-      expanderWidth: widthOf("[data-pleat-expander]"),
-      // Keep renderer callbacks and framework objects out of the layout snapshot.
-      columns: columns.map((column): MeasuredColumn => ({
-        id: column.id,
-        ...(column.role === "pinned" ? { role: "pinned", side: column.side } : { role: column.role }),
-        priority: column.priority,
-        minWidth: column.minWidth,
-        width: column.role === "details" ? 0 : column.width ?? measuredWidth(column.id),
-      })),
-    }, current)
+    const layout = computePleatLayout(
+      {
+        availableWidth,
+        columnGap,
+        expanderWidth: widthOf("[data-pleat-expander]"),
+        // Keep renderer callbacks and framework objects out of the layout snapshot.
+        columns: columns.map(
+          (column): MeasuredColumn => ({
+            id: column.id,
+            ...(column.role === "pinned" ? { role: "pinned", side: column.side } : { role: column.role }),
+            priority: column.priority,
+            minWidth: column.minWidth,
+            width: column.role === "details" ? 0 : (column.width ?? measuredWidth(column.id)),
+          })
+        ),
+      },
+      current
+    )
 
     // Two columns can trade width without resizing the measurement table.
     for (const cell of observedCells) {
@@ -156,12 +163,17 @@ export function observePleatLayout({
     if (availableWidth === lastWidth) return
     lastWidth = availableWidth
     if (!availableWidth) return
-    applyLayout(computePleatLayout({
-      availableWidth,
-      columns: current.columns,
-      expanderWidth: current.expanderWidth,
-      columnGap,
-    }, current))
+    applyLayout(
+      computePleatLayout(
+        {
+          availableWidth,
+          columns: current.columns,
+          expanderWidth: current.expanderWidth,
+          columnGap,
+        },
+        current
+      )
+    )
   }
 
   const observer = new ResizeObserver((entries) => {

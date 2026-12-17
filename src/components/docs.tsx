@@ -20,11 +20,10 @@ function docsPage(slug: DocsSlug) {
 export function docsHead(slug: DocsSlug) {
   const page = docsPage(slug)
   return {
-    meta: [
-      { title: `${page.title} · Pleat UI` },
-      { name: "description", content: page.description },
+    meta: [{ title: `${page.title} · Pleat UI` }, { name: "description", content: page.description }],
+    links: [
+      { rel: "alternate", type: "text/markdown", href: `${import.meta.env.BASE_URL}${page.markdownPath.slice(1)}` },
     ],
-    links: [{ rel: "alternate", type: "text/markdown", href: `${import.meta.env.BASE_URL}${page.markdownPath.slice(1)}` }],
   }
 }
 
@@ -150,7 +149,12 @@ export function DocsNav() {
         <div key={group}>
           <h2 className="mb-1 px-2.5 text-xs font-semibold">{group}</h2>
           {pages.map((page) => (
-            <Link key={page.slug} to={page.path} activeOptions={{ exact: true, includeHash: false }} className={linkClass}>
+            <Link
+              key={page.slug}
+              to={page.path}
+              activeOptions={{ exact: true, includeHash: false }}
+              className={linkClass}
+            >
               {page.title}
             </Link>
           ))}

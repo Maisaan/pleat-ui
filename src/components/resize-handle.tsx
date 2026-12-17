@@ -66,7 +66,10 @@ export function WidthSlider({
       aria-valuemax={maxWidth}
       aria-valuenow={width}
       aria-valuetext={`${width} pixels`}
-      className={cn("group focus-visible:ring-ring/50 cursor-ew-resize rounded-md outline-none focus-visible:ring-[3px]", className)}
+      className={cn(
+        "group focus-visible:ring-ring/50 cursor-ew-resize rounded-md outline-none focus-visible:ring-[3px]",
+        className
+      )}
       onKeyDown={(event) => {
         const step = event.shiftKey ? KEY_STEP_LARGE : KEY_STEP
         const next = {

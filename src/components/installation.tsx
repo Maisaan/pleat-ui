@@ -11,8 +11,12 @@ export function Installation({ item }: { item: keyof typeof sources.items }) {
   return (
     <Tabs.Root defaultValue="cli" className={TABS_CLASS}>
       <Tabs.List aria-label="Installation method" className={TAB_LIST_CLASS}>
-        <Tabs.Trigger value="cli" className={TAB_CLASS}>CLI</Tabs.Trigger>
-        <Tabs.Trigger value="manual" className={TAB_CLASS}>Manual</Tabs.Trigger>
+        <Tabs.Trigger value="cli" className={TAB_CLASS}>
+          CLI
+        </Tabs.Trigger>
+        <Tabs.Trigger value="manual" className={TAB_CLASS}>
+          Manual
+        </Tabs.Trigger>
       </Tabs.List>
       <Tabs.Content value="cli">
         <CodeBlock name={item} className="rounded-none border-0" />

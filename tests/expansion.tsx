@@ -1,9 +1,18 @@
 import * as React from "react"
 import { createRoot } from "react-dom/client"
-import { createColumnHelper, rowExpandingFeature, rowSelectionFeature, tableFeatures, useTable } from "@tanstack/react-table"
+import {
+  createColumnHelper,
+  rowExpandingFeature,
+  rowSelectionFeature,
+  tableFeatures,
+  useTable,
+} from "@tanstack/react-table"
 
 import { PleatTable, pleatTableFeatures } from "@/registry/new-york/blocks/pleat-table/components/pleat-table"
-import { PleatTableView, type PleatViewColumn } from "@/registry/new-york/blocks/pleat-table/components/pleat-table-view"
+import {
+  PleatTableView,
+  type PleatViewColumn,
+} from "@/registry/new-york/blocks/pleat-table/components/pleat-table-view"
 
 type Person = { id: number; name: string; city: string }
 
@@ -18,7 +27,7 @@ const viewColumns: PleatViewColumn<Person>[] = [
 ]
 
 // @ts-expect-error Rows without an id still require a stable getRowId.
-void <PleatTableView data={[{ name: "Ada" }]} columns={[]} />
+void (<PleatTableView data={[{ name: "Ada" }]} columns={[]} />)
 
 const fixture: {
   viewChanges: string[][]

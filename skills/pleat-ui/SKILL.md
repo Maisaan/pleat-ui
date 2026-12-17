@@ -1,4 +1,5 @@
 ---
+
 name: pleat-ui
 description: Add or configure Pleat UI responsive tables, which fold less important columns into expandable row details instead of scrolling sideways. Use when building a data table that must work on narrow screens, when a project imports PleatTable, PleatTableView, usePleatLayout or computePleatLayout, or when the user mentions Pleat.
 ---
@@ -15,12 +16,12 @@ Full docs as Markdown: https://maisaan.github.io/pleat-ui/llms-full.txt
 
 ## 1. Pick the package
 
-| The project uses | Install | Docs |
-| --- | --- | --- |
-| TanStack Table v9 (or wants sorting, selection, pagination) | `npx shadcn@latest add https://maisaan.github.io/pleat-ui/r/table.json` | https://maisaan.github.io/pleat-ui/docs/table.md |
-| React without TanStack | `npx shadcn@latest add https://maisaan.github.io/pleat-ui/r/table-react.json` | https://maisaan.github.io/pleat-ui/docs/react.md |
-| Server-rendered HTML (ASP.NET, Rails, Django, Laravel), no framework | Download https://maisaan.github.io/pleat-ui/pleat/pleat.min.js, load it with a `<script>` tag and wrap the table in `<div data-pleat>` | https://maisaan.github.io/pleat-ui/docs/html.md |
-| Another framework, or custom markup | `npx shadcn@latest add https://maisaan.github.io/pleat-ui/r/table-core.json` | https://maisaan.github.io/pleat-ui/docs/core.md |
+| The project uses                                                     | Install                                                                                                                                | Docs                                             |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| TanStack Table v9 (or wants sorting, selection, pagination)          | `npx shadcn@latest add https://maisaan.github.io/pleat-ui/r/table.json`                                                                | https://maisaan.github.io/pleat-ui/docs/table.md |
+| React without TanStack                                               | `npx shadcn@latest add https://maisaan.github.io/pleat-ui/r/table-react.json`                                                          | https://maisaan.github.io/pleat-ui/docs/react.md |
+| Server-rendered HTML (ASP.NET, Rails, Django, Laravel), no framework | Download https://maisaan.github.io/pleat-ui/pleat/pleat.min.js, load it with a `<script>` tag and wrap the table in `<div data-pleat>` | https://maisaan.github.io/pleat-ui/docs/html.md  |
+| Another framework, or custom markup                                  | `npx shadcn@latest add https://maisaan.github.io/pleat-ui/r/table-core.json`                                                           | https://maisaan.github.io/pleat-ui/docs/core.md  |
 
 The React components need React 19, Tailwind CSS v4 and shadcn/ui. The hook only needs React. The core and HTML modules have no runtime dependencies. Check `components.json` first. If it has a `@pleat` registry, use `npx shadcn@latest add @pleat/table` instead of the URL.
 
@@ -37,13 +38,13 @@ In an existing project:
 
 Ask what each column is for before writing columns. Every column gets one role:
 
-| Role | Use for | TanStack Table | PleatTableView / core |
-| --- | --- | --- | --- |
-| Title | The row's name or subject. Exactly one. | The first unpinned column that reads a value. Put it first. | `role: "title"` |
-| Required | Fields people must always see, like status. Keep to one or two. | `enableHiding: false` | `role: "required"` |
-| Optional | Everything else. | Default. Order with `meta.priority`. | `role: "optional", priority` |
-| Pinned | Checkboxes and row menus. | `initialState.columnPinning` | `role: "pinned", side` |
-| Details | Long content that belongs below the row, like notes or line items. Opens at full width in every layout. | `meta: { role: "details" }` | `role: "details"` |
+| Role     | Use for                                                                                                 | TanStack Table                                              | PleatTableView / core        |
+| -------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ---------------------------- |
+| Title    | The row's name or subject. Exactly one.                                                                 | The first unpinned column that reads a value. Put it first. | `role: "title"`              |
+| Required | Fields people must always see, like status. Keep to one or two.                                         | `enableHiding: false`                                       | `role: "required"`           |
+| Optional | Everything else.                                                                                        | Default. Order with `meta.priority`.                        | `role: "optional", priority` |
+| Pinned   | Checkboxes and row menus.                                                                               | `initialState.columnPinning`                                | `role: "pinned", side`       |
+| Details  | Long content that belongs below the row, like notes or line items. Opens at full width in every layout. | `meta: { role: "details" }`                                 | `role: "details"`            |
 
 Priority: lower numbers stay visible longer. Columns without a priority fold first. Give the most useful secondary fields priority 1, 2, 3.
 

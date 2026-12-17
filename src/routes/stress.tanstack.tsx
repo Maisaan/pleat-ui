@@ -189,7 +189,12 @@ function ControlledVisibility({ width }: { width: number }) {
             toggle {id}
           </button>
         ))}
-        <button type="button" data-pin-end="email" className="border px-1" onClick={() => table.getColumn("email")?.pin("end")}>
+        <button
+          type="button"
+          data-pin-end="email"
+          className="border px-1"
+          onClick={() => table.getColumn("email")?.pin("end")}
+        >
           pin email end
         </button>
         <span data-state-json>{JSON.stringify({ columnVisibility, sorting })}</span>
@@ -245,7 +250,12 @@ function StaleIds({ width }: { width: number }) {
   const table = useTable({ features: minimalFeatures, columns: minimalColumns, data })
   return (
     <Frame name="stale-ids" width={width}>
-      <button type="button" data-remove-first className="border px-1 text-xs" onClick={() => setData((d) => d.slice(1))}>
+      <button
+        type="button"
+        data-remove-first
+        className="border px-1 text-xs"
+        onClick={() => setData((d) => d.slice(1))}
+      >
         remove first row
       </button>
       <PleatTable table={table} />
@@ -393,7 +403,12 @@ const stringMetaColumns = stringMetaHelper.columns([
 ])
 
 function StringMeta({ width }: { width: number }) {
-  const table = useTable({ features: stringMetaFeatures, columns: stringMetaColumns, data: people, getRowId: (p) => p.id })
+  const table = useTable({
+    features: stringMetaFeatures,
+    columns: stringMetaColumns,
+    data: people,
+    getRowId: (p) => p.id,
+  })
   return (
     <Frame name="string-meta" width={width}>
       {/* @ts-expect-error -- meta that conflicts with PleatColumnMeta is rejected at compile time */}
@@ -408,7 +423,12 @@ const renderersColumns = orderingHelper.columns([
   orderingHelper.accessor("name", {}),
   orderingHelper.accessor((p) => `${p.city} / ${p.team}`, { id: "where", meta: { priority: 1 } }),
   orderingHelper.accessor("email", { header: () => "Email (fn)", meta: { priority: 2 } }),
-  orderingHelper.accessor("age", { header: function AgeHeader() { return <i>Age (component)</i> }, meta: { priority: 3 } }),
+  orderingHelper.accessor("age", {
+    header: function AgeHeader() {
+      return <i>Age (component)</i>
+    },
+    meta: { priority: 3 },
+  }),
   orderingHelper.accessor("notes", { header: "Notes", cell: undefined, meta: { priority: 4 } }),
 ])
 

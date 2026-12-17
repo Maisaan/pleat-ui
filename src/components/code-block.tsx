@@ -28,7 +28,9 @@ export function CodeFrame({
   return (
     <figure className={cn("bg-muted/50 relative min-w-0 overflow-hidden rounded-lg border", className)}>
       {title && (
-        <figcaption className="text-muted-foreground border-b px-4 py-3 pe-12 font-mono text-xs [overflow-wrap:anywhere]">{title}</figcaption>
+        <figcaption className="text-muted-foreground border-b px-4 py-3 pe-12 font-mono text-xs [overflow-wrap:anywhere]">
+          {title}
+        </figcaption>
       )}
       <CopyButton value={code} className="bg-muted hover:bg-accent absolute end-2 top-2 z-10" />
       <div
@@ -48,7 +50,13 @@ export function CodeFrame({
             !expanded && "from-muted absolute inset-x-0 bottom-0 bg-gradient-to-t to-transparent pt-16"
           )}
         >
-          <Button variant="outline" size="sm" aria-expanded={expanded} aria-controls={bodyId} onClick={() => setExpanded(!expanded)}>
+          <Button
+            variant="outline"
+            size="sm"
+            aria-expanded={expanded}
+            aria-controls={bodyId}
+            onClick={() => setExpanded(!expanded)}
+          >
             {expanded ? "Collapse" : "Expand"}
           </Button>
         </div>

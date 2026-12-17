@@ -41,7 +41,10 @@ function syncLinks(root: ShadowRoot, external: Set<CSSStyleSheet>) {
     copies.delete(source)
   }
   const updatePending = () => {
-    root.host.toggleAttribute("data-pleat-pending", [...copies.values()].some((node) => node.onload !== null))
+    root.host.toggleAttribute(
+      "data-pleat-pending",
+      [...copies.values()].some((node) => node.onload !== null)
+    )
   }
   for (const source of external) {
     if (copies.has(source)) continue
@@ -82,9 +85,12 @@ function watchStyles(scope: Scope, view: Window & typeof globalThis) {
     }
     next.push(...scope.adoptedStyleSheets)
     if (
-      sheets.length === next.length && sheets.every((sheet, i) => sheet === next[i]) &&
-      external.size === fallback.size && [...external].every((sheet) => fallback.has(sheet))
-    ) return
+      sheets.length === next.length &&
+      sheets.every((sheet, i) => sheet === next[i]) &&
+      external.size === fallback.size &&
+      [...external].every((sheet) => fallback.has(sheet))
+    )
+      return
     sheets = next
     external = fallback
     roots.forEach(apply)
@@ -94,12 +100,17 @@ function watchStyles(scope: Scope, view: Window & typeof globalThis) {
   const observer = new MutationObserver((records) => {
     const current = scope.styleSheets
     if (
-      sources.length !== current.length || sources.some((source, i) => source !== current[i]) ||
+      sources.length !== current.length ||
+      sources.some((source, i) => source !== current[i]) ||
       records.some(({ target }) => target instanceof view.HTMLStyleElement || target instanceof view.HTMLLinkElement)
-    ) sync()
+    )
+      sync()
   })
   observer.observe(scope, {
-    childList: true, subtree: true, characterData: true, attributeFilter: ["rel", "media", "disabled", "href"],
+    childList: true,
+    subtree: true,
+    characterData: true,
+    attributeFilter: ["rel", "media", "disabled", "href"],
   })
   const onLoad = (event: Event) => {
     if (event.target instanceof view.HTMLLinkElement) sync()

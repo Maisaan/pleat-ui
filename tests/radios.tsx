@@ -2,7 +2,10 @@ import { createContext, StrictMode, useContext, useLayoutEffect, useRef, useStat
 import { flushSync } from "react-dom"
 import { createRoot } from "react-dom/client"
 
-import { PleatTableView, type PleatViewColumn } from "@/registry/new-york/blocks/pleat-table/components/pleat-table-view"
+import {
+  PleatTableView,
+  type PleatViewColumn,
+} from "@/registry/new-york/blocks/pleat-table/components/pleat-table-view"
 
 const Owner = createContext("order")
 const Suffix = createContext("")
@@ -15,7 +18,14 @@ function Choice({ id }: { id: string }) {
     <>
       <input type="radio" aria-label={id} name="pick" form={owner} value={id} defaultChecked={id !== "b"} />
       {showMore && (
-        <input type="radio" aria-label={`Extra ${id}`} name="extra" form="order" value={id} defaultChecked={id === "a"} />
+        <input
+          type="radio"
+          aria-label={`Extra ${id}`}
+          name="extra"
+          form="order"
+          value={id}
+          defaultChecked={id === "a"}
+        />
       )}
       <input type="hidden" name="remove" />
       <input type="hidden" name="querySelectorAll" />
@@ -24,7 +34,12 @@ function Choice({ id }: { id: string }) {
 }
 
 function Label({ text }: { text: string }) {
-  return <>{text}{useContext(Suffix)}</>
+  return (
+    <>
+      {text}
+      {useContext(Suffix)}
+    </>
+  )
 }
 
 function AutoSize() {
@@ -49,15 +64,20 @@ const columns = [
 function Orders() {
   const [owner, setOwner] = useState("order")
   const [updated, setUpdated] = useState(false)
-  const data = [{ id: "a", label: updated ? "A much wider label" : "A" }, { id: "b", label: "B" }]
+  const data = [
+    { id: "a", label: updated ? "A much wider label" : "A" },
+    { id: "b", label: "B" },
+  ]
   return (
     <Owner value={owner}>
       <form id="second" />
-      <button type="button" onClick={() => setOwner("second")}>Move</button>
-      <form id="order">
-        {folded && <input type="radio" name="extra" value="external" defaultChecked />}
-      </form>
-      <button type="button" id="refresh" onClick={() => setUpdated(true)}>Refresh</button>
+      <button type="button" onClick={() => setOwner("second")}>
+        Move
+      </button>
+      <form id="order">{folded && <input type="radio" name="extra" value="external" defaultChecked />}</form>
+      <button type="button" id="refresh" onClick={() => setUpdated(true)}>
+        Refresh
+      </button>
       <PleatTableView
         className="orders"
         data-density="compact"
@@ -73,14 +93,27 @@ function Fixture({ children }: { children: React.ReactNode }) {
   const [suffix, setSuffix] = useState("")
   return (
     <Suffix value={suffix}>
-      <button type="button" onClick={() => setSuffix(" with additional details")}>Show more</button>
-      <button type="button" onClick={() => {
-        flushSync(() => setSuffix(" more"))
-        flushSync(() => document.getElementById("refresh")?.click())
-      }}>Show and refresh</button>
+      <button type="button" onClick={() => setSuffix(" with additional details")}>
+        Show more
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          flushSync(() => setSuffix(" more"))
+          flushSync(() => document.getElementById("refresh")?.click())
+        }}
+      >
+        Show and refresh
+      </button>
       {children}
     </Suffix>
   )
 }
 
-createRoot(document.body).render(<StrictMode><Fixture><Orders /></Fixture></StrictMode>)
+createRoot(document.body).render(
+  <StrictMode>
+    <Fixture>
+      <Orders />
+    </Fixture>
+  </StrictMode>
+)

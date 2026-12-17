@@ -6,7 +6,11 @@ import { Button } from "@/registry/new-york/ui/button"
 
 const COPIED_RESET_MS = 2000
 
-export function CopyButton({ value, label, className }: {
+export function CopyButton({
+  value,
+  label,
+  className,
+}: {
   value: string | (() => Promise<string>)
   label?: string
   className?: string
@@ -43,7 +47,9 @@ export function CopyButton({ value, label, className }: {
       onClick={copy}
     >
       {status === "Copied" ? <Check /> : <Copy />}
-      <span className={label ? undefined : "sr-only"} aria-live="polite">{status ?? label ?? "Copy"}</span>
+      <span className={label ? undefined : "sr-only"} aria-live="polite">
+        {status ?? label ?? "Copy"}
+      </span>
     </Button>
   )
 }

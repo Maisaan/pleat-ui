@@ -93,8 +93,15 @@ function ariaSort(column: PleatColumn, canSort: boolean) {
 
 type PleatTableContainerProps = Omit<
   PleatTableViewProps<PleatRow>,
-  | "data" | "measureData" | "widthsKey" | "columns" | "getRowId" | "selection" | "sortControl"
-  | "expanded" | "onExpandedChange"
+  | "data"
+  | "measureData"
+  | "widthsKey"
+  | "columns"
+  | "getRowId"
+  | "selection"
+  | "sortControl"
+  | "expanded"
+  | "onExpandedChange"
 > & {
   selectionActions?: () => React.ReactNode
 }
@@ -114,8 +121,10 @@ function PleatTable<TFeatures extends PleatTableFeatures, TData extends RowData>
 function sameProps(a: object, b: object) {
   if (a === b) return true
   const keys = Object.keys(a)
-  return keys.length === Object.keys(b).length &&
+  return (
+    keys.length === Object.keys(b).length &&
     keys.every((key) => Object.hasOwn(b, key) && Object.is(Reflect.get(a, key), Reflect.get(b, key)))
+  )
 }
 
 type TableProps = PleatTableContainerProps & { table: PleatTableInstance }
@@ -124,19 +133,13 @@ type TableProps = PleatTableContainerProps & { table: PleatTableInstance }
 // parent renders, but always propagate store changes, including those outside a narrow selector.
 const MemoSubscribedTable = React.memo(
   function SubscribedTable({ table, ...props }: TableProps) {
-    return (
-      <Subscribe source={table.store}>{() => <PleatTableRoot table={table} {...props} />}</Subscribe>
-    )
+    return <Subscribe source={table.store}>{() => <PleatTableRoot table={table} {...props} />}</Subscribe>
   },
   ({ table: a, ...prev }, { table: b, ...next }) =>
     a.store === b.store && sameProps(a.options, b.options) && sameProps(prev, next)
 )
 
-function PleatTableRoot({
-  table,
-  selectionActions,
-  ...props
-}: TableProps) {
+function PleatTableRoot({ table, selectionActions, ...props }: TableProps) {
   "use no memo"
 
   const headers = table.getHeaderGroups().at(-1)?.headers ?? []
@@ -178,7 +181,8 @@ function PleatTableRoot({
       hasValue: (row) => {
         const cell = cellFor(row)
         if (!cell) return false
-        if ("getIsPlaceholder" in cell && typeof cell.getIsPlaceholder === "function" && cell.getIsPlaceholder()) return false
+        if ("getIsPlaceholder" in cell && typeof cell.getIsPlaceholder === "function" && cell.getIsPlaceholder())
+          return false
         if (!column.accessorFn) return true
         const value = cell.getValue()
         return !(value == null || value === "" || (Array.isArray(value) && value.length === 0))
@@ -196,22 +200,32 @@ function PleatTableRoot({
       sortControl={canSort && <PleatTableSortControl columns={fields} />}
       // With TanStack's expanding feature registered, its state decides which rows are open.
       expanded={canExpand ? new Set(rows.filter((row) => row.getIsExpanded()).map((row) => row.id)) : undefined}
-      onExpandedChange={canExpand ? (next) => table.setExpanded((current) => {
-        const expanded = current === true
-          ? Object.fromEntries(table.getCoreRowModel().flatRows.map((row) => [row.id, true]))
-          : { ...current }
-        for (const { id } of rows) {
-          if (next.has(id)) expanded[id] = true
-          else delete expanded[id]
-        }
-        return expanded
-      }) : undefined}
-      selection={canSelect ? {
-        count: table.getSelectedRowModel().rows.length,
-        isSelected: (row) => row.getIsSelected(),
-        clear: () => table.resetRowSelection(true),
-        actions: selectionActions,
-      } : undefined}
+      onExpandedChange={
+        canExpand
+          ? (next) =>
+              table.setExpanded((current) => {
+                const expanded =
+                  current === true
+                    ? Object.fromEntries(table.getCoreRowModel().flatRows.map((row) => [row.id, true]))
+                    : { ...current }
+                for (const { id } of rows) {
+                  if (next.has(id)) expanded[id] = true
+                  else delete expanded[id]
+                }
+                return expanded
+              })
+          : undefined
+      }
+      selection={
+        canSelect
+          ? {
+              count: table.getSelectedRowModel().rows.length,
+              isSelected: (row) => row.getIsSelected(),
+              clear: () => table.resetRowSelection(true),
+              actions: selectionActions,
+            }
+          : undefined
+      }
     />
   )
 }

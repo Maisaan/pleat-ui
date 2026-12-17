@@ -5,8 +5,7 @@ import * as React from "react"
 import { observePleatLayout } from "@/registry/new-york/blocks/pleat-table/lib/pleat-dom"
 import { INITIAL_LAYOUT, type PleatColumn } from "@/registry/new-york/blocks/pleat-table/lib/pleat-layout"
 
-const useIsomorphicLayoutEffect =
-  typeof window === "undefined" ? React.useEffect : React.useLayoutEffect
+const useIsomorphicLayoutEffect = typeof window === "undefined" ? React.useEffect : React.useLayoutEffect
 
 export function usePleatLayout({
   container,
@@ -26,10 +25,13 @@ export function usePleatLayout({
   const keepWidest = widthsKey !== undefined
   const measuredWidthsKey = React.useRef(widthsKey)
 
-  useIsomorphicLayoutEffect(() => () => {
-    observer.current?.disconnect()
-    observer.current = null
-  }, [container, measureElement, keepWidest])
+  useIsomorphicLayoutEffect(
+    () => () => {
+      observer.current?.disconnect()
+      observer.current = null
+    },
+    [container, measureElement, keepWidest]
+  )
 
   // Data can redistribute column widths without resizing the full measurement table.
   useIsomorphicLayoutEffect(() => {

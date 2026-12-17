@@ -23,7 +23,9 @@ export function snippets(watch: (path: string) => void) {
   const bash = (code: string) => ({ code, lang: "bash" as const })
 
   return {
-    ...Object.fromEntries(SOURCE_ITEMS.map((item) => [item, bash(`npx shadcn@latest add ${REGISTRY_URL}/${item}.json`)])),
+    ...Object.fromEntries(
+      SOURCE_ITEMS.map((item) => [item, bash(`npx shadcn@latest add ${REGISTRY_URL}/${item}.json`)])
+    ),
     installNamespaced: bash("npx shadcn@latest add @pleat/table"),
     registries: {
       code: JSON.stringify({ registries: { "@pleat": `${REGISTRY_URL}/{name}.json` } }, null, 2),
@@ -51,8 +53,15 @@ type RegistryItem = {
   files: { path: string; type: string }[]
 }
 
-const SOURCE_ITEMS = ["table-core", "table-html", "use-pleat-layout", "table-react", "table", "table-pagination"] as const
-export type RegistrySourceName = typeof SOURCE_ITEMS[number]
+const SOURCE_ITEMS = [
+  "table-core",
+  "table-html",
+  "use-pleat-layout",
+  "table-react",
+  "table",
+  "table-pagination",
+] as const
+export type RegistrySourceName = (typeof SOURCE_ITEMS)[number]
 
 function highlight(code: string, lang: SnippetLang) {
   return codeToHtml(code, {
@@ -68,28 +77,41 @@ async function registrySources(watch: (path: string) => void) {
   const { items } = JSON.parse(readFileSync(registryPath, "utf8")) as { items: RegistryItem[] }
   // Registry items share files. Highlight and ship each source only once.
   const files = new Map<string, string>()
-  const entries = await Promise.all(SOURCE_ITEMS.map(async (name) => {
-    const item = items.find((candidate) => candidate.name === name)
-    if (!item) throw new Error(`registry.json has no item named ${name}`)
-    const dependencies = item.dependencies?.length ? `npm install ${item.dependencies.join(" ")}` : undefined
-    const components = item.registryDependencies?.length ? `npx shadcn@latest add ${item.registryDependencies.join(" ")}` : undefined
-    const targets = item.files.map((file) => {
-      const target = `${INSTALL_FOLDER[file.type]}/${file.path.split("/").at(-1)}`
-      files.set(target, file.path)
-      return target
+  const entries = await Promise.all(
+    SOURCE_ITEMS.map(async (name) => {
+      const item = items.find((candidate) => candidate.name === name)
+      if (!item) throw new Error(`registry.json has no item named ${name}`)
+      const dependencies = item.dependencies?.length ? `npm install ${item.dependencies.join(" ")}` : undefined
+      const components = item.registryDependencies?.length
+        ? `npx shadcn@latest add ${item.registryDependencies.join(" ")}`
+        : undefined
+      const targets = item.files.map((file) => {
+        const target = `${INSTALL_FOLDER[file.type]}/${file.path.split("/").at(-1)}`
+        files.set(target, file.path)
+        return target
+      })
+      return [
+        name,
+        {
+          dependencies: dependencies && {
+            code: dependencies,
+            html: await highlight(dependencies, "bash"),
+            lang: "bash",
+          },
+          components: components && { code: components, html: await highlight(components, "bash"), lang: "bash" },
+          targets,
+        },
+      ]
     })
-    return [name, {
-      dependencies: dependencies && { code: dependencies, html: await highlight(dependencies, "bash"), lang: "bash" },
-      components: components && { code: components, html: await highlight(components, "bash"), lang: "bash" },
-      targets,
-    }]
-  }))
-  const sources = await Promise.all([...files].map(async ([target, file]) => {
-    const path = resolve(file)
-    watch(path)
-    const code = withInstalledImports(readFileSync(path, "utf8"))
-    return [target, { code, html: await highlight(code, "tsx"), lang: "tsx" }]
-  }))
+  )
+  const sources = await Promise.all(
+    [...files].map(async ([target, file]) => {
+      const path = resolve(file)
+      watch(path)
+      const code = withInstalledImports(readFileSync(path, "utf8"))
+      return [target, { code, html: await highlight(code, "tsx"), lang: "tsx" }]
+    })
+  )
   return { items: Object.fromEntries(entries), files: Object.fromEntries(sources) }
 }
 
@@ -106,9 +128,12 @@ export function docsExamples(): Plugin {
         return `export default ${JSON.stringify(await registrySources(watch))}`
       }
       if (id !== "\0virtual:examples") return
-      const entries = await Promise.all(Object.entries(snippets(watch)).map(async ([name, { code, lang }]) => (
-        [name, { code, html: await highlight(code, lang), lang }]
-      )))
+      const entries = await Promise.all(
+        Object.entries(snippets(watch)).map(async ([name, { code, lang }]) => [
+          name,
+          { code, html: await highlight(code, lang), lang },
+        ])
+      )
       return `export default ${JSON.stringify(Object.fromEntries(entries))}`
     },
   }

@@ -2,8 +2,15 @@ import { useState } from "react"
 import { createRoot } from "react-dom/client"
 import { createColumnHelper, rowSelectionFeature, tableFeatures, useTable } from "@tanstack/react-table"
 
-import { PleatTableView, type PleatViewColumn } from "@/registry/new-york/blocks/pleat-table/components/pleat-table-view"
-import { memoRowCell, PleatTable, pleatTableFeatures } from "@/registry/new-york/blocks/pleat-table/components/pleat-table"
+import {
+  PleatTableView,
+  type PleatViewColumn,
+} from "@/registry/new-york/blocks/pleat-table/components/pleat-table-view"
+import {
+  memoRowCell,
+  PleatTable,
+  pleatTableFeatures,
+} from "@/registry/new-york/blocks/pleat-table/components/pleat-table"
 
 const renders = { plain: 0, pure: 0, reactive: 0 }
 Object.assign(window, { renders })
@@ -12,7 +19,9 @@ const data = Array.from({ length: 50 }, (_, i) => ({ id: String(i), name: "Ada" 
 type Person = (typeof data)[number]
 const columns = [
   {
-    id: "name", role: "title", header: "Name",
+    id: "name",
+    role: "title",
+    header: "Name",
     cell: (row) => {
       renders.plain++
       return row.name
@@ -49,10 +58,18 @@ function Fixture() {
   const table = useTable({ features, columns: tableColumns, data: rows, getRowId }, () => ({}))
   return (
     <>
-      <button type="button" onClick={() => setCount(count + 1)}>Parent {count}</button>
-      <button type="button" onClick={() => setRows([{ ...rows[0], name: "Grace" }, ...rows.slice(1)])}>Edit</button>
-      <button type="button" onClick={() => table.getRowModel().rows[0].toggleSelected()}>Select</button>
-      <button type="button" onClick={() => setRows([...rows].reverse())}>Reverse</button>
+      <button type="button" onClick={() => setCount(count + 1)}>
+        Parent {count}
+      </button>
+      <button type="button" onClick={() => setRows([{ ...rows[0], name: "Grace" }, ...rows.slice(1)])}>
+        Edit
+      </button>
+      <button type="button" onClick={() => table.getRowModel().rows[0].toggleSelected()}>
+        Select
+      </button>
+      <button type="button" onClick={() => setRows([...rows].reverse())}>
+        Reverse
+      </button>
       <PleatTableView id="plain" data={rows} columns={columns} getRowId={(person) => person.id} />
       <PleatTable id="tanstack" table={table} />
     </>

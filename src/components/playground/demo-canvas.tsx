@@ -34,7 +34,12 @@ function zoomMaxWidth(layout: PleatLayout | null) {
 
 type WidthPreset = { value: number | typeof FULL_WIDTH; label: React.ReactNode }
 
-const presetLabel = (Icon: typeof Monitor, text: string) => <><Icon /><span className="max-sm:sr-only">{text}</span></>
+const presetLabel = (Icon: typeof Monitor, text: string) => (
+  <>
+    <Icon />
+    <span className="max-sm:sr-only">{text}</span>
+  </>
+)
 
 const WIDTH_PRESETS: WidthPreset[] = [
   { value: FULL_WIDTH, label: presetLabel(Monitor, "Full width") },
@@ -106,31 +111,39 @@ function WidthRuler({
           mergeByKind(bands).map((group) => (
             <div
               key={group.from}
-              className={cn("absolute inset-y-0 flex items-center overflow-hidden px-2 text-xs font-medium", KIND_STYLE[group.kind])}
+              className={cn(
+                "absolute inset-y-0 flex items-center overflow-hidden px-2 text-xs font-medium",
+                KIND_STYLE[group.kind]
+              )}
               style={{ left: percent(group.from), width: percent(group.to - group.from + 1) }}
             >
               <span className="truncate">{group.kind}</span>
             </div>
           ))}
         {bands?.slice(1).map((band) => (
-          <span key={band.from} className="bg-background absolute inset-y-0 w-0.5" style={{ left: percent(band.from) }} />
+          <span
+            key={band.from}
+            className="bg-background absolute inset-y-0 w-0.5"
+            style={{ left: percent(band.from) }}
+          />
         ))}
       </div>
-      {scrubber ?? bands?.map((band) => {
-        if (band.to < minWidth) return null
-        const folded = band.hiddenColumnIds.join(", ") || "none"
-        return (
-          <button
-            key={band.from}
-            type="button"
-            title={`${band.kind}, ${band.from}–${band.to} px. In row details: ${folded}`}
-            aria-label={`Set table width to ${band.to} pixels, ${band.kind} layout with ${folded} in row details`}
-            className="hover:bg-foreground/10 focus-visible:ring-ring/50 absolute top-0 h-6 cursor-pointer rounded-sm outline-none transition-colors focus-visible:ring-[3px]"
-            style={{ left: percent(band.from), width: percent(band.to - band.from + 1) }}
-            onClick={() => onWidthSelect(band.to)}
-          />
-        )
-      })}
+      {scrubber ??
+        bands?.map((band) => {
+          if (band.to < minWidth) return null
+          const folded = band.hiddenColumnIds.join(", ") || "none"
+          return (
+            <button
+              key={band.from}
+              type="button"
+              title={`${band.kind}, ${band.from}–${band.to} px. In row details: ${folded}`}
+              aria-label={`Set table width to ${band.to} pixels, ${band.kind} layout with ${folded} in row details`}
+              className="hover:bg-foreground/10 focus-visible:ring-ring/50 absolute top-0 h-6 cursor-pointer rounded-sm outline-none transition-colors focus-visible:ring-[3px]"
+              style={{ left: percent(band.from), width: percent(band.to - band.from + 1) }}
+              onClick={() => onWidthSelect(band.to)}
+            />
+          )
+        })}
       {ticks.map((tick) => (
         <span
           key={tick}
@@ -173,10 +186,14 @@ export function DemoCanvas({
   // Updating the ruler and status should never feed another render back into the table.
   const [layout, setLayout] = React.useState<PleatLayout | null>(null)
   const [events, setEvents] = React.useState(0)
-  const content = React.useMemo(() => children((next) => {
-    setLayout(next)
-    setEvents((count) => count + 1)
-  }), [children])
+  const content = React.useMemo(
+    () =>
+      children((next) => {
+        setLayout(next)
+        setEvents((count) => count + 1)
+      }),
+    [children]
+  )
   const [width, setWidth] = React.useState<number | null>(null)
   const [actualSize, setActualSize] = React.useState(false)
   const [stageRef, stageWidth] = useElementWidth<HTMLDivElement>()
@@ -187,7 +204,7 @@ export function DemoCanvas({
   const frameWidth = Math.min(width ?? (zoomed ? ZOOM_DEFAULT_WIDTH : maxWidth), maxWidth)
   const scale = zoomed && !actualSize ? Math.min(1, stageWidth / frameWidth) : 1
   const bands = React.useMemo(
-    () => layout?.columns.length && maxWidth > 0 ? layoutBands(layout, maxWidth) : null,
+    () => (layout?.columns.length && maxWidth > 0 ? layoutBands(layout, maxWidth) : null),
     [layout, maxWidth]
   )
   const presets = zoomed
@@ -222,24 +239,28 @@ export function DemoCanvas({
               pixelWidth={zoomed ? stageWidth : maxWidth}
               width={frameWidth}
               onWidthSelect={selectWidth}
-              scrubber={zoomed && (
-                <WidthSlider
-                  width={frameWidth}
-                  maxWidth={maxWidth}
-                  onWidthChange={selectWidth}
-                  className="absolute inset-x-0 -top-1 bottom-0 touch-pan-y"
-                  startDrag={(ruler) => {
-                    const { left, width: rulerWidth } = ruler.getBoundingClientRect()
-                    return (clientX) => ((clientX - left) / rulerWidth) * maxWidth
-                  }}
-                />
-              )}
+              scrubber={
+                zoomed && (
+                  <WidthSlider
+                    width={frameWidth}
+                    maxWidth={maxWidth}
+                    onWidthChange={selectWidth}
+                    className="absolute inset-x-0 -top-1 bottom-0 touch-pan-y"
+                    startDrag={(ruler) => {
+                      const { left, width: rulerWidth } = ruler.getBoundingClientRect()
+                      return (clientX) => ((clientX - left) / rulerWidth) * maxWidth
+                    }}
+                  />
+                )
+              }
             />
           )}
         </div>
         {zoomed && frameWidth > stageWidth && (
           <div className="flex items-center justify-end gap-2">
-            <span className="text-muted-foreground font-mono text-xs tabular-nums">zoom {Math.round(scale * 100)}%</span>
+            <span className="text-muted-foreground font-mono text-xs tabular-nums">
+              zoom {Math.round(scale * 100)}%
+            </span>
             <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => setActualSize(!actualSize)}>
               {actualSize ? "Fit to screen" : "View at 100%"}
             </Button>

@@ -11,7 +11,10 @@ test("all registry downloads match their sources and include local imports", () 
   assert.deepEqual(JSON.parse(readFileSync("public/r/registry.json", "utf8")), registry)
   for (const { name, files } of registry.items) {
     const item = JSON.parse(readFileSync(`public/r/${name}.json`, "utf8"))
-    assert.deepEqual(item.files.map(({ path }) => path), files.map(({ path }) => path))
+    assert.deepEqual(
+      item.files.map(({ path }) => path),
+      files.map(({ path }) => path)
+    )
     const available = new Set(files.map(({ path }) => path.replace(/\.tsx?$/, "")))
     for (const dependency of item.registryDependencies ?? []) {
       const local = registry.items.find((entry) => dependency === `${registry.homepage}/r/${entry.name}.json`)

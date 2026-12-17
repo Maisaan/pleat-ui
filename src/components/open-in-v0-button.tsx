@@ -4,11 +4,7 @@ import { REGISTRY_URL } from "@/lib/site"
 export function OpenInV0Button({ name }: { name: string }) {
   return (
     <Button aria-label="Open in v0" variant="outline" asChild>
-      <a
-        href={`https://v0.dev/chat/api/open?url=${REGISTRY_URL}/${name}.json`}
-        target="_blank"
-        rel="noreferrer"
-      >
+      <a href={`https://v0.dev/chat/api/open?url=${REGISTRY_URL}/${name}.json`} target="_blank" rel="noreferrer">
         Open in{" "}
         <svg
           role="img"

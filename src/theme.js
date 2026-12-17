@@ -1,5 +1,5 @@
 // Run before the first paint, including on static pages.
-(() => {
+;(() => {
   const system = matchMedia("(prefers-color-scheme: dark)")
   function applyTheme() {
     let theme

@@ -136,7 +136,10 @@ export const columns = columnHelper.columns([
       return (
         <div className="flex -space-x-1">
           {assignees.slice(0, MAX_AVATARS).map((initials) => (
-            <span key={initials} className="bg-background ring-background grid size-7 place-items-center rounded-full border text-[11px] font-semibold ring-2">
+            <span
+              key={initials}
+              className="bg-background ring-background grid size-7 place-items-center rounded-full border text-[11px] font-semibold ring-2"
+            >
               {initials}
             </span>
           ))}
@@ -174,7 +177,11 @@ export const columns = columnHelper.columns([
       return (
         <div className="flex min-w-0 gap-1">
           {labels.slice(0, MAX_LABELS).map((label) => (
-            <span key={label} title={label} className="bg-background max-w-28 truncate rounded border px-1.5 py-0.5 text-xs">
+            <span
+              key={label}
+              title={label}
+              className="bg-background max-w-28 truncate rounded border px-1.5 py-0.5 text-xs"
+            >
               {label}
             </span>
           ))}

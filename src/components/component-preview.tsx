@@ -30,14 +30,20 @@ export function ComponentPreview({
   return (
     <Tabs.Root defaultValue="preview" className={TABS_CLASS}>
       <Tabs.List aria-label="Example" className={TAB_LIST_CLASS}>
-        <Tabs.Trigger value="preview" className={TAB_CLASS}>Preview</Tabs.Trigger>
-        <Tabs.Trigger value="code" className={TAB_CLASS}>Code</Tabs.Trigger>
+        <Tabs.Trigger value="preview" className={TAB_CLASS}>
+          Preview
+        </Tabs.Trigger>
+        <Tabs.Trigger value="code" className={TAB_CLASS}>
+          Code
+        </Tabs.Trigger>
       </Tabs.List>
       <Tabs.Content value="preview" forceMount className="bg-muted/40 p-4 data-[state=inactive]:hidden sm:p-6">
         <div ref={stageRef}>
           <div ref={frameRef} className="relative" style={{ width: frameWidth || "100%" }}>
             {children}
-            {maxWidth > 0 && <ResizeHandle width={frameWidth} maxWidth={maxWidth} frameRef={frameRef} onWidthChange={setWidth} />}
+            {maxWidth > 0 && (
+              <ResizeHandle width={frameWidth} maxWidth={maxWidth} frameRef={frameRef} onWidthChange={setWidth} />
+            )}
           </div>
         </div>
       </Tabs.Content>

@@ -1,5 +1,5 @@
 allowBuilds:
-  '@tailwindcss/oxide': false
+  "@tailwindcss/oxide": false
   msw: false
 overrides:
   "@types/react": "19.1.2"

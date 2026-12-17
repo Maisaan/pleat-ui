@@ -191,16 +191,33 @@ test("stacked rows show facts with labels and actions beside the title", async (
   assert.equal(await card.locator('[data-slot="pleat-table-fact-label"]').isVisible(), true)
   assert.equal(await card.locator('[data-slot="pleat-table-fact"]').getAttribute("data-pleat-column"), "status")
   assert.equal(await firstRow(page).locator('td[data-pleat-column="title"]').count(), 1)
-  assert.deepEqual(await card.evaluate((card) => [...card.children].map((child) => child.dataset.slot ?? "title")), ["title", "pleat-table-facts", "pleat-table-row-actions"])
+  assert.deepEqual(await card.evaluate((card) => [...card.children].map((child) => child.dataset.slot ?? "title")), [
+    "title",
+    "pleat-table-facts",
+    "pleat-table-row-actions",
+  ])
   const actions = card.locator('[data-slot="pleat-table-row-actions"]')
   const [titleBox, actionsBox] = await Promise.all([card.getByRole("link").boundingBox(), actions.boundingBox()])
-  assert.ok(actionsBox.x > titleBox.x + titleBox.width - 1 && actionsBox.y < titleBox.y + titleBox.height, "actions sit beside the title")
-  assert.deepEqual(await actions.getByRole("button").evaluateAll((buttons) => buttons.map((b) => b.getAttribute("aria-label") ?? b.textContent)), ["Edit", "Show details"])
+  assert.ok(
+    actionsBox.x > titleBox.x + titleBox.width - 1 && actionsBox.y < titleBox.y + titleBox.height,
+    "actions sit beside the title"
+  )
+  assert.deepEqual(
+    await actions
+      .getByRole("button")
+      .evaluateAll((buttons) => buttons.map((b) => b.getAttribute("aria-label") ?? b.textContent)),
+    ["Edit", "Show details"]
+  )
   await actions.getByRole("button", { name: "Show details" }).click()
   const detailsRow = page.locator('[data-slot="pleat-table-details"]')
   assert.deepEqual(await detailsRow.locator("dt").allInnerTexts(), ["Owner", "Team", "Email address"])
-  assert.deepEqual(await detailsRow.locator('[data-slot="pleat-table-detail"]').evaluateAll((items) => items.map((item) => item.dataset.pleatColumn)), ["owner", "team", "email"])
-  assert.equal(await page.locator('#container > table tr[data-expanded]').count(), 1)
+  assert.deepEqual(
+    await detailsRow
+      .locator('[data-slot="pleat-table-detail"]')
+      .evaluateAll((items) => items.map((item) => item.dataset.pleatColumn)),
+    ["owner", "team", "email"]
+  )
+  assert.equal(await page.locator("#container > table tr[data-expanded]").count(), 1)
   assert.equal(await detailsRow.locator("td").count(), 2, "a spacer sits under the start-pinned select column")
 })
 
@@ -229,8 +246,11 @@ test("rows swapped in by the server are picked up and measured", async (t) => {
   assert.match(await page.locator('[data-slot="pleat-table-details"]').innerText(), /Infra/)
 
   await page.evaluate(() => {
-    document.querySelector("tbody").insertAdjacentHTML("beforeend", `
-      <tr><td></td><td>Appended</td><td>Open</td><td>Lee</td><td>Infra</td><td></td><td><button type="button" class="edit">Edit</button></td></tr>`)
+    document.querySelector("tbody").insertAdjacentHTML(
+      "beforeend",
+      `
+      <tr><td></td><td>Appended</td><td>Open</td><td>Lee</td><td>Infra</td><td></td><td><button type="button" class="edit">Edit</button></td></tr>`
+    )
   })
   await page.evaluate(() => window.settle())
   const appended = page.locator("#container > table tbody tr", { hasText: "Appended" })
@@ -243,11 +263,12 @@ test("columns keep the widest width seen across pages until widths are reset", a
   await setWidth(page, 760)
   const ownerWidth = () => page.evaluate(() => window.pleat.layout.columnWidths.owner)
   const narrow = await ownerWidth()
-  const swap = (owner) => page.evaluate(async (owner) => {
-    document.querySelector("tbody").innerHTML = `
+  const swap = (owner) =>
+    page.evaluate(async (owner) => {
+      document.querySelector("tbody").innerHTML = `
       <tr><td></td><td>Next page</td><td>Open</td><td>${owner}</td><td>Infra</td><td>x@example.com</td><td></td></tr>`
-    await window.settle()
-  }, owner)
+      await window.settle()
+    }, owner)
 
   await swap("Someone with a much, much longer name than the others")
   const wide = await ownerWidth()
@@ -270,13 +291,18 @@ test("columns keep the widest width seen across pages until widths are reset", a
 test("malformed rows throw a clear error without stopping later updates", async (t) => {
   const { page, errors } = await open(t)
   await setWidth(page, 520)
-  await page.evaluate(() => document.querySelector("tbody").insertAdjacentHTML("beforeend", "<tr><td>Too few cells</td></tr>"))
+  await page.evaluate(() =>
+    document.querySelector("tbody").insertAdjacentHTML("beforeend", "<tr><td>Too few cells</td></tr>")
+  )
   await page.evaluate(() => window.settle())
   assert.match(errors.join("\n"), /every body and footer row needs one cell per column \(7\)/)
   await page.evaluate(() => {
     const body = document.querySelector("tbody")
     body.lastElementChild.remove()
-    body.insertAdjacentHTML("beforeend", `<tr><td></td><td>Fixed</td><td>Open</td><td>Lee</td><td>Infra</td><td>lee@example.com</td><td></td></tr>`)
+    body.insertAdjacentHTML(
+      "beforeend",
+      `<tr><td></td><td>Fixed</td><td>Open</td><td>Lee</td><td>Infra</td><td>lee@example.com</td><td></td></tr>`
+    )
   })
   await page.evaluate(() => window.settle())
   const fixed = page.locator("#container > table tbody tr", { hasText: "Fixed" })
@@ -305,17 +331,30 @@ test("footers, server colgroups, hidden cells and radios with form= keep working
   const result = await page.evaluate(async () => {
     window.pleat.destroy()
     const table = document.querySelector("#container > table")
-    table.insertAdjacentHTML("afterbegin", '<colgroup><col style="width:600px"><col><col><col><col><col><col></colgroup>')
-    table.insertAdjacentHTML("beforeend", '<tfoot><tr><td></td><td>Total</td><td>3</td><td>Owners: 3</td><td>Teams: 3</td><td>Emails: 2</td><td></td></tr></tfoot>')
+    table.insertAdjacentHTML(
+      "afterbegin",
+      '<colgroup><col style="width:600px"><col><col><col><col><col><col></colgroup>'
+    )
+    table.insertAdjacentHTML(
+      "beforeend",
+      "<tfoot><tr><td></td><td>Total</td><td>3</td><td>Owners: 3</td><td>Teams: 3</td><td>Emails: 2</td><td></td></tr></tfoot>"
+    )
     document.querySelector("tbody tr td:nth-child(6)").hidden = true
-    document.querySelector("tbody td:last-child").insertAdjacentHTML("beforeend", '<input type="radio" name="pick" value="a" form="page-form" checked>')
+    document
+      .querySelector("tbody td:last-child")
+      .insertAdjacentHTML("beforeend", '<input type="radio" name="pick" value="a" form="page-form" checked>')
     const { mountPleatTable } = await import("/pleat-html.js")
     let calls = 0
     window.pleat = mountPleatTable(document.querySelector("#container"), { onLayoutChange: () => calls++ })
     await window.setWidth(330)
     const container = document.querySelector("#container")
     const before = calls
-    document.querySelector("tbody").insertAdjacentHTML("beforeend", '<tr><td></td><td>Added</td><td>Open</td><td>Lee</td><td>Infra</td><td></td><td></td></tr>')
+    document
+      .querySelector("tbody")
+      .insertAdjacentHTML(
+        "beforeend",
+        "<tr><td></td><td>Added</td><td>Open</td><td>Lee</td><td>Infra</td><td></td><td></td></tr>"
+      )
     await window.settle()
     const visibleFooter = [...table.tFoot.rows[0].cells].filter((cell) => !cell.hidden).map((cell) => cell.textContent)
     const out = {
@@ -348,9 +387,15 @@ test("arrow keys move between rows and stacked headers keep their own name", asy
   const { page } = await open(t)
   await page.locator("#container > table tbody tr").first().getByRole("button", { name: "Edit" }).focus()
   await page.keyboard.press("ArrowDown")
-  assert.equal(await page.evaluate(() => document.activeElement.closest("tr").querySelector("a").textContent), "Search ignores diacritics")
+  assert.equal(
+    await page.evaluate(() => document.activeElement.closest("tr").querySelector("a").textContent),
+    "Search ignores diacritics"
+  )
   await page.keyboard.press("End")
-  assert.equal(await page.evaluate(() => document.activeElement.closest("tr").querySelector("a").textContent), "Export to CSV drops the last row")
+  assert.equal(
+    await page.evaluate(() => document.activeElement.closest("tr").querySelector("a").textContent),
+    "Export to CSV drops the last row"
+  )
   assert.equal(await page.evaluate(() => document.activeElement.textContent), "Edit")
 
   await setWidth(page, 200)
@@ -416,16 +461,32 @@ test("a details column always opens below the row at full width, even when every
   await page.evaluate(async () => {
     window.pleat.destroy()
     const container = document.querySelector("#container")
-    container.querySelector("thead tr").insertAdjacentHTML("beforeend", '<th data-pleat-column="notes" data-pleat-role="details"></th>')
-    const notes = ["Reproduced on Safari and Chrome with a long explanation that would never fit a column.", "", "Fixed in the last release."]
-    for (const [index, row] of container.querySelectorAll("tbody tr").entries()) row.insertAdjacentHTML("beforeend", `<td>${notes[index]}</td>`)
+    container
+      .querySelector("thead tr")
+      .insertAdjacentHTML("beforeend", '<th data-pleat-column="notes" data-pleat-role="details"></th>')
+    const notes = [
+      "Reproduced on Safari and Chrome with a long explanation that would never fit a column.",
+      "",
+      "Fixed in the last release.",
+    ]
+    for (const [index, row] of container.querySelectorAll("tbody tr").entries())
+      row.insertAdjacentHTML("beforeend", `<td>${notes[index]}</td>`)
     const { mountPleatTable } = await import("/pleat-html.js")
     window.pleat = mountPleatTable(container)
     await window.settle()
   })
   await setWidth(page, 1100)
   assert.equal(await page.locator("#container").getAttribute("data-layout"), "table")
-  assert.deepEqual(await shownHeaders(page), ["select", "title", "status", "owner", "team", "email", "actions", "pleat-table-expander"])
+  assert.deepEqual(await shownHeaders(page), [
+    "select",
+    "title",
+    "status",
+    "owner",
+    "team",
+    "email",
+    "actions",
+    "pleat-table-expander",
+  ])
   const rows = page.locator("#container > table tbody tr:not([data-slot])")
   assert.equal(await rows.nth(1).getByRole("button", { name: "Show details" }).count(), 0)
 
@@ -433,7 +494,11 @@ test("a details column always opens below the row at full width, even when every
   const details = page.locator('[data-slot="pleat-table-details"]')
   const panel = details.locator('[data-slot="pleat-table-panel"][data-pleat-column="notes"]')
   assert.match(await panel.textContent(), /^Reproduced on Safari/)
-  assert.equal(await panel.locator('[data-slot="pleat-table-panel-label"]').count(), 0, "an empty header shows no label")
+  assert.equal(
+    await panel.locator('[data-slot="pleat-table-panel-label"]').count(),
+    0,
+    "an empty header shows no label"
+  )
   assert.equal(await panel.getAttribute("role"), null)
   assert.equal(await page.locator('[data-slot="pleat-measure"]').getByText("Reproduced on Safari").count(), 0)
   assert.equal(await details.locator("dl").count(), 0)
@@ -441,10 +506,18 @@ test("a details column always opens below the row at full width, even when every
   await setWidth(page, 520)
   assert.equal(await page.locator("#container").getAttribute("data-layout"), "collapsed")
   assert.equal(await details.locator("td").count(), 2, "a spacer sits under the start-pinned select column")
-  assert.ok(await details.locator('dl [data-slot="pleat-table-detail"]').count() > 0, "folded fields join the panel")
-  await panel.evaluate((node) => node.insertAdjacentHTML("beforeend", '<div style="width: 2000px">Wide line items</div>'))
-  assert.ok(await panel.evaluate((node) => node.scrollWidth > node.clientWidth), "wide content scrolls inside the panel")
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false)
+  assert.ok((await details.locator('dl [data-slot="pleat-table-detail"]').count()) > 0, "folded fields join the panel")
+  await panel.evaluate((node) =>
+    node.insertAdjacentHTML("beforeend", '<div style="width: 2000px">Wide line items</div>')
+  )
+  assert.ok(
+    await panel.evaluate((node) => node.scrollWidth > node.clientWidth),
+    "wide content scrolls inside the panel"
+  )
+  assert.equal(
+    await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth),
+    false
+  )
   const [listBox, panelBox] = await Promise.all([details.locator("dl").boundingBox(), panel.boundingBox()])
   assert.ok(panelBox.y > listBox.y, "the panel follows the folded fields")
   assert.ok(Math.abs(panelBox.width - listBox.width) < 1, "the panel spans the full width")
@@ -457,7 +530,10 @@ test("without start columns, first-child padding lines the details up with the t
     window.pleat.destroy()
     const container = document.querySelector("#container")
     for (const cell of container.querySelectorAll("tr > :first-child")) cell.remove()
-    document.head.insertAdjacentHTML("beforeend", "<style>#container tr > :first-child { padding-inline-start: 32px }</style>")
+    document.head.insertAdjacentHTML(
+      "beforeend",
+      "<style>#container tr > :first-child { padding-inline-start: 32px }</style>"
+    )
     const { mountPleatTable } = await import("/pleat-html.js")
     window.pleat = mountPleatTable(container)
     await window.settle()
@@ -467,8 +543,13 @@ test("without start columns, first-child padding lines the details up with the t
   const details = page.locator('[data-slot="pleat-table-details"]')
   assert.equal(await details.locator("td").count(), 1)
   const [title, term] = await Promise.all([
-    firstRow(page).locator('td[data-pleat-column="title"]').evaluate((cell) => cell.getBoundingClientRect().left + parseFloat(getComputedStyle(cell).paddingLeft)),
-    details.locator("dt").first().evaluate((node) => node.getBoundingClientRect().left),
+    firstRow(page)
+      .locator('td[data-pleat-column="title"]')
+      .evaluate((cell) => cell.getBoundingClientRect().left + parseFloat(getComputedStyle(cell).paddingLeft)),
+    details
+      .locator("dt")
+      .first()
+      .evaluate((node) => node.getBoundingClientRect().left),
   ])
   assert.ok(Math.abs(title - term) < 1, `details start at ${term}, title text at ${title}`)
   assert.deepEqual(errors, [])
@@ -484,7 +565,8 @@ test("pages can open rows themselves, veto toggles and render rows open on the s
     const { mountPleatTable } = await import("/pleat-html.js")
     const pleat = mountPleatTable(container)
     await window.setWidth(520)
-    const shown = () => [first, second, third].flatMap((row, index) => (row.hasAttribute("data-expanded") ? [index] : []))
+    const shown = () =>
+      [first, second, third].flatMap((row, index) => (row.hasAttribute("data-expanded") ? [index] : []))
     const fromServer = shown()
 
     const toggles = []
@@ -500,10 +582,23 @@ test("pages can open rows themselves, veto toggles and render rows open on the s
     second.querySelector('[data-slot="pleat-table-expand"]').click()
 
     let foreign = ""
-    try { pleat.setExpanded(document.createElement("tr"), true) } catch (error) { foreign = error.message }
+    try {
+      pleat.setExpanded(document.createElement("tr"), true)
+    } catch (error) {
+      foreign = error.message
+    }
     const final = shown()
     pleat.destroy()
-    return { fromServer, opened, vetoed, final, toggles, foreign, restored: third.getAttribute("data-expanded"), keptOpen: first.getAttribute("data-expanded") }
+    return {
+      fromServer,
+      opened,
+      vetoed,
+      final,
+      toggles,
+      foreign,
+      restored: third.getAttribute("data-expanded"),
+      keptOpen: first.getAttribute("data-expanded"),
+    }
   })
   assert.deepEqual(result.fromServer, [2])
   assert.deepEqual(result.opened, { shown: [0, 2], isExpanded: true, toggles: 0 })
@@ -585,21 +680,28 @@ async function openStandalone(t, before = "") {
   await page.route("http://pleat.test/**", (route) => {
     const path = new URL(route.request().url()).pathname
     if (path !== "/") return route.fulfill({ path: `public/pleat${path}` })
-    return route.fulfill({ contentType: "text/html", body: `<!doctype html>
+    return route.fulfill({
+      contentType: "text/html",
+      body: `<!doctype html>
       <style>body { font: 14px/1.4 sans-serif } .grid td, .grid th { padding: 6px 10px; white-space: nowrap }
         .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }</style>
       <body>${before}${BARE_TABLE("bare", BARE_ROWS)}${BARE_TABLE("empty", NO_RESULTS)}
-      <script src="/pleat.min.js"></script></body>` })
+      <script src="/pleat.min.js"></script></body>`,
+    })
   })
   await page.goto("http://pleat.test/")
   await page.waitForFunction(() => document.querySelector("#bare").dataset.layout)
   return { page, errors }
 }
 
-const resize = (page, selector, width) => page.evaluate(async ({ selector, width }) => {
-  document.querySelector(selector).style.width = `${width}px`
-  for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame)
-}, { selector, width })
+const resize = (page, selector, width) =>
+  page.evaluate(
+    async ({ selector, width }) => {
+      document.querySelector(selector).style.width = `${width}px`
+      for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame)
+    },
+    { selector, width }
+  )
 
 test("one script tag mounts unmarked tables with sensible defaults", async (t) => {
   const { page, errors } = await openStandalone(t)
@@ -636,10 +738,13 @@ test("one script tag mounts unmarked tables with sensible defaults", async (t) =
 
 test("tables added, replaced or removed later are mounted and released", async (t) => {
   const { page, errors } = await openStandalone(t)
-  await page.evaluate(async (html) => {
-    document.body.insertAdjacentHTML("beforeend", html)
-    await new Promise(requestAnimationFrame)
-  }, BARE_TABLE("added", BARE_ROWS))
+  await page.evaluate(
+    async (html) => {
+      document.body.insertAdjacentHTML("beforeend", html)
+      await new Promise(requestAnimationFrame)
+    },
+    BARE_TABLE("added", BARE_ROWS)
+  )
   await page.waitForFunction(() => document.querySelector("#added").dataset.layout)
 
   const replaced = await page.evaluate(async (html) => {
@@ -656,7 +761,9 @@ test("tables added, replaced or removed later are mounted and released", async (
     const container = document.querySelector("#added")
     container.remove()
     await new Promise((resolve) => setTimeout(resolve))
-    return window.Pleat.getPleatTable(container) === undefined && !container.querySelector('[data-slot="pleat-measure"]')
+    return (
+      window.Pleat.getPleatTable(container) === undefined && !container.querySelector('[data-slot="pleat-measure"]')
+    )
   })
   assert.equal(released, true)
   assert.deepEqual(errors, [])
@@ -695,7 +802,11 @@ test("manual mounts register, destroy releases them and remounting is guarded", 
     Pleat.mountPleatTables()
     const remounted = Pleat.getPleatTable(bare) !== undefined
     let doubleMount = ""
-    try { Pleat.mountPleatTable(bare) } catch (error) { doubleMount = error.message }
+    try {
+      Pleat.mountPleatTable(bare)
+    } catch (error) {
+      doubleMount = error.message
+    }
 
     const manual = document.createElement("div")
     manual.innerHTML = html
@@ -707,7 +818,11 @@ test("manual mounts register, destroy releases them and remounting is guarded", 
     const restored = document.createElement("div")
     restored.innerHTML = manual.innerHTML
     let cached = ""
-    try { Pleat.mountPleatTable(restored) } catch (error) { cached = error.message }
+    try {
+      Pleat.mountPleatTable(restored)
+    } catch (error) {
+      cached = error.message
+    }
     return { releasedOnDestroy, remounted, doubleMount, found, cached }
   }, `<table><thead><tr><th>Name</th><th>City</th></tr></thead><tbody><tr><td>Ada</td><td>London</td></tr></tbody></table>`)
   assert.equal(result.releasedOnDestroy, true)
@@ -720,11 +835,14 @@ test("manual mounts register, destroy releases them and remounting is guarded", 
 
 test("tables keep mounting after a navigation replaces the body", async (t) => {
   const { page, errors } = await openStandalone(t)
-  await page.evaluate((html) => {
-    const body = document.createElement("body")
-    body.innerHTML = html
-    document.body.replaceWith(body)
-  }, BARE_TABLE("next", BARE_ROWS))
+  await page.evaluate(
+    (html) => {
+      const body = document.createElement("body")
+      body.innerHTML = html
+      document.body.replaceWith(body)
+    },
+    BARE_TABLE("next", BARE_ROWS)
+  )
   await page.waitForFunction(() => document.querySelector("#next").dataset.layout)
   assert.deepEqual(errors, [])
 })
@@ -785,13 +903,14 @@ test("styles that miss the measuring copy get one warning", async (t) => {
   const { page, errors } = await open(t)
   const warnings = []
   page.on("console", (message) => message.type() === "warning" && warnings.push(message.text()))
-  const remount = (css) => page.evaluate(async (css) => {
-    window.pleat.destroy()
-    document.head.insertAdjacentHTML("beforeend", `<style>${css}</style>`)
-    const { mountPleatTable } = await import("/pleat-html.js")
-    window.pleat = mountPleatTable(document.querySelector("#container"))
-    await window.settle()
-  }, css)
+  const remount = (css) =>
+    page.evaluate(async (css) => {
+      window.pleat.destroy()
+      document.head.insertAdjacentHTML("beforeend", `<style>${css}</style>`)
+      const { mountPleatTable } = await import("/pleat-html.js")
+      window.pleat = mountPleatTable(document.querySelector("#container"))
+      await window.settle()
+    }, css)
   await remount("")
   assert.deepEqual(warnings, [])
   await remount("#container > table td { padding-left: 40px }")
@@ -803,29 +922,53 @@ test("styles that miss the measuring copy get one warning", async (t) => {
   assert.deepEqual(errors, [])
 })
 
-const roleOf = (page, id) => page.evaluate((id) => {
-  const { layout } = window.Pleat.getPleatTable(document.querySelector(`#${id}`))
-  return Object.fromEntries(layout.columns.map((column) => [column.id, column.role]))
-}, id)
+const roleOf = (page, id) =>
+  page.evaluate((id) => {
+    const { layout } = window.Pleat.getPleatTable(document.querySelector(`#${id}`))
+    return Object.fromEntries(layout.columns.map((column) => [column.id, column.role]))
+  }, id)
 
 test("roles come from visible header text, however the header is styled or hidden", async (t) => {
   const { page, errors } = await openStandalone(t)
   await page.evaluate(() => {
     const head = (cells) => `<thead><tr>${cells}</tr></thead><tbody><tr>${"<td>x</td>".repeat(4)}</tr></tbody>`
-    document.body.insertAdjacentHTML("beforeend", `
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `
       <style>.contents { display: contents } .d-none { display: none }</style>
       <div id="contents" data-pleat><table>${head('<th><span class="sr">Select</span></th><th><span class="contents">Name</span></th><th>City</th><th aria-label="Starred" data-pleat-role="optional"><svg width="12" height="12"></svg></th>')}</table></div>
       <div id="responsive" data-pleat><table>${head('<th><span class="sr">Select</span></th><th>Name</th><th class="d-none">City</th><th>Team</th>')}</table></div>
-      <div id="tab" data-pleat hidden><table>${head('<th><span class="sr">Select</span></th><th>Name</th><th>City</th><th></th>')}</table></div>`)
+      <div id="tab" data-pleat hidden><table>${head('<th><span class="sr">Select</span></th><th>Name</th><th>City</th><th></th>')}</table></div>`
+    )
   })
   await page.waitForFunction(() => document.querySelector("#responsive").dataset.layout)
-  assert.deepEqual(await roleOf(page, "contents"), { "column-1": "pinned", "column-2": "title", "column-3": "optional", "column-4": "optional" })
-  assert.deepEqual(await roleOf(page, "responsive"), { "column-1": "pinned", "column-2": "title", "column-3": "optional", "column-4": "optional" })
+  assert.deepEqual(await roleOf(page, "contents"), {
+    "column-1": "pinned",
+    "column-2": "title",
+    "column-3": "optional",
+    "column-4": "optional",
+  })
+  assert.deepEqual(await roleOf(page, "responsive"), {
+    "column-1": "pinned",
+    "column-2": "title",
+    "column-3": "optional",
+    "column-4": "optional",
+  })
 
-  assert.equal(await page.evaluate(() => window.Pleat.getPleatTable(document.querySelector("#tab")).layout.columns.length), 0)
-  await page.evaluate(() => { document.querySelector("#tab").hidden = false })
+  assert.equal(
+    await page.evaluate(() => window.Pleat.getPleatTable(document.querySelector("#tab")).layout.columns.length),
+    0
+  )
+  await page.evaluate(() => {
+    document.querySelector("#tab").hidden = false
+  })
   await page.waitForFunction(() => document.querySelector("#tab").dataset.layout)
-  assert.deepEqual(await roleOf(page, "tab"), { "column-1": "pinned", "column-2": "title", "column-3": "optional", "column-4": "pinned" })
+  assert.deepEqual(await roleOf(page, "tab"), {
+    "column-1": "pinned",
+    "column-2": "title",
+    "column-3": "optional",
+    "column-4": "pinned",
+  })
 
   await resize(page, "#contents", 60)
   await page.locator("#contents tbody tr").first().getByRole("button").click()
@@ -960,11 +1103,17 @@ test("a throwing button factory or first layout callback leaves a clean, reusabl
     let buttons = 0
     const results = []
     for (const options of [
-      { createExpandButton() {
-        if (++buttons === 2) throw new Error("factory")
-        return document.createElement("button")
-      } },
-      { onLayoutChange() { throw new Error("layout") } },
+      {
+        createExpandButton() {
+          if (++buttons === 2) throw new Error("factory")
+          return document.createElement("button")
+        },
+      },
+      {
+        onLayoutChange() {
+          throw new Error("layout")
+        },
+      },
     ]) {
       try {
         mountPleatTable(container, options)
@@ -1051,8 +1200,12 @@ test("direct cell edits survive immediate removal, reinsertion and destroy", asy
 })
 
 test("a second header row keeps filters aligned and restores their values", async (t) => {
-  const filters = '<tr><th></th><th><input aria-label="Title filter"></th><th></th><th></th><th><input aria-label="Team filter"></th></tr>'
-  const { page, errors } = await openStandalone(t, BARE_TABLE("filters", BARE_ROWS).replace("</thead>", `${filters}</thead>`))
+  const filters =
+    '<tr><th></th><th><input aria-label="Title filter"></th><th></th><th></th><th><input aria-label="Team filter"></th></tr>'
+  const { page, errors } = await openStandalone(
+    t,
+    BARE_TABLE("filters", BARE_ROWS).replace("</thead>", `${filters}</thead>`)
+  )
   const filter = page.getByRole("textbox", { name: "Team filter" })
   await filter.fill("Sales")
   await resize(page, "#filters", 230)
@@ -1070,7 +1223,9 @@ test("a second header row keeps filters aligned and restores their values", asyn
 test("the htmx history recipe saves clean markup and remounts after a partial swap", async (t) => {
   const { page, errors } = await openStandalone(t)
   const docs = readFileSync("src/content/docs/html.mdx", "utf8")
-  const recipe = docs.split("```js\n").find((snippet) => snippet.startsWith('document.addEventListener("htmx:beforeHistorySave"'))
+  const recipe = docs
+    .split("```js\n")
+    .find((snippet) => snippet.startsWith('document.addEventListener("htmx:beforeHistorySave"'))
   await page.addScriptTag({ content: recipe.split("```")[0] })
   const result = await page.evaluate(async (rows) => {
     document.dispatchEvent(new Event("htmx:beforeHistorySave"))
@@ -1113,8 +1268,12 @@ test("appended and prepended nodes survive refresh, removal and immediate teardo
 })
 
 test("short, full-width, grouped and empty secondary headers survive teardown", async (t) => {
-  const filters = '<tr><td colspan="5">Filters</td></tr><tr></tr><tr><th>Short</th></tr><tr hidden=""><th rowspan="2">Group</th></tr><tr><th colspan="2">Item</th><th colspan="3">Details</th></tr>'
-  const { page, errors } = await openStandalone(t, BARE_TABLE("groups", BARE_ROWS).replace("</thead>", `${filters}</thead>`))
+  const filters =
+    '<tr><td colspan="5">Filters</td></tr><tr></tr><tr><th>Short</th></tr><tr hidden=""><th rowspan="2">Group</th></tr><tr><th colspan="2">Item</th><th colspan="3">Details</th></tr>'
+  const { page, errors } = await openStandalone(
+    t,
+    BARE_TABLE("groups", BARE_ROWS).replace("</thead>", `${filters}</thead>`)
+  )
   const state = await page.locator("#groups").evaluate((root) => {
     const table = Pleat.getPleatTable(root)
     table?.destroy()
@@ -1127,34 +1286,39 @@ test("short, full-width, grouped and empty secondary headers survive teardown", 
 
 test("nested tables mount after swaps and never revive a destroyed parent", async (t) => {
   const { page, errors } = await openStandalone(t)
-  const result = await page.evaluate(async (html) => {
-    const outer = document.querySelector("#bare")
-    const cell = outer.querySelector("tbody td")
-    cell.firstElementChild.insertAdjacentHTML("beforeend", html)
-    await new Promise(requestAnimationFrame)
-    const inner = document.querySelector("#inner")
-    const added = Boolean(Pleat.getPleatTable(inner))
-    outer.innerHTML = `<table><thead><tr><th>Name</th><th>Data</th></tr></thead><tbody><tr><td>x</td><td>${html}</td></tr></tbody></table>`
-    await new Promise(requestAnimationFrame)
-    const swapped = Boolean(Pleat.getPleatTable(document.querySelector("#inner")))
-    const released = !Pleat.getPleatTable(inner)
-    Pleat.getPleatTable(outer).destroy()
-    await new Promise(requestAnimationFrame)
-    return { added, swapped, released, remounted: Boolean(Pleat.getPleatTable(outer)) }
-  }, BARE_TABLE("inner", BARE_ROWS))
+  const result = await page.evaluate(
+    async (html) => {
+      const outer = document.querySelector("#bare")
+      const cell = outer.querySelector("tbody td")
+      cell.firstElementChild.insertAdjacentHTML("beforeend", html)
+      await new Promise(requestAnimationFrame)
+      const inner = document.querySelector("#inner")
+      const added = Boolean(Pleat.getPleatTable(inner))
+      outer.innerHTML = `<table><thead><tr><th>Name</th><th>Data</th></tr></thead><tbody><tr><td>x</td><td>${html}</td></tr></tbody></table>`
+      await new Promise(requestAnimationFrame)
+      const swapped = Boolean(Pleat.getPleatTable(document.querySelector("#inner")))
+      const released = !Pleat.getPleatTable(inner)
+      Pleat.getPleatTable(outer).destroy()
+      await new Promise(requestAnimationFrame)
+      return { added, swapped, released, remounted: Boolean(Pleat.getPleatTable(outer)) }
+    },
+    BARE_TABLE("inner", BARE_ROWS)
+  )
   assert.deepEqual(result, { added: true, swapped: true, released: true, remounted: false })
   assert.deepEqual(errors, [])
 })
 
 test("removing the automatic marker releases a detached wrapper", async (t) => {
   const { page, errors } = await openStandalone(t)
-  assert.ok(await page.evaluate(async () => {
-    const root = document.querySelector("#bare")
-    root.removeAttribute("data-pleat")
-    root.remove()
-    await new Promise(requestAnimationFrame)
-    return !Pleat.getPleatTable(root) && !root.querySelector('[data-slot="pleat-measure"]')
-  }))
+  assert.ok(
+    await page.evaluate(async () => {
+      const root = document.querySelector("#bare")
+      root.removeAttribute("data-pleat")
+      root.remove()
+      await new Promise(requestAnimationFrame)
+      return !Pleat.getPleatTable(root) && !root.querySelector('[data-slot="pleat-measure"]')
+    })
+  )
   assert.deepEqual(errors, [])
 })
 
@@ -1185,7 +1349,10 @@ test("folded cells distinguish appending from replacing and clearing content", a
 
 test("replacement filters fold and a full-width header follows the physical columns", async (t) => {
   const banner = '<tr><th colspan="5">Filters</th></tr>'
-  const { page, errors } = await openStandalone(t, BARE_TABLE("filters", BARE_ROWS).replace("</thead>", `${banner}</thead>`))
+  const { page, errors } = await openStandalone(
+    t,
+    BARE_TABLE("filters", BARE_ROWS).replace("</thead>", `${banner}</thead>`)
+  )
   await resize(page, "#filters", 230)
   const result = await page.locator("#filters").evaluate((root) => {
     const instance = Pleat.getPleatTable(root)

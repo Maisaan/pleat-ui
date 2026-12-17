@@ -26,8 +26,12 @@ function SiteLayout() {
             Pleat UI
           </Link>
           <nav aria-label="Main" className="flex h-full gap-5 text-sm font-medium">
-            <Link to="/" activeOptions={{ exact: true }} className={NAV_LINK_CLASS}>Demo</Link>
-            <Link to="/docs/" className={NAV_LINK_CLASS}>Docs</Link>
+            <Link to="/" activeOptions={{ exact: true }} className={NAV_LINK_CLASS}>
+              Demo
+            </Link>
+            <Link to="/docs/" className={NAV_LINK_CLASS}>
+              Docs
+            </Link>
           </nav>
           <div className="ms-auto flex items-center gap-1">
             <Button variant="ghost" size="icon" asChild>

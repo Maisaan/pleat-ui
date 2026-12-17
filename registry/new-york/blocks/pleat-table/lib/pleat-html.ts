@@ -71,9 +71,14 @@ const FIELD_ROW = {
 const FIELD_STYLES = {
   wrap: {
     facts: "flex-wrap:wrap;align-items:center;gap:.25rem .75rem",
-    fact: { item: "display:flex;min-width:0;align-items:center", label: "flex-shrink:0;margin-inline-end:.375rem", value: "min-width:0" },
+    fact: {
+      item: "display:flex;min-width:0;align-items:center",
+      label: "flex-shrink:0;margin-inline-end:.375rem",
+      value: "min-width:0",
+    },
     // At most two columns, so a few details read as a tidy grid instead of a ragged wrap.
-    details: "display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(9rem,calc(50% - .5rem))),1fr));gap:.75rem 1rem",
+    details:
+      "display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(9rem,calc(50% - .5rem))),1fr));gap:.75rem 1rem",
     detail: { item: "min-width:0", label: "", value: "margin:0;overflow-wrap:anywhere" },
   },
   rows: {
@@ -127,13 +132,12 @@ function hasVisibleText(cell: HTMLElement) {
 // checkboxes and row actions, are pinned to the side of the title they're on.
 function readColumns(headerCells: HTMLTableCellElement[]) {
   // A header hidden by a responsive class, like d-none d-md-table-cell, still names a column that can fold.
-  const hasText = (cell: HTMLTableCellElement) =>
-    isRendered(cell) ? hasVisibleText(cell) : Boolean(trimmedText(cell))
+  const hasText = (cell: HTMLTableCellElement) => (isRendered(cell) ? hasVisibleText(cell) : Boolean(trimmedText(cell)))
   const titles = headerCells.filter((cell) => cell.dataset.pleatRole === "title")
   const titleCell = titles.at(0) ?? headerCells.find((cell) => !cell.dataset.pleatRole && hasText(cell))
   if (!titleCell || titles.length > 1) {
     throw new Error(
-      'Pleat requires exactly one title column. Mark it with data-pleat-role="title" or give an unmarked column header text.',
+      'Pleat requires exactly one title column. Mark it with data-pleat-role="title" or give an unmarked column header text.'
     )
   }
   const titleIndex = headerCells.indexOf(titleCell)
@@ -147,7 +151,9 @@ function readColumns(headerCells: HTMLTableCellElement[]) {
     const requested = cell.dataset.pleatRole ?? defaultRole(cell)
     const role = ROLES.find((candidate) => candidate === requested)
     if (!role) {
-      throw new Error(`Pleat: column "${id}" has data-pleat-role="${requested}". Use pinned, title, required, optional or details.`)
+      throw new Error(
+        `Pleat: column "${id}" has data-pleat-role="${requested}". Use pinned, title, required, optional or details.`
+      )
     }
     if (cell.colSpan !== 1 || cell.rowSpan !== 1) throw new Error(`Pleat: column "${id}" can't span rows or columns.`)
     const headerText = cell.dataset.pleatLabel ?? (trimmedText(cell) || cell.getAttribute("aria-label")?.trim())
@@ -155,7 +161,7 @@ function readColumns(headerCells: HTMLTableCellElement[]) {
       id,
       index,
       // A details panel without header text shows no label.
-      label: role === "details" ? headerText ?? "" : headerText || id,
+      label: role === "details" ? (headerText ?? "") : headerText || id,
       width: numberAttribute(cell, "data-pleat-width"),
       minWidth: numberAttribute(cell, "data-pleat-min-width"),
       priority: numberAttribute(cell, "data-pleat-priority") ?? (cell.dataset.pleatRole ? undefined : index),
@@ -305,7 +311,9 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
   if (mountedTables.has(container)) throw new Error("Pleat: this container is already mounted. Call destroy() first.")
   // Page caches like Turbo's snapshot keep Pleat's markup, so a restored table looks enhanced but is inert.
   if (container.querySelector(':scope > [data-slot="pleat-measure"]')) {
-    throw new Error("Pleat: this table was already enhanced, likely restored from a page cache. Call destroy() before the page is cached.")
+    throw new Error(
+      "Pleat: this table was already enhanced, likely restored from a page cache. Call destroy() before the page is cached."
+    )
   }
   const table = container.querySelector("table")
   const head = table?.tHead
@@ -439,8 +447,16 @@ function enhance({ container, table, head, headerRow, options }: Mount): PleatHt
   }
   labelColumnCells(headerCells)
   const headerHolders = headerCells.map(wrapContents)
-  const stackedHeader = element("div", "pleat-table-stacked-header", "display:flex;align-items:center;justify-content:space-between;gap:.5rem")
-  const headerActions = element("div", "pleat-table-header-actions", "display:flex;min-width:0;align-items:center;gap:.25rem")
+  const stackedHeader = element(
+    "div",
+    "pleat-table-stacked-header",
+    "display:flex;align-items:center;justify-content:space-between;gap:.5rem"
+  )
+  const headerActions = element(
+    "div",
+    "pleat-table-header-actions",
+    "display:flex;min-width:0;align-items:center;gap:.25rem"
+  )
   const titleHeaderLabel = titleHeader.getAttribute("aria-label")
   const expanderHeader = element("th", "pleat-table-expander")
   expanderHeader.dataset.pleatExpander = ""
@@ -507,11 +523,23 @@ function enhance({ container, table, head, headerRow, options }: Mount): PleatHt
     expandButton.addEventListener("click", () => toggle(row))
 
     // Fixed children, so the title never leaves the card while the layout is stacked.
-    const card = element("div", "pleat-table-row-card", "display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:.5rem")
+    const card = element(
+      "div",
+      "pleat-table-row-card",
+      "display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:.5rem"
+    )
     const titleSlot = element("div", undefined, "grid-column:1;grid-row:1;min-width:0")
-    const facts = element("div", "pleat-table-facts", `grid-column:1/-1;grid-row:2;margin-top:.5rem;display:flex;min-width:0;${fieldStyle.facts}`)
+    const facts = element(
+      "div",
+      "pleat-table-facts",
+      `grid-column:1/-1;grid-row:2;margin-top:.5rem;display:flex;min-width:0;${fieldStyle.facts}`
+    )
     // Actions last, so they're read and focused after the content they act on.
-    const actions = element("div", "pleat-table-row-actions", "grid-column:2;grid-row:1;display:flex;align-items:center;gap:.25rem")
+    const actions = element(
+      "div",
+      "pleat-table-row-actions",
+      "grid-column:2;grid-row:1;display:flex;align-items:center;gap:.25rem"
+    )
     card.append(titleSlot, facts, actions)
 
     const detailsRow = element("tr", "pleat-table-details")
@@ -581,14 +609,16 @@ function enhance({ container, table, head, headerRow, options }: Mount): PleatHt
     const row = itemAt(rows, rowIndex)
     const next = navigationRow({ rows, key: event.key, index: rowIndex })
     if (!next || next === row) return
-    const focusable = (node: Element) =>
-      [...node.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(isRendered)
+    const focusable = (node: Element) => [...node.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(isRendered)
     const column = row.holders.findIndex((holder) => holder.node.contains(target))
     const candidates = row.expandButton.contains(target)
       ? [next.expandButton].filter(isRendered)
-      : column >= 0 ? focusable(itemAt(next.holders, column).node) : []
+      : column >= 0
+        ? focusable(itemAt(next.holders, column).node)
+        : []
     const indexInGroup = column >= 0 ? focusable(itemAt(row.holders, column).node).indexOf(target) : 0
-    const control = candidates.at(Math.min(Math.max(indexInGroup, 0), candidates.length - 1)) ?? focusable(next.element).at(0)
+    const control =
+      candidates.at(Math.min(Math.max(indexInGroup, 0), candidates.length - 1)) ?? focusable(next.element).at(0)
     if (!control) return
     event.preventDefault()
     control.focus()
@@ -823,17 +853,20 @@ function enhance({ container, table, head, headerRow, options }: Mount): PleatHt
     expander.append(sampleButton)
     headRow.append(expander)
     headCopy.append(headRow)
-    for (const row of extraHeaders) headCopy.append(copyRow(row.element, row.cells, (index) => itemAt(row.cells, index)))
+    for (const row of extraHeaders)
+      headCopy.append(copyRow(row.element, row.cells, (index) => itemAt(row.cells, index)))
 
     const bodies = [...table.tBodies].map((body) => {
       const copy = shallowCopy(body)
       for (const row of rows) {
-        if (row.element.parentElement === body) copy.append(copyRow(row.element, row.cells, (index) => itemAt(row.holders, index).node))
+        if (row.element.parentElement === body)
+          copy.append(copyRow(row.element, row.cells, (index) => itemAt(row.holders, index).node))
       }
       return copy
     })
     const foot = table.tFoot && shallowCopy(table.tFoot)
-    for (const footer of footers) foot?.append(copyRow(footer.element, footer.cells, (index) => itemAt(footer.cells, index)))
+    for (const footer of footers)
+      foot?.append(copyRow(footer.element, footer.cells, (index) => itemAt(footer.cells, index)))
     measureTable.replaceChildren(headCopy, ...bodies, ...(foot ? [foot] : []))
   }
 
@@ -885,7 +918,7 @@ function enhance({ container, table, head, headerRow, options }: Mount): PleatHt
     const kept = new Set(nextRows)
     for (const row of rows) if (!kept.has(row)) releaseRow(row)
     for (const footer of footers) if (!intact(footer) || !nextFooter.includes(footer.element)) releaseCells(footer)
-    rows = nextRows.map((row) => "tr" in row ? readRow(row) : row)
+    rows = nextRows.map((row) => ("tr" in row ? readRow(row) : row))
     footers = nextFooter.map((tr) => knownFooters.get(tr) ?? readCells(tr))
   }
 

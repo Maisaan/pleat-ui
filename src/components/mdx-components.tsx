@@ -12,12 +12,26 @@ import { Installation } from "@/components/installation"
 import { LayoutModes } from "@/components/layout-modes"
 import { cn } from "@/lib/utils"
 
-function Heading({ as: Tag, id, className, children }: { as: "h2" | "h3"; id?: string; className: string; children?: React.ReactNode }) {
+function Heading({
+  as: Tag,
+  id,
+  className,
+  children,
+}: {
+  as: "h2" | "h3"
+  id?: string
+  className: string
+  children?: React.ReactNode
+}) {
   return (
     <Tag id={id} className={cn("group scroll-m-24 font-semibold tracking-tight", className)}>
       {children}
       {id && (
-        <a href={`#${id}`} aria-label="Link to this section" className="text-muted-foreground ms-2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100">
+        <a
+          href={`#${id}`}
+          aria-label="Link to this section"
+          className="text-muted-foreground ms-2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+        >
           #
         </a>
       )}
@@ -29,10 +43,18 @@ function DocsLink({ href = "", children, ...props }: React.ComponentProps<"a">) 
   const className = "font-medium underline underline-offset-4"
   if (href === "/" || href.startsWith("/docs/")) {
     const [to, hash] = href.split("#")
-    return <Link to={to} hash={hash} className={className}>{children}</Link>
+    return (
+      <Link to={to} hash={hash} className={className}>
+        {children}
+      </Link>
+    )
   }
   if (href.startsWith("/")) {
-    return <a href={`${import.meta.env.BASE_URL}${href.slice(1)}`} className={className} download>{children}</a>
+    return (
+      <a href={`${import.meta.env.BASE_URL}${href.slice(1)}`} className={className} download>
+        {children}
+      </a>
+    )
   }
   const external = /^https?:/.test(href)
   return (
@@ -42,7 +64,12 @@ function DocsLink({ href = "", children, ...props }: React.ComponentProps<"a">) 
   )
 }
 
-function Pre({ "data-code": code, "data-lang": lang, "data-title": title, ...props }: React.ComponentProps<"pre"> & {
+function Pre({
+  "data-code": code,
+  "data-lang": lang,
+  "data-title": title,
+  ...props
+}: React.ComponentProps<"pre"> & {
   "data-code"?: string
   "data-lang"?: string
   "data-title"?: string
@@ -99,11 +126,21 @@ export const mdxComponents: MDXComponents = {
   ol: (props) => <ol className="flex list-decimal flex-col gap-1.5 ps-5 leading-relaxed" {...props} />,
   pre: Pre,
   blockquote: (props) => (
-    <blockquote className="bg-muted/40 text-muted-foreground rounded-lg border px-4 py-3 text-sm leading-relaxed [&_strong]:text-foreground" {...props} />
+    <blockquote
+      className="bg-muted/40 text-muted-foreground rounded-lg border px-4 py-3 text-sm leading-relaxed [&_strong]:text-foreground"
+      {...props}
+    />
   ),
   table: DocsTable,
-  th: (props) => <th className="bg-muted/40 text-muted-foreground px-4 py-2.5 text-start text-xs font-medium" {...props} />,
-  td: (props) => <td className="text-muted-foreground border-t px-4 py-3 align-top leading-relaxed [&_code]:text-foreground" {...props} />,
+  th: (props) => (
+    <th className="bg-muted/40 text-muted-foreground px-4 py-2.5 text-start text-xs font-medium" {...props} />
+  ),
+  td: (props) => (
+    <td
+      className="text-muted-foreground border-t px-4 py-3 align-top leading-relaxed [&_code]:text-foreground"
+      {...props}
+    />
+  ),
   CodeBlock,
   ComponentPreview,
   Installation,

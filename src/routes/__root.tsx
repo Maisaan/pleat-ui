@@ -10,7 +10,10 @@ export const Route = createRootRoute({
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Pleat UI" },
-      { name: "description", content: "Responsive tables for HTML, React and TanStack Table, with a headless layout engine." },
+      {
+        name: "description",
+        content: "Responsive tables for HTML, React and TanStack Table, with a headless layout engine.",
+      },
     ],
     links: [
       { rel: "icon", type: "image/svg+xml", href: `${import.meta.env.BASE_URL}icon.svg` },
@@ -21,7 +24,9 @@ export const Route = createRootRoute({
   notFoundComponent: () => (
     <main className="mx-auto max-w-3xl p-8">
       <h1 className="mb-4 text-2xl font-semibold">Page not found</h1>
-      <Link to="/" className="underline">Return to the demo</Link>
+      <Link to="/" className="underline">
+        Return to the demo
+      </Link>
     </main>
   ),
 })

@@ -55,7 +55,10 @@ test("separated borders add a gap per shown column plus one at the end", () => {
   assert.equal(computePleatLayout({ ...input, availableWidth: 486 }).kind, "table")
   const folded = computePleatLayout({ ...input, availableWidth: 485 })
   assert.deepEqual(folded.hiddenColumnIds, ["team"])
-  assert.deepEqual(folded.columnWidths, computePleatLayout({ columns, expanderWidth: 40, availableWidth: 1000 }).columnWidths)
+  assert.deepEqual(
+    folded.columnWidths,
+    computePleatLayout({ columns, expanderWidth: 40, availableWidth: 1000 }).columnWidths
+  )
 })
 
 test("a details column never takes table width but keeps the expander in every layout", () => {
@@ -65,33 +68,55 @@ test("a details column never takes table width but keeps the expander in every l
   assert.equal(wide.kind, "table")
   assert.equal(wide.columnWidths.notes, undefined)
   const tableGroups = partitionPleatColumns({ columns: withNotes, layout: wide })
-  assert.deepEqual(tableGroups.details.map((column) => column.id), ["notes"])
+  assert.deepEqual(
+    tableGroups.details.map((column) => column.id),
+    ["notes"]
+  )
   assert.equal(tableGroups.hasExpanderColumn, true)
-  assert.equal(tableGroups.visible.some((column) => column.id === "notes"), false)
+  assert.equal(
+    tableGroups.visible.some((column) => column.id === "notes"),
+    false
+  )
 
   // 430 fits every column without an expander, but not with one.
   const tight = computePleatLayout({ ...input, availableWidth: 430 })
   assert.deepEqual(tight.hiddenColumnIds, ["team"])
   const stacked = computePleatLayout({ ...input, availableWidth: 250 })
-  assert.deepEqual(partitionPleatColumns({ columns: withNotes, layout: stacked }).details.map((column) => column.id), ["team", "owner", "notes"])
+  assert.deepEqual(
+    partitionPleatColumns({ columns: withNotes, layout: stacked }).details.map((column) => column.id),
+    ["team", "owner", "notes"]
+  )
 })
 
 test("the DOM adapter measures immediately, responds to resize and data changes, and disconnects", (t) => {
   const observed = new Set()
   let notify
   let frame
-  globalThis.requestAnimationFrame = (fn) => { frame = fn; return 1 }
-  globalThis.cancelAnimationFrame = () => { frame = undefined }
+  globalThis.requestAnimationFrame = (fn) => {
+    frame = fn
+    return 1
+  }
+  globalThis.cancelAnimationFrame = () => {
+    frame = undefined
+  }
   const resize = (entries) => {
     notify(entries)
     frame()
     frame = undefined
   }
   globalThis.ResizeObserver = class {
-    constructor(callback) { notify = callback }
-    observe(element) { observed.add(element) }
-    unobserve(element) { observed.delete(element) }
-    disconnect() { observed.clear() }
+    constructor(callback) {
+      notify = callback
+    }
+    observe(element) {
+      observed.add(element)
+    }
+    unobserve(element) {
+      observed.delete(element)
+    }
+    disconnect() {
+      observed.clear()
+    }
   }
   globalThis.getComputedStyle = (element) => ({ width: `${element.width}px`, boxSizing: "border-box" })
   globalThis.CSS = { escape: (id) => id }
@@ -108,7 +133,9 @@ test("the DOM adapter measures immediately, responds to resize and data changes,
   const widths = { "[data-pleat-expander]": 30, '[data-pleat-column="name"]': 150.1 }
   const measureElement = {
     ownerDocument: { defaultView: null },
-    getRootNode() { return this.ownerDocument },
+    getRootNode() {
+      return this.ownerDocument
+    },
     offsetWidth: 200,
     querySelector(selector) {
       // The one-time style check finds no copy cell here and skips.
@@ -118,7 +145,10 @@ test("the DOM adapter measures immediately, responds to resize and data changes,
       return { width: widths[selector], offsetWidth: Math.round(widths[selector]) }
     },
   }
-  const columns = [{ id: "name", role: "title" }, { id: "email", role: "optional", width: 100 }]
+  const columns = [
+    { id: "name", role: "title" },
+    { id: "email", role: "optional", width: 100 },
+  ]
   const events = []
   const observer = observePleatLayout({
     container,
@@ -214,7 +244,9 @@ test("DOM updates report changed placement without retaining render callbacks", 
     container: { clientWidth: 150 },
     measureElement: {
       ownerDocument: { defaultView: null },
-      getRootNode() { return this.ownerDocument },
+      getRootNode() {
+        return this.ownerDocument
+      },
       offsetWidth: 40,
       querySelector: () => null,
     },
