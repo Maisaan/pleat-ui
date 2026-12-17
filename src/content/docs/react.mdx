@@ -1,0 +1,94 @@
+---
+title: React
+description: A responsive table for plain rows, or a hook for your own markup. No TanStack needed.
+---
+
+<ComponentPreview code="reactIssueTable" codeTitle="components/react-issue-table.tsx" initialWidth={320}>
+  <ReactIssueTable />
+</ComponentPreview>
+
+## Installation
+
+Requires React 19, Tailwind CSS v4 and shadcn/ui.
+
+<Installation item="table-react" command="installReact" />
+
+## Usage
+
+```tsx
+import { PleatTableView, type PleatViewColumn } from "@/components/pleat-table-view"
+
+const columns = [
+  { id: "title", role: "title", header: "Issue", cell: (issue) => issue.title },
+  { id: "status", role: "required", header: "Status", cell: (issue) => issue.status },
+  { id: "owner", role: "optional", priority: 1, header: "Owner", cell: (issue) => issue.owner },
+] satisfies PleatViewColumn<Issue>[]
+
+const getRowId = (issue: Issue) => issue.id
+
+export function IssueTable({ issues }: { issues: Issue[] }) {
+  return <PleatTableView data={issues} columns={columns} getRowId={getRowId} />
+}
+```
+
+Each column needs a unique `id` and a [role](/docs/concepts/#column-roles). Exactly one column is the `title`.
+
+You handle filtering, sorting and pagination. Pass the rows to show, in order.
+
+## Performance
+
+- Keep `columns` and `getRowId` stable between renders. Define them outside the component or in `useMemo`.
+- When a row changes, replace that object in a new array. Pleat skips unchanged rows.
+- Set `width` on a column to skip measuring it.
+- Keep data fetching out of cells. Pleat also renders them in an invisible copy for measuring.
+
+## usePleatLayout
+
+Use the hook to build your own markup. It needs no UI library or CSS.
+
+<CodeBlock name="installHook" />
+
+```tsx
+import { useState } from "react"
+import { usePleatLayout } from "@/hooks/use-pleat-layout"
+import { partitionPleatColumns } from "@/lib/pleat-layout"
+
+const [container, setContainer] = useState<HTMLDivElement | null>(null)
+const [measureElement, setMeasureElement] = useState<HTMLTableElement | null>(null)
+const layout = usePleatLayout({ container, measureElement, columns, data })
+const groups = partitionPleatColumns({ columns, layout })
+```
+
+Pass `setContainer` and `setMeasureElement` as refs. Set up the measurement table as in [Measure in the browser](/docs/core/#measure-in-the-browser).
+
+The hook observes resizes and cleans up. You handle row expansion and keyboard input.
+
+## API Reference
+
+### PleatTableView
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `data` | `readonly T[]` | Rows to show, in order. |
+| `columns` | `readonly PleatViewColumn<T>[]` | Column definitions. |
+| `getRowId` | `(row: T) => string` | A stable, unique ID per row. |
+| `selection` | `{ count, isSelected, clear, actions? }` | Selected count, a row predicate, a clear callback and optional bulk action buttons. |
+| `sortControl` | `ReactNode` | Shown instead of the headers when rows stack. |
+| `onLayoutChange` | `(layout: PleatLayout) => void` | Called with the first layout and on every change. |
+| `...props` | `div` props | Passed to the outer `div`, including `ref`. |
+
+### PleatViewColumn
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Unique column ID. |
+| `role` | `"title" \| "required" \| "optional" \| "pinned"` | See [column roles](/docs/concepts/#column-roles). |
+| `header` | `ReactNode` | Header content. |
+| `cell` | `(row: T) => ReactNode` | Renders the cell. |
+| `priority` | `number` | Optional columns only. Lower numbers stay visible longer. |
+| `side` | `"start" \| "end"` | Pinned columns only. Default `"start"`. |
+| `width` | `number` | Fixed width in pixels. Skips measuring. |
+| `minWidth` | `number` | Title only. Default `180`. |
+| `label` | `string` | Name in row details. Set it when `header` isn't text. |
+| `hasValue` | `(row: T) => boolean` | Return `false` to leave the field out of details. |
+| `ariaSort` | `"ascending" \| "descending" \| "none"` | Set on the sorted column's header. |

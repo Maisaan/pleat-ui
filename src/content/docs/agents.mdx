@@ -1,0 +1,53 @@
+---
+title: AI agents
+description: Give your coding agent the Pleat docs, the registry and a skill.
+---
+
+## Markdown docs
+
+Every page is available as Markdown. Add `.md` to its path, or use **Copy page** at the top of any page.
+
+| URL | Contains |
+| --- | --- |
+| `/llms.txt` | An index of every page, with a one-line summary each. |
+| `/llms-full.txt` | All pages in one file. |
+| `/docs/table.md` | A single page. |
+
+Paste a URL into your agent's chat, or add it to your project's `AGENTS.md` or `CLAUDE.md`.
+
+## shadcn MCP server
+
+The [shadcn MCP server](https://ui.shadcn.com/docs/mcp) lets agents browse and install registry items. Add the Pleat registry to your `components.json`:
+
+<CodeBlock name="registries" title="components.json" />
+
+Then set up the server for your client:
+
+```bash
+npx shadcn@latest mcp init --client claude
+```
+
+Other clients: `cursor`, `vscode`, `codex` and `opencode`. Now ask your agent to “add the Pleat table”.
+
+The namespace works in the CLI too:
+
+<CodeBlock name="installNamespaced" />
+
+| Item | Adds |
+| --- | --- |
+| `@pleat/table` | `PleatTable` for TanStack Table v9. |
+| `@pleat/table-pagination` | `PleatTablePagination`. |
+| `@pleat/table-react` | `PleatTableView` for plain rows. |
+| `@pleat/use-pleat-layout` | The `usePleatLayout` hook and core. |
+| `@pleat/table-core` | The headless core and DOM helper. |
+| `@pleat/table-demo` | A full issue tracker example. |
+
+## Agent skill
+
+The Pleat skill tells an agent which version to install, how to set column roles and what mistakes to avoid. It works with Claude Code, Cursor, Codex and other agents that read `SKILL.md` files.
+
+```bash
+npx skills add Maisaan/pleat-ui
+```
+
+Or copy [`skills/pleat-ui/SKILL.md`](https://github.com/Maisaan/pleat-ui/blob/main/skills/pleat-ui/SKILL.md) into `.claude/skills/pleat-ui/` in your project.

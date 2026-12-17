@@ -17,7 +17,9 @@ import { Route as StressA11yRouteImport } from './routes/stress.a11y'
 import { Route as StressLayoutRouteImport } from './routes/stress.layout'
 import { Route as StressTanstackRouteImport } from './routes/stress.tanstack'
 import { Route as SiteDocsIndexRouteImport } from './routes/_site.docs.index'
+import { Route as SiteDocsAgentsRouteImport } from './routes/_site.docs.agents'
 import { Route as SiteDocsColumnsRouteImport } from './routes/_site.docs.columns'
+import { Route as SiteDocsConceptsRouteImport } from './routes/_site.docs.concepts'
 import { Route as SiteDocsCoreRouteImport } from './routes/_site.docs.core'
 import { Route as SiteDocsPaginationRouteImport } from './routes/_site.docs.pagination'
 import { Route as SiteDocsReactRouteImport } from './routes/_site.docs.react'
@@ -64,9 +66,19 @@ const SiteDocsIndexRoute = SiteDocsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => SiteDocsRoute,
 } as any)
+const SiteDocsAgentsRoute = SiteDocsAgentsRouteImport.update({
+  id: '/agents',
+  path: '/agents',
+  getParentRoute: () => SiteDocsRoute,
+} as any)
 const SiteDocsColumnsRoute = SiteDocsColumnsRouteImport.update({
   id: '/columns',
   path: '/columns',
+  getParentRoute: () => SiteDocsRoute,
+} as any)
+const SiteDocsConceptsRoute = SiteDocsConceptsRouteImport.update({
+  id: '/concepts',
+  path: '/concepts',
   getParentRoute: () => SiteDocsRoute,
 } as any)
 const SiteDocsCoreRoute = SiteDocsCoreRouteImport.update({
@@ -107,7 +119,9 @@ export interface FileRoutesByFullPath {
   '/stress/a11y': typeof StressA11yRoute
   '/stress/layout': typeof StressLayoutRoute
   '/stress/tanstack': typeof StressTanstackRoute
+  '/docs/agents': typeof SiteDocsAgentsRoute
   '/docs/columns': typeof SiteDocsColumnsRoute
+  '/docs/concepts': typeof SiteDocsConceptsRoute
   '/docs/core': typeof SiteDocsCoreRoute
   '/docs/pagination': typeof SiteDocsPaginationRoute
   '/docs/react': typeof SiteDocsReactRoute
@@ -122,7 +136,9 @@ export interface FileRoutesByTo {
   '/stress/layout': typeof StressLayoutRoute
   '/stress/tanstack': typeof StressTanstackRoute
   '/': typeof SiteIndexRoute
+  '/docs/agents': typeof SiteDocsAgentsRoute
   '/docs/columns': typeof SiteDocsColumnsRoute
+  '/docs/concepts': typeof SiteDocsConceptsRoute
   '/docs/core': typeof SiteDocsCoreRoute
   '/docs/pagination': typeof SiteDocsPaginationRoute
   '/docs/react': typeof SiteDocsReactRoute
@@ -140,7 +156,9 @@ export interface FileRoutesById {
   '/stress/layout': typeof StressLayoutRoute
   '/stress/tanstack': typeof StressTanstackRoute
   '/_site/': typeof SiteIndexRoute
+  '/_site/docs/agents': typeof SiteDocsAgentsRoute
   '/_site/docs/columns': typeof SiteDocsColumnsRoute
+  '/_site/docs/concepts': typeof SiteDocsConceptsRoute
   '/_site/docs/core': typeof SiteDocsCoreRoute
   '/_site/docs/pagination': typeof SiteDocsPaginationRoute
   '/_site/docs/react': typeof SiteDocsReactRoute
@@ -158,7 +176,9 @@ export interface FileRouteTypes {
     | '/stress/a11y'
     | '/stress/layout'
     | '/stress/tanstack'
+    | '/docs/agents'
     | '/docs/columns'
+    | '/docs/concepts'
     | '/docs/core'
     | '/docs/pagination'
     | '/docs/react'
@@ -173,7 +193,9 @@ export interface FileRouteTypes {
     | '/stress/layout'
     | '/stress/tanstack'
     | '/'
+    | '/docs/agents'
     | '/docs/columns'
+    | '/docs/concepts'
     | '/docs/core'
     | '/docs/pagination'
     | '/docs/react'
@@ -190,7 +212,9 @@ export interface FileRouteTypes {
     | '/stress/layout'
     | '/stress/tanstack'
     | '/_site/'
+    | '/_site/docs/agents'
     | '/_site/docs/columns'
+    | '/_site/docs/concepts'
     | '/_site/docs/core'
     | '/_site/docs/pagination'
     | '/_site/docs/react'
@@ -266,11 +290,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SiteDocsIndexRouteImport
       parentRoute: typeof SiteDocsRoute
     }
+    '/_site/docs/agents': {
+      id: '/_site/docs/agents'
+      path: '/agents'
+      fullPath: '/docs/agents'
+      preLoaderRoute: typeof SiteDocsAgentsRouteImport
+      parentRoute: typeof SiteDocsRoute
+    }
     '/_site/docs/columns': {
       id: '/_site/docs/columns'
       path: '/columns'
       fullPath: '/docs/columns'
       preLoaderRoute: typeof SiteDocsColumnsRouteImport
+      parentRoute: typeof SiteDocsRoute
+    }
+    '/_site/docs/concepts': {
+      id: '/_site/docs/concepts'
+      path: '/concepts'
+      fullPath: '/docs/concepts'
+      preLoaderRoute: typeof SiteDocsConceptsRouteImport
       parentRoute: typeof SiteDocsRoute
     }
     '/_site/docs/core': {
@@ -319,7 +357,9 @@ declare module '@tanstack/react-router' {
 }
 
 interface SiteDocsRouteChildren {
+  SiteDocsAgentsRoute: typeof SiteDocsAgentsRoute
   SiteDocsColumnsRoute: typeof SiteDocsColumnsRoute
+  SiteDocsConceptsRoute: typeof SiteDocsConceptsRoute
   SiteDocsCoreRoute: typeof SiteDocsCoreRoute
   SiteDocsPaginationRoute: typeof SiteDocsPaginationRoute
   SiteDocsReactRoute: typeof SiteDocsReactRoute
@@ -330,7 +370,9 @@ interface SiteDocsRouteChildren {
 }
 
 const SiteDocsRouteChildren: SiteDocsRouteChildren = {
+  SiteDocsAgentsRoute: SiteDocsAgentsRoute,
   SiteDocsColumnsRoute: SiteDocsColumnsRoute,
+  SiteDocsConceptsRoute: SiteDocsConceptsRoute,
   SiteDocsCoreRoute: SiteDocsCoreRoute,
   SiteDocsPaginationRoute: SiteDocsPaginationRoute,
   SiteDocsReactRoute: SiteDocsReactRoute,

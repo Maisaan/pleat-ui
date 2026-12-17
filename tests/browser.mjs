@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { existsSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import { test } from "node:test"
 import { chromium } from "playwright-core"
 
@@ -45,6 +45,16 @@ test("React and TanStack tables stay interactive across layout changes", async (
 
   await page.getByRole("tab", { name: "Manual" }).first().click()
   await page.getByText("components/pleat-table-view.tsx", { exact: true }).first().waitFor()
+
+  await page.goto(base + "/docs/concepts/")
+  const modes = page.locator('[data-slot="pleat-table"]')
+  await page.locator('[data-slot="pleat-table"][data-layout="stacked"]').waitFor()
+  assert.deepEqual(await modes.evaluateAll((tables) => tables.map((t) => t.dataset.layout)), ["table", "collapsed", "stacked"])
+
+  for (const file of ["llms.txt", "llms-full.txt", "docs.md", "docs/table.md"]) {
+    assert.ok(existsSync("dist/client/" + file), file + " is generated")
+  }
+  assert.match(readFileSync("dist/client/docs/table.md", "utf8"), /^# PleatTable\n/)
 
   await page.goto(base + "/stress/layout/?s=react&w=240")
   await page.locator('[data-slot="pleat-table"][data-layout="stacked"]').waitFor()

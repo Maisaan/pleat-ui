@@ -1,0 +1,35 @@
+---
+title: Sorting
+description: Sortable headers that turn into a sort menu when rows stack.
+---
+
+## Usage
+
+Add the sorting features. Use `PleatTableSortHeader` as the header of each sortable column.
+
+```tsx
+import { createSortedRowModel, rowSortingFeature, sortFn_alphanumeric, sortFn_text } from "@tanstack/react-table"
+import { PleatTableSortHeader } from "@/components/pleat-table"
+
+const features = tableFeatures({
+  ...pleatTableFeatures,
+  rowSortingFeature,
+  sortedRowModel: createSortedRowModel(),
+  sortFns: { alphanumeric: sortFn_alphanumeric, text: sortFn_text },
+})
+
+const columnHelper = createColumnHelper<typeof features, Issue>()
+const columns = columnHelper.columns([
+  columnHelper.accessor("title", {
+    header: PleatTableSortHeader,
+    meta: { label: "Issue" },
+  }),
+  columnHelper.accessor("status", { header: "Status", enableSorting: false }),
+])
+```
+
+The header button shows `meta.label`.
+
+## Stacked rows
+
+When rows stack, a sort menu replaces the headers. Set `enableSorting: false` to leave a column out of the menu.

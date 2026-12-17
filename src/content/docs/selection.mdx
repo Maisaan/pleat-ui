@@ -1,0 +1,70 @@
+---
+title: Row selection
+description: Let people select rows and act on them, at any width.
+---
+
+## Usage
+
+Add `rowSelectionFeature`:
+
+```tsx
+import { rowSelectionFeature } from "@tanstack/react-table"
+
+const features = tableFeatures({ ...pleatTableFeatures, rowSelectionFeature })
+```
+
+Put a checkbox column first:
+
+```tsx
+columnHelper.display({
+  id: "select",
+  header: "Select",
+  cell: ({ row }) => (
+    <input
+      type="checkbox"
+      aria-label={`Select ${row.original.title}`}
+      checked={row.getIsSelected()}
+      onChange={row.getToggleSelectedHandler()}
+    />
+  ),
+})
+```
+
+Pin it so it never folds, and use stable row IDs so the right rows stay selected when data changes:
+
+```tsx
+const table = useTable({
+  features,
+  columns,
+  data: issues,
+  getRowId: (issue) => issue.id,
+  initialState: { columnPinning: { start: ["select"], end: [] } },
+})
+```
+
+> **Note:** Keep the checkbox in a regular `cell`, not `memoRowCell`. Selection changes while the record stays the same.
+
+## Bulk actions
+
+Pass `selectionActions`. When rows are selected, Pleat shows your buttons, the count and a clear button.
+
+```tsx
+<PleatTable
+  table={table}
+  selectionActions={() => (
+    <button onClick={() => table.toggleAllRowsSelected(true)}>Select all</button>
+  )}
+/>
+```
+
+Read the selected rows with `table.getSelectedRowModel().rows`.
+
+## Keyboard
+
+With focus on a row checkbox:
+
+| Key | Action |
+| --- | --- |
+| `↑` `↓` | Move between rows. |
+| `Home` `End` | Jump to the first or last row on the page. |
+| `Esc` | Clear the selection. |

@@ -1,0 +1,86 @@
+---
+title: Columns
+description: Choose the row title, what stays visible, and the order the rest fold.
+---
+
+## Row title
+
+The first unpinned column that reads a value becomes the row title. Put the name or subject first.
+
+If no column reads a value, Pleat uses the first unpinned column. If every column is pinned, it uses the first column.
+
+## Fold order
+
+Set `meta.priority` on columns that can fold. Lower numbers stay visible longer.
+
+```tsx
+columnHelper.accessor("assignee", { header: "Assignee", meta: { priority: 1 } }),
+columnHelper.accessor("labels", { header: "Labels", meta: { priority: 2 } }),
+```
+
+Columns without a priority fold first. On a tie, the earlier column stays longer.
+
+## Always-visible columns
+
+Set `enableHiding: false` to keep a column visible. In stacked rows, it moves under the title.
+
+```tsx
+columnHelper.accessor("status", { header: "Status", enableHiding: false })
+```
+
+## Pinning
+
+Pin controls such as checkboxes and menus so they never fold.
+
+```tsx
+initialState: {
+  columnPinning: { start: ["select"], end: ["actions"] },
+}
+```
+
+In stacked rows, `start` columns stay beside the title. `end` columns move to the bottom of the row.
+
+## Empty values
+
+Row details skip empty strings, empty arrays, `null` and `undefined`.
+
+## Memoized cells
+
+Wrap a cell in `memoRowCell` when it only reads the row's data. React skips re-rendering it until that record changes.
+
+```tsx title="components/issue-columns.tsx"
+import { createColumnHelper, rowSelectionFeature, tableFeatures } from "@tanstack/react-table"
+import { memoRowCell, pleatTableFeatures } from "@/components/pleat-table"
+
+type Issue = { id: string; title: string; labels: string[] }
+export const features = tableFeatures({ ...pleatTableFeatures, rowSelectionFeature })
+const columnHelper = createColumnHelper<typeof features, Issue>()
+
+export const columns = columnHelper.columns([
+  columnHelper.accessor("title", { header: "Issue" }),
+  columnHelper.accessor("labels", {
+    header: "Labels",
+    cell: memoRowCell(({ labels }) => labels.join(", ")),
+  }),
+  columnHelper.display({
+    id: "selection",
+    header: "Selection",
+    cell: ({ row }) => (row.getIsSelected() ? "Selected" : ""),
+  }),
+])
+```
+
+- Define columns once, outside your component or in `useMemo`.
+- Replace an edited record with a new object. Mutating it in place leaves stale content on screen.
+- Use a regular `cell` for anything that reads table state, like the Selection column above.
+
+## API Reference
+
+Pass these in `meta`. The type is `PleatColumnMeta`.
+
+| Setting | Type | Description |
+| --- | --- | --- |
+| `priority` | `number` | Fold order. Lower numbers stay visible longer. |
+| `label` | `string` | Name in row details and the sort menu. Defaults to the text header, then the column ID. |
+| `width` | `number` | Fixed width in pixels. Skips measuring. |
+| `minWidth` | `number` | Title only. Pixels to keep before other columns fold. Default `180`. |

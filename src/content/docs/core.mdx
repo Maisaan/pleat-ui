@@ -1,0 +1,111 @@
+---
+title: Headless core
+description: Compute which columns fit, in any framework or on the server. You render the markup.
+---
+
+## Installation
+
+Download the modules. They have no dependencies.
+
+- [pleat-layout.js](/pleat/pleat-layout.js) and [pleat-layout.d.ts](/pleat/pleat-layout.d.ts): the layout engine.
+- [pleat-dom.js](/pleat/pleat-dom.js) and [pleat-dom.d.ts](/pleat/pleat-dom.d.ts): optional browser measurement.
+
+Or install the TypeScript source with shadcn:
+
+<Installation item="table-core" command="installCore" />
+
+## Usage
+
+```js
+import { computePleatLayout, partitionPleatColumns } from "./pleat-layout.js"
+
+const columns = [
+  { id: "title", role: "title", width: 220 },
+  { id: "status", role: "required", width: 80 },
+  { id: "owner", role: "optional", width: 100, priority: 1 },
+  { id: "team", role: "optional", width: 120, priority: 2 },
+]
+
+const layout = computePleatLayout({ columns, availableWidth: 420, expanderWidth: 40 })
+const { visible, details, facts, actions } = partitionPleatColumns({ columns, layout })
+// visible: title, status, owner. details: team.
+```
+
+Widths are in pixels. Column IDs must be unique, with exactly one `title`.
+
+On resize, pass the previous layout as the second argument. This stops the layout flickering near a breakpoint.
+
+## Render the groups
+
+`partitionPleatColumns` returns your own column objects, grouped:
+
+| Group | Render |
+| --- | --- |
+| `visible` | As table columns, in order. |
+| `startColumns` | The leading pinned columns within `visible`. |
+| `details` | In the row's expanded panel. |
+| `facts` | Under the title, in stacked rows. |
+| `actions` | At the end of stacked rows. |
+| `hasExpanderColumn` | When `true`, add a column for the expand button. |
+
+## Measure in the browser
+
+`observePleatLayout` measures columns and recomputes the layout on resize.
+
+```js
+import { observePleatLayout } from "./pleat-dom.js"
+import { partitionPleatColumns } from "./pleat-layout.js"
+
+const observer = observePleatLayout({
+  container,
+  measureElement,
+  columns,
+  onChange(layout) {
+    render(partitionPleatColumns({ columns, layout }))
+  },
+})
+
+// After changing columns or content:
+observer.update(columns)
+// On teardown:
+observer.disconnect()
+```
+
+- `container` is the element whose width is available.
+- `measureElement` is a separate, invisible table that renders every column at its natural width.
+- Set `data-pleat-column` to the column ID on each of its headers, and `data-pleat-expander` on the expander header.
+- Keep the measurement table out of the focus order and out of forms.
+- Columns with a `width` are not measured.
+
+`onChange` runs right away if the table is visible, then once per animation frame while resizing.
+
+## Other data grids
+
+Keep a list of the columns the user wants. On each resize, pass the whole list to Pleat and show only the IDs in `visible`.
+
+- **AG Grid:** set `hide` per column ID with `api.applyColumnState()`.
+- **DataTables:** call `column().visible()` for changed columns, then redraw once.
+- **Handsontable:** map IDs to visual indexes and use the HiddenColumns plugin.
+
+Render `details`, `facts` and `actions` in your row UI so folded fields stay reachable.
+
+## API Reference
+
+### computePleatLayout(input, previous?)
+
+| Input | Type | Description |
+| --- | --- | --- |
+| `columns` | `readonly MeasuredColumn[]` | Columns with `id`, `role` and `width`. Optional: `priority`, `minWidth`, `side`. |
+| `availableWidth` | `number` | Container width in pixels. |
+| `expanderWidth` | `number` | Width of the expand button column. |
+| `titleMinWidth` | `number` | Overrides the title's `minWidth`. |
+
+### PleatLayout
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `kind` | `"table" \| "collapsed" \| "stacked"` | See [layouts](/docs/concepts/#layouts). |
+| `hiddenColumnIds` | `string[]` | Columns folded into details. Excludes columns you hid yourself. |
+| `columns` | `readonly MeasuredColumn[]` | Measured columns, in input order. Use them to try another width without the DOM. |
+| `columnWidths` | `Record<string, number>` | Width of each column except the title. |
+| `expanderWidth` | `number` | Width of the expand button column. |

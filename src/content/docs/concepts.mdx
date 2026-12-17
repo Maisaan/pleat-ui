@@ -1,0 +1,51 @@
+---
+title: How it works
+description: Column roles decide what stays visible, what folds, and in what order.
+---
+
+## Layouts
+
+Pleat measures your columns and picks one of three layouts for the available width.
+
+<LayoutModes />
+
+| Layout | When | Result |
+| --- | --- | --- |
+| `table` | Every column fits. | A normal table. |
+| `collapsed` | Some optional columns don't fit. | They move into row details. Each row gets an expand button. |
+| `stacked` | Required columns don't fit beside the title. | Required fields sit under the title. All optional fields move into details. |
+
+## Column roles
+
+Each column has one role.
+
+| Role | Behavior | TanStack Table | React and core |
+| --- | --- | --- | --- |
+| Title | Always visible. Fills the remaining width. | The first unpinned column that reads a value. | `role: "title"` |
+| Required | Always visible. Moves under the title when stacked. | `enableHiding: false` | `role: "required"` |
+| Optional | Folds into details when space runs out. | The default. | `role: "optional"` |
+| Pinned | Never folds. For checkboxes and menus. | `initialState.columnPinning` | `role: "pinned"` |
+
+## Fold order
+
+Optional columns fold by `priority`. Lower numbers stay visible longer.
+
+- Columns without a priority fold first.
+- On a tie, the earlier column stays longer.
+
+## Where folded columns go
+
+| Group | Contains | Shown |
+| --- | --- | --- |
+| Details | Optional columns that don't fit. | When the row opens. Empty values are skipped. |
+| Facts | Required columns, in stacked rows. | Under the title. |
+| Actions | Columns pinned to the end, in stacked rows. | At the bottom of the row. |
+
+Columns pinned to the start stay beside the title.
+
+## Widths
+
+- Pleat measures each column's header and cells in an invisible copy of the table.
+- Set a fixed `width` in pixels to skip measuring a column.
+- The title keeps up to `minWidth` pixels (180 by default) before other columns fold.
+- When widening, Pleat waits for 20 extra pixels before restoring a column. A scrollbar appearing can't make the layout flicker.

@@ -1,12 +1,32 @@
 import * as React from "react"
-import { SquarePen } from "lucide-react"
+import { Link } from "@tanstack/react-router"
+import { ChevronLeft, ChevronRight, SquarePen } from "lucide-react"
+import type { MDXContent } from "mdx/types"
+import docsPages from "virtual:docs"
 
-import { cn } from "@/lib/utils"
+import { CopyPage } from "@/components/copy-page"
+import { mdxComponents } from "@/components/mdx-components"
+import type { DocsSlug } from "@/lib/docs-nav"
 import { REPO_URL } from "@/lib/site"
 
-export type TocEntry = { id: string; title: string }
-
 const HEADING_ROOT_MARGIN = "-96px 0px -65% 0px"
+
+export function docsPage(slug: DocsSlug) {
+  const page = docsPages.find((candidate) => candidate.slug === slug)
+  if (!page) throw new Error(`No docs page for ${slug}`)
+  return page
+}
+
+export function docsHead(slug: DocsSlug) {
+  const page = docsPage(slug)
+  return {
+    meta: [
+      { title: `${page.title} · Pleat UI` },
+      { name: "description", content: page.description },
+    ],
+    links: [{ rel: "alternate", type: "text/markdown", href: `${import.meta.env.BASE_URL}${page.markdownPath.slice(1)}` }],
+  }
+}
 
 function useActiveHeading(ids: string[]) {
   const [activeId, setActiveId] = React.useState(ids[0])
@@ -30,52 +50,80 @@ function useActiveHeading(ids: string[]) {
   return activeId
 }
 
-export function DocsPage({
-  section,
-  title,
-  description,
-  toc,
-  source,
-  children,
-}: {
-  section: string
-  title: string
-  description: string
-  toc: TocEntry[]
-  source: string
-  children: React.ReactNode
-}) {
-  const activeId = useActiveHeading(toc.map((entry) => entry.id))
+function TableOfContents({ toc, activeId }: { toc: { id: string; title: string }[]; activeId?: string }) {
+  return (
+    <ul className="flex flex-col">
+      {toc.map((entry) => (
+        <li key={entry.id}>
+          <a
+            href={`#${entry.id}`}
+            aria-current={entry.id === activeId ? "location" : undefined}
+            className="text-muted-foreground hover:text-foreground aria-[current]:border-foreground aria-[current]:text-foreground block border-s-2 py-1 ps-3 aria-[current]:font-medium"
+          >
+            {entry.title}
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function PageLink({ slug, direction }: { slug?: string; direction: "previous" | "next" }) {
+  const page = docsPages.find((candidate) => candidate.slug === slug)
+  if (!page) return <span />
+  const next = direction === "next"
+  return (
+    <Link
+      to={page.path}
+      className={`hover:bg-muted/50 flex flex-col gap-1 rounded-lg border p-4 text-sm ${next ? "items-end text-end" : ""}`}
+    >
+      <span className="text-muted-foreground flex items-center gap-1">
+        {!next && <ChevronLeft className="size-4" />}
+        {next ? "Next" : "Previous"}
+        {next && <ChevronRight className="size-4" />}
+      </span>
+      <span className="font-medium">{page.title}</span>
+    </Link>
+  )
+}
+
+export function DocsPage({ slug, content: Content }: { slug: DocsSlug; content: MDXContent }) {
+  const page = docsPage(slug)
+  const index = docsPages.indexOf(page)
+  const activeId = useActiveHeading(page.toc.map((entry) => entry.id))
 
   return (
     <div className="grid min-w-0 items-start gap-10 xl:grid-cols-[minmax(0,1fr)_12rem]">
-      <article className="flex max-w-3xl min-w-0 flex-col gap-10 [&_section]:flex [&_section]:flex-col [&_section]:gap-4 [&_section>p]:leading-relaxed">
-        <header className="flex flex-col gap-2">
-          <p className="text-muted-foreground text-sm">{section}</p>
-          <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
-          <p className="text-muted-foreground text-lg">{description}</p>
+      <article className="flex max-w-3xl min-w-0 flex-col gap-10">
+        <header className="flex flex-col gap-3">
+          <p className="text-muted-foreground text-sm">{page.group}</p>
+          <h1 className="text-3xl font-bold tracking-tight">{page.title}</h1>
+          <p className="text-muted-foreground text-lg">{page.description}</p>
+          <CopyPage markdownPath={page.markdownPath} />
         </header>
-        {children}
+        {page.toc.length > 1 && (
+          <details className="rounded-lg border px-4 py-3 text-sm xl:hidden">
+            <summary className="cursor-pointer font-medium">On this page</summary>
+            <nav aria-label="On this page" className="mt-3">
+              <TableOfContents toc={page.toc} />
+            </nav>
+          </details>
+        )}
+        <div className="flex min-w-0 flex-col gap-4 [&_:not(pre)>code]:bg-muted [&_:not(pre)>code]:rounded [&_:not(pre)>code]:px-1 [&_:not(pre)>code]:py-0.5 [&_:not(pre)>code]:font-mono [&_:not(pre)>code]:text-[0.88em] [&_:not(pre)>code]:[overflow-wrap:anywhere]">
+          <Content components={mdxComponents} />
+        </div>
+        <nav aria-label="Pages" className="grid grid-cols-2 gap-4 border-t pt-8">
+          <PageLink slug={docsPages[index - 1]?.slug} direction="previous" />
+          <PageLink slug={docsPages[index + 1]?.slug} direction="next" />
+        </nav>
       </article>
       <aside className="hidden flex-col gap-4 text-sm xl:sticky xl:top-24 xl:flex">
         <nav aria-label="On this page">
           <h2 className="mb-2 font-medium">On this page</h2>
-          <ul className="flex flex-col">
-            {toc.map((entry) => (
-              <li key={entry.id}>
-                <a
-                  href={`#${entry.id}`}
-                  aria-current={entry.id === activeId ? "location" : undefined}
-                  className="text-muted-foreground hover:text-foreground aria-[current]:border-foreground aria-[current]:text-foreground block border-s-2 py-1 ps-3 aria-[current]:font-medium"
-                >
-                  {entry.title}
-                </a>
-              </li>
-            ))}
-          </ul>
+          <TableOfContents toc={page.toc} activeId={activeId} />
         </nav>
         <a
-          href={`${REPO_URL}/blob/main/${source}`}
+          href={`${REPO_URL}/blob/main/${page.source}`}
           target="_blank"
           rel="noreferrer"
           className="text-muted-foreground hover:text-foreground flex items-center gap-2 border-t pt-4"
@@ -87,46 +135,26 @@ export function DocsPage({
   )
 }
 
-export function SectionHeading({ id, children }: { id: string; children: React.ReactNode }) {
-  return (
-    <h2 id={id} className="scroll-m-24 text-xl font-semibold tracking-tight">
-      <a href={`#${id}`} className="hover:underline">
-        {children}
-      </a>
-    </h2>
-  )
-}
+export function DocsNav() {
+  const linkClass =
+    "text-muted-foreground hover:bg-muted/60 hover:text-foreground aria-[current]:bg-muted aria-[current]:text-foreground block rounded-md px-2.5 py-1.5 aria-[current]:font-medium"
+  const groups = docsPages.reduce<Record<string, typeof docsPages>>((byGroup, page) => {
+    ;(byGroup[page.group] ??= []).push(page)
+    return byGroup
+  }, {})
 
-export function InlineCode({ children }: { children: React.ReactNode }) {
-  return <code className="text-foreground bg-muted rounded px-1 py-0.5 text-[0.9em] [overflow-wrap:anywhere]">{children}</code>
-}
-
-export function PropertyList({
-  items,
-  nameLabel = "Prop",
-  className,
-}: {
-  items: { name: string; type: string; description: string }[]
-  nameLabel?: string
-  className?: string
-}) {
   return (
-    <div className={cn("rounded-lg border text-sm", className)}>
-      <div aria-hidden className="text-muted-foreground hidden border-b px-4 py-2.5 text-xs font-medium sm:grid sm:grid-cols-[14rem_1fr] sm:gap-5">
-        <span>{nameLabel}</span>
-        <span>Description</span>
-      </div>
-      <dl className="divide-y">
-        {items.map((item) => (
-          <div key={item.name} className="flex flex-col gap-1.5 px-4 py-4 sm:grid sm:grid-cols-[14rem_1fr] sm:gap-5">
-            <dt className="flex flex-col gap-1 font-mono text-[13px]">
-              <span className="font-medium">{item.name}</span>
-              <span className="text-xs text-sky-700 [overflow-wrap:anywhere] dark:text-sky-300">{item.type}</span>
-            </dt>
-            <dd className="text-muted-foreground leading-relaxed">{item.description}</dd>
-          </div>
-        ))}
-      </dl>
-    </div>
+    <nav aria-label="Docs" className="flex flex-wrap gap-x-8 gap-y-4 text-sm lg:sticky lg:top-24 lg:flex-col">
+      {Object.entries(groups).map(([group, pages]) => (
+        <div key={group}>
+          <h2 className="mb-1 px-2.5 text-xs font-semibold">{group}</h2>
+          {pages.map((page) => (
+            <Link key={page.slug} to={page.path} activeOptions={{ exact: true, includeHash: false }} className={linkClass}>
+              {page.title}
+            </Link>
+          ))}
+        </div>
+      ))}
+    </nav>
   )
 }

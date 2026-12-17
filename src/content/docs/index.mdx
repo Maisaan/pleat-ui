@@ -1,0 +1,55 @@
+---
+title: Introduction
+description: Responsive tables that fold columns into row details instead of scrolling sideways.
+---
+
+<ComponentPreview code="teamIssueTable" codeTitle="components/team-issue-table.tsx" initialWidth={420}>
+  <TeamIssueTable />
+</ComponentPreview>
+
+Drag the handle to resize the table. Columns that don't fit move into row details. Open a row to see them.
+
+## Choose your setup
+
+<Cards>
+
+- [TanStack Table](/docs/table/)
+  The full table, with sorting, selection and pagination.
+- [React](/docs/react/)
+  Pass plain rows and cell renderers. No TanStack needed.
+- [Headless core](/docs/core/)
+  Compute the layout yourself, in any framework.
+
+</Cards>
+
+## Quick start
+
+These steps add the TanStack version to a React project that uses [shadcn/ui](https://ui.shadcn.com).
+
+### Install
+
+<CodeBlock name="installTable" />
+
+This adds `PleatTable` and installs TanStack Table v9.
+
+### Add a table
+
+<CodeBlock name="issueTable" title="components/issue-table.tsx" />
+
+### Render it
+
+```tsx title="app/page.tsx"
+import { IssueTable } from "@/components/issue-table"
+
+export default function Page() {
+  return <IssueTable />
+}
+```
+
+Narrow the window. Labels fold first, then Assignee. Status never folds. On small screens it moves under the title.
+
+## Next steps
+
+- [How it works](/docs/concepts/): roles, priorities and the three layouts.
+- [Columns](/docs/columns/): choose what folds first.
+- [AI agents](/docs/agents/): give your coding agent these docs.

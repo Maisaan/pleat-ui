@@ -12,149 +12,30 @@ function withInstalledImports(code: string) {
     .replace(/@\/registry\/new-york\/blocks\/[^/]+\/(components|hooks|lib)\//g, "@/$1/")
 }
 
-function snippets(watch: (path: string) => void) {
+export type SnippetLang = "tsx" | "bash" | "json"
+
+export function snippets(watch: (path: string) => void) {
   function example(file: string) {
     const path = resolve("src/components/examples", file)
     watch(path)
-    return withInstalledImports(readFileSync(path, "utf8"))
+    return { code: withInstalledImports(readFileSync(path, "utf8")), lang: "tsx" as const }
   }
+  const bash = (code: string) => ({ code, lang: "bash" as const })
 
   return {
-    installCore: `npx shadcn@latest add ${REGISTRY_URL}/table-core.json`,
-    headless: `import { computePleatLayout, partitionPleatColumns } from "./pleat-layout.js"
-
-const columns = [
-  { id: "title", role: "title", width: 220 },
-  { id: "status", role: "required", width: 80 },
-  { id: "owner", role: "optional", width: 100, priority: 1 },
-  { id: "team", role: "optional", width: 120, priority: 2 },
-]
-
-const layout = computePleatLayout({ columns, availableWidth: 420, expanderWidth: 40 })
-const { visible, details, facts, actions } = partitionPleatColumns({ columns, layout })
-// Visible: title, status, owner. Details: team.`,
-    observe: `import { observePleatLayout } from "./pleat-dom.js"
-import { partitionPleatColumns } from "./pleat-layout.js"
-
-const observer = observePleatLayout({
-  container,
-  measureElement,
-  columns,
-  onChange(layout) {
-    render(partitionPleatColumns({ columns, layout }))
-  },
-})
-
-// After updating content, call observer.update(columns).
-// When removing the table, call observer.disconnect().`,
-    installHook: `npx shadcn@latest add ${REGISTRY_URL}/use-pleat-layout.json`,
-    hook: `import { useState } from "react"
-import { usePleatLayout } from "@/hooks/use-pleat-layout"
-import { partitionPleatColumns } from "@/lib/pleat-layout"
-
-// Inside your component, pass the setters as refs to the container
-// and the invisible table that renders every auto-sized column.
-const [container, setContainer] = useState<HTMLDivElement | null>(null)
-const [measureElement, setMeasureElement] = useState<HTMLTableElement | null>(null)
-const layout = usePleatLayout({ container, measureElement, columns, data })
-const groups = partitionPleatColumns({ columns, layout })`,
-    installReact: `npx shadcn@latest add ${REGISTRY_URL}/table-react.json`,
+    installCore: bash(`npx shadcn@latest add ${REGISTRY_URL}/table-core.json`),
+    installHook: bash(`npx shadcn@latest add ${REGISTRY_URL}/use-pleat-layout.json`),
+    installReact: bash(`npx shadcn@latest add ${REGISTRY_URL}/table-react.json`),
+    installTable: bash(`npx shadcn@latest add ${REGISTRY_URL}/table.json`),
+    installPagination: bash(`npx shadcn@latest add ${REGISTRY_URL}/table-pagination.json`),
+    installNamespaced: bash("npx shadcn@latest add @pleat/table"),
+    registries: {
+      code: JSON.stringify({ registries: { "@pleat": `${REGISTRY_URL}/{name}.json` } }, null, 2),
+      lang: "json" as const,
+    },
     reactIssueTable: example("react-issue-table.tsx"),
-    installTable: `npx shadcn@latest add ${REGISTRY_URL}/table.json`,
     issueTable: example("issue-table.tsx"),
     teamIssueTable: example("team-issue-table.tsx"),
-    renderTable: `import { IssueTable } from "@/components/issue-table"
-
-export default function Page() {
-  return <IssueTable />
-}`,
-    table: `const features = tableFeatures({ ...pleatTableFeatures })
-const getRowId = (issue: Issue) => issue.id
-
-function IssueTable({ issues }: { issues: Issue[] }) {
-  const table = useTable({ features, columns, data: issues, getRowId })
-  return <PleatTable table={table} className="bg-background rounded-lg border" />
-}`,
-    pinning: `initialState: {
-  columnPinning: { start: ["select"], end: ["actions"] },
-}`,
-    column: `columnHelper.accessor("assignee", {
-  header: "Assignee",
-  meta: { priority: 1, width: 140 },
-})`,
-    memoRowCell: `import { createColumnHelper, rowSelectionFeature, tableFeatures } from "@tanstack/react-table"
-import { memoRowCell, pleatTableFeatures } from "@/components/pleat-table"
-
-type Issue = { id: string; title: string; labels: string[] }
-export const features = tableFeatures({ ...pleatTableFeatures, rowSelectionFeature })
-const columnHelper = createColumnHelper<typeof features, Issue>()
-
-export const columns = columnHelper.columns([
-  columnHelper.accessor("title", { header: "Issue" }),
-  columnHelper.accessor("labels", {
-    header: "Labels",
-    cell: memoRowCell(({ labels }) => labels.join(", ")),
-  }),
-  columnHelper.display({
-    id: "selection",
-    header: "Selection",
-    cell: ({ row }) => (row.getIsSelected() ? "Selected" : ""),
-  }),
-])`,
-    layout: `<PleatTable
-  table={table}
-  onLayoutChange={({ kind, hiddenColumnIds }) => {
-    console.log(kind, hiddenColumnIds)
-  }}
-/>`,
-    sorting: `import { createSortedRowModel, rowSortingFeature, sortFn_alphanumeric, sortFn_text } from "@tanstack/react-table"
-import { PleatTableSortHeader } from "@/components/pleat-table"
-
-const features = tableFeatures({
-  ...pleatTableFeatures,
-  rowSortingFeature,
-  sortedRowModel: createSortedRowModel(),
-  sortFns: { alphanumeric: sortFn_alphanumeric, text: sortFn_text },
-})
-
-const columnHelper = createColumnHelper<typeof features, Issue>()
-const columns = columnHelper.columns([
-  columnHelper.accessor("title", {
-    header: PleatTableSortHeader,
-    meta: { label: "Issue" },
-  }),
-  columnHelper.accessor("status", { header: "Status", enableSorting: false }),
-])`,
-    selection: `import { rowSelectionFeature } from "@tanstack/react-table"
-
-const features = tableFeatures({ ...pleatTableFeatures, rowSelectionFeature })`,
-    checkbox: `columnHelper.display({
-  id: "select",
-  header: "Select",
-  cell: ({ row }) => (
-    <input
-      type="checkbox"
-      aria-label={\`Select \${row.original.title}\`}
-      checked={row.getIsSelected()}
-      onChange={row.getToggleSelectedHandler()}
-    />
-  ),
-})`,
-    rowIds: `const table = useTable({
-  features,
-  columns,
-  data: issues,
-  getRowId: (issue) => issue.id,
-  initialState: { columnPinning: { start: ["select"], end: [] } },
-})`,
-    actions: `<PleatTable
-  table={table}
-  selectionActions={() => (
-    <button onClick={() => table.toggleAllRowsSelected(true)}>Select all</button>
-  )}
-/>`,
-    installPagination: `npx shadcn@latest add ${REGISTRY_URL}/table-pagination.json`,
-    pagination: `<PleatTablePagination table={table} pageSizes={[5, 10, 20]} />`,
     paginatedTable: example("paginated-issue-table.tsx"),
   }
 }
@@ -177,7 +58,7 @@ type RegistryItem = {
 const SOURCE_ITEMS = ["table-core", "table-react", "table", "table-pagination"] as const
 export type RegistrySourceName = typeof SOURCE_ITEMS[number]
 
-function highlight(code: string, lang: "tsx" | "bash") {
+function highlight(code: string, lang: SnippetLang) {
   return codeToHtml(code, {
     lang,
     themes: { light: "github-light", dark: "github-dark" },
@@ -229,10 +110,9 @@ export function docsExamples(): Plugin {
         return `export default ${JSON.stringify(await registrySources(watch))}`
       }
       if (id !== "\0virtual:examples") return
-      const entries = await Promise.all(Object.entries(snippets(watch)).map(async ([name, code]) => {
-        const lang = code.startsWith("npx ") ? "bash" : "tsx"
-        return [name, { code, html: await highlight(code, lang), lang }]
-      }))
+      const entries = await Promise.all(Object.entries(snippets(watch)).map(async ([name, { code, lang }]) => (
+        [name, { code, html: await highlight(code, lang), lang }]
+      )))
       return `export default ${JSON.stringify(Object.fromEntries(entries))}`
     },
   }

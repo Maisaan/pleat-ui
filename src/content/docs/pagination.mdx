@@ -1,0 +1,59 @@
+---
+title: PleatTablePagination
+description: A pagination bar that drops controls as its container narrows.
+---
+
+<ComponentPreview code="paginatedTable" codeTitle="components/paginated-issue-table.tsx">
+  <PaginatedIssueTable />
+</ComponentPreview>
+
+## Installation
+
+<Installation item="table-pagination" command="installPagination" />
+
+## Usage
+
+Add pagination to your features. Pages start at index `0`.
+
+```tsx
+import { createPaginatedRowModel, rowPaginationFeature } from "@tanstack/react-table"
+
+const features = tableFeatures({
+  ...pleatTableFeatures,
+  rowPaginationFeature,
+  paginatedRowModel: createPaginatedRowModel(),
+})
+
+const table = useTable({
+  features,
+  columns,
+  data: issues,
+  initialState: { pagination: { pageIndex: 0, pageSize: 5 } },
+})
+```
+
+Place the bar below the table:
+
+```tsx
+import { PleatTablePagination } from "@/components/pleat-table-pagination"
+
+<PleatTable table={table} />
+<PleatTablePagination table={table} pageSizes={[5, 10, 20]} />
+```
+
+## Narrow containers
+
+| Container width | Shown |
+| --- | --- |
+| 512 px and up | Everything. |
+| Below 512 px | The “Rows per page” label is hidden. |
+| Below 448 px | The rows-per-page menu is hidden too. |
+| Below 320 px | Only the page count and the previous and next buttons. |
+
+## API Reference
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `table` | `Table<TFeatures, TData>` | Required. The same table you render. Needs `rowPaginationFeature`. |
+| `pageSizes` | `number[]` | Rows-per-page choices. Include your starting page size. Default `[10, 20, 50]`. |
+| `...props` | `nav` props | Passed to the outer `nav`. Its label defaults to “Pagination”. |

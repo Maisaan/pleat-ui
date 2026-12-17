@@ -7,16 +7,20 @@ import { Button } from "@/registry/new-york/ui/button"
 
 type HighlightedCode = (typeof examples)[keyof typeof examples]
 
-export function CodeView({
-  source: { code, html, lang },
+export function CodeFrame({
+  code,
+  lang,
   title,
   collapsible = false,
   className,
+  children,
 }: {
-  source: HighlightedCode
+  code: string
+  lang?: string
   title?: string
   collapsible?: boolean
   className?: string
+  children: React.ReactNode
 }) {
   const [expanded, setExpanded] = React.useState(!collapsible)
   const bodyId = React.useId()
@@ -34,8 +38,9 @@ export function CodeView({
           lang === "bash" && "[&_pre]:whitespace-pre-wrap [&_pre]:[overflow-wrap:anywhere]",
           collapsible && (expanded ? "max-h-[36rem] overflow-y-auto" : "max-h-64 overflow-hidden")
         )}
-        dangerouslySetInnerHTML={{ __html: html }}
-      />
+      >
+        {children}
+      </div>
       {collapsible && (
         <div
           className={cn(
@@ -49,6 +54,22 @@ export function CodeView({
         </div>
       )}
     </figure>
+  )
+}
+
+export function CodeView({
+  source: { code, html, lang },
+  ...props
+}: {
+  source: HighlightedCode
+  title?: string
+  collapsible?: boolean
+  className?: string
+}) {
+  return (
+    <CodeFrame code={code} lang={lang} {...props}>
+      <div dangerouslySetInnerHTML={{ __html: html }} />
+    </CodeFrame>
   )
 }
 

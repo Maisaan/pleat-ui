@@ -1,7 +1,7 @@
 type HighlightedCode = {
   code: string
   html: string
-  lang: "tsx" | "bash"
+  lang: import("../scripts/examples").SnippetLang
 }
 
 declare module "virtual:examples" {
@@ -19,4 +19,9 @@ declare module "virtual:registry-sources" {
     files: Record<string, HighlightedCode>
   }
   export default sources
+}
+
+declare module "virtual:docs" {
+  const pages: import("../scripts/docs").DocsPageMeta[]
+  export default pages
 }
