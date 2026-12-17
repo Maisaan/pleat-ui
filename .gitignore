@@ -6,7 +6,9 @@
 *.tsbuildinfo
 .DS_Store
 *.pem
+*.key
 *.log
 .env*
 !.env.example
 .claude/worktrees/
+.claude/settings.local.json
