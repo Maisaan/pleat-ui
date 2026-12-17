@@ -126,12 +126,20 @@ function numberAttribute(cell: HTMLElement, name: string) {
   return number
 }
 
+// display: contents elements have no box, so their text is measured by the nearest box around it.
+function boxAround(node: Node) {
+  let element = node.parentElement
+  while (element && getComputedStyle(element).display === "contents") element = element.parentElement
+  return element
+}
+
 // Screen-reader-only labels sit in 1px boxes, so they don't count as header text.
 function hasVisibleText(cell: HTMLElement) {
   const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT)
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    if (!node.textContent?.trim() || !node.parentElement) continue
-    const { width, height } = node.parentElement.getBoundingClientRect()
+    const box = node.textContent?.trim() && boxAround(node)
+    if (!box) continue
+    const { width, height } = box.getBoundingClientRect()
     if (width > 1 && height > 1) return true
   }
   return false
@@ -141,9 +149,9 @@ function hasVisibleText(cell: HTMLElement) {
 // unmarked column with header text is the title. Unmarked columns without header text, like
 // checkboxes and row actions, are pinned to the side of the title they're on.
 function readColumns(headerCells: HTMLTableCellElement[]): HtmlColumn[] {
-  const isRendered = headerCells.some((cell) => cell.getClientRects().length > 0)
+  // A header hidden by a responsive class, like d-none d-md-table-cell, still names a column that can fold.
   const hasText = (cell: HTMLTableCellElement) =>
-    isRendered ? hasVisibleText(cell) : Boolean(cell.textContent?.trim())
+    isRendered(cell) ? hasVisibleText(cell) : Boolean(cell.textContent?.trim())
   const titleCell =
     headerCells.find((cell) => cell.dataset.pleatRole === "title") ??
     headerCells.find((cell) => !cell.dataset.pleatRole && hasText(cell))
@@ -163,7 +171,7 @@ function readColumns(headerCells: HTMLTableCellElement[]): HtmlColumn[] {
       throw new Error(`Pleat: column "${id}" has data-pleat-role="${role}". Use pinned, title, required, optional or details.`)
     }
     if (cell.colSpan !== 1) throw new Error(`Pleat: column "${id}" can't span columns.`)
-    const headerText = cell.dataset.pleatLabel ?? cell.textContent?.trim()
+    const headerText = cell.dataset.pleatLabel ?? (cell.textContent?.trim() || cell.getAttribute("aria-label")?.trim())
     const shared = {
       id,
       index,
@@ -304,6 +312,54 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
   const table = container.querySelector("table")
   const headerRow = table?.tHead?.rows[0]
   if (!table || !headerRow) throw new Error("Pleat: the container needs a <table> with a <thead> row.")
+  const instance = isRendered(table)
+    ? enhance(container, table, headerRow, options)
+    : enhanceWhenShown(container, table, headerRow, options)
+  mountedTables.set(container, instance)
+  return instance
+}
+
+// Header text can only be told apart from screen-reader-only text once the table has a layout,
+// so a table in a hidden tab or dialog waits until it is first shown.
+function enhanceWhenShown(
+  container: HTMLElement,
+  table: HTMLTableElement,
+  headerRow: HTMLTableRowElement,
+  options: PleatHtmlOptions
+): PleatHtmlTable {
+  let enhanced: PleatHtmlTable | undefined
+  const observer = new ResizeObserver(() => {
+    if (enhanced || !isRendered(table)) return
+    observer.disconnect()
+    try {
+      enhanced = enhance(container, table, headerRow, options)
+    } catch (error) {
+      mountedTables.delete(container)
+      throw error
+    }
+  })
+  observer.observe(table)
+  return {
+    table,
+    get layout() {
+      return enhanced?.layout ?? INITIAL_LAYOUT
+    },
+    refresh: () => enhanced?.refresh(),
+    resetWidths: () => enhanced?.resetWidths(),
+    destroy() {
+      observer.disconnect()
+      enhanced?.destroy()
+      mountedTables.delete(container)
+    },
+  }
+}
+
+function enhance(
+  container: HTMLElement,
+  table: HTMLTableElement,
+  headerRow: HTMLTableRowElement,
+  options: PleatHtmlOptions
+): PleatHtmlTable {
   const labels = { ...DEFAULT_LABELS, ...options.labels }
   const createExpandButton = options.createExpandButton ?? (() => defaultExpandButton(options.expandButtonClass))
   const tableId = `pleat-${Math.random().toString(36).slice(2, 10)}`
@@ -467,7 +523,7 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
   function toggle(row: Row) {
     if (expanded.has(row.element)) expanded.delete(row.element)
     else expanded.add(row.element)
-    keepingFocus(table!, () => renderRow(row, partitionPleatColumns({ columns, layout })))
+    keepingFocus(table, () => renderRow(row, partitionPleatColumns({ columns, layout })))
   }
 
   function onRowClick(event: MouseEvent) {
@@ -661,7 +717,7 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
       col.style.width = `${layout.expanderWidth}px`
       colgroup.append(col)
     }
-    if (table!.firstElementChild !== colgroup) table!.prepend(colgroup)
+    if (table.firstElementChild !== colgroup) table.prepend(colgroup)
     tableStyles.apply({ "table-layout": "fixed" })
   }
 
@@ -675,10 +731,10 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
 
   function renderAll() {
     const groups = partitionPleatColumns({ columns, layout })
-    isRtl = getComputedStyle(table!).direction === "rtl"
-    table!.dataset.layout = layout.kind
+    isRtl = getComputedStyle(table).direction === "rtl"
+    table.dataset.layout = layout.kind
     container.dataset.layout = layout.kind
-    keepingFocus(table!, () => {
+    keepingFocus(table, () => {
       renderColgroup(groups)
       renderHeader(groups)
       for (const row of rows) renderRow(row, groups)
@@ -712,7 +768,7 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
   }
 
   function fillMeasureTable() {
-    const head = shallowCopy(table!.tHead!)
+    const head = shallowCopy(table.tHead!)
     const headRow = copyRow(headerRow!, headerCells, (index) => itemAt(headerHolders, index).node)
     const headCells = [...headRow.cells]
     for (const [index, column] of measuredColumns.entries()) itemAt(headCells, index).dataset.pleatColumn = column.id
@@ -725,14 +781,14 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
     headRow.append(expander)
     head.append(headRow)
 
-    const bodies = [...table!.tBodies].map((body) => {
+    const bodies = [...table.tBodies].map((body) => {
       const copy = shallowCopy(body)
       for (const row of rows) {
         if (row.element.parentElement === body) copy.append(copyRow(row.element, row.cells, (index) => itemAt(row.holders, index).node))
       }
       return copy
     })
-    const foot = table!.tFoot && shallowCopy(table!.tFoot)
+    const foot = table.tFoot && shallowCopy(table.tFoot)
     for (const footer of footers) foot!.append(copyRow(footer.element, footer.cells, (index) => itemAt(footer.cells, index)))
     measureTable.replaceChildren(head, ...bodies, ...(foot ? [foot] : []))
   }
@@ -750,8 +806,8 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
   }
 
   function observeRows() {
-    mutations.observe(table!, { childList: true })
-    for (const section of [...table!.tBodies, ...(table!.tFoot ? [table!.tFoot] : [])]) {
+    mutations.observe(table, { childList: true })
+    for (const section of [...table.tBodies, ...(table.tFoot ? [table.tFoot] : [])]) {
       mutations.observe(section, { childList: true })
     }
   }
@@ -798,8 +854,8 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
       destroyed = true
       observer.disconnect()
       mutations.disconnect()
-      table!.removeEventListener("click", onRowClick)
-      table!.removeEventListener("keydown", onKeyDown)
+      table.removeEventListener("click", onRowClick)
+      table.removeEventListener("keydown", onKeyDown)
       for (const row of rows) {
         row.card.remove()
         row.detailsRow.remove()
@@ -826,15 +882,14 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
       else titleHeader.setAttribute("aria-label", titleHeaderLabel)
       expanderHeader.remove()
       colgroup.remove()
-      table!.prepend(...serverColgroups)
+      table.prepend(...serverColgroups)
       measureHost.remove()
       tableStyles.restore()
       containerStyles.restore()
-      delete table!.dataset.layout
+      delete table.dataset.layout
       delete container.dataset.layout
       mountedTables.delete(container)
     },
   }
-  mountedTables.set(container, instance)
   return instance
 }

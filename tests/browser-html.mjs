@@ -632,6 +632,36 @@ test("tables keep mounting after a navigation replaces the body", async (t) => {
   assert.deepEqual(errors, [])
 })
 
+const roleOf = (page, id) => page.evaluate((id) => {
+  const { layout } = window.Pleat.getPleatTable(document.querySelector("#" + id))
+  return Object.fromEntries(layout.columns.map((column) => [column.id, column.role]))
+}, id)
+
+test("roles come from visible header text, however the header is styled or hidden", async (t) => {
+  const { page, errors } = await openStandalone(t)
+  await page.evaluate(() => {
+    const head = (cells) => `<thead><tr>${cells}</tr></thead><tbody><tr>${"<td>x</td>".repeat(4)}</tr></tbody>`
+    document.body.insertAdjacentHTML("beforeend", `
+      <style>.contents { display: contents } .d-none { display: none }</style>
+      <div id="contents" data-pleat><table>${head('<th><span class="sr">Select</span></th><th><span class="contents">Name</span></th><th>City</th><th aria-label="Starred" data-pleat-role="optional"><svg width="12" height="12"></svg></th>')}</table></div>
+      <div id="responsive" data-pleat><table>${head('<th><span class="sr">Select</span></th><th>Name</th><th class="d-none">City</th><th>Team</th>')}</table></div>
+      <div id="tab" data-pleat hidden><table>${head('<th><span class="sr">Select</span></th><th>Name</th><th>City</th><th></th>')}</table></div>`)
+  })
+  await page.waitForFunction(() => document.querySelector("#responsive").dataset.layout)
+  assert.deepEqual(await roleOf(page, "contents"), { "column-1": "pinned", "column-2": "title", "column-3": "optional", "column-4": "optional" })
+  assert.deepEqual(await roleOf(page, "responsive"), { "column-1": "pinned", "column-2": "title", "column-3": "optional", "column-4": "optional" })
+
+  assert.equal(await page.evaluate(() => window.Pleat.getPleatTable(document.querySelector("#tab")).layout.columns.length), 0)
+  await page.evaluate(() => { document.querySelector("#tab").hidden = false })
+  await page.waitForFunction(() => document.querySelector("#tab").dataset.layout)
+  assert.deepEqual(await roleOf(page, "tab"), { "column-1": "pinned", "column-2": "title", "column-3": "optional", "column-4": "pinned" })
+
+  await resize(page, "#contents", 60)
+  await page.locator("#contents tbody tr").first().getByRole("button").click()
+  assert.ok((await page.locator('#contents [data-slot="pleat-table-details"] dt').allInnerTexts()).includes("Starred"))
+  assert.deepEqual(errors, [])
+})
+
 test("a table without a title column gets a clear error and stays untouched", async (t) => {
   const { page } = await openStandalone(t)
   const result = await page.evaluate(() => {
