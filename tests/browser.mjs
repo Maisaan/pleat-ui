@@ -232,8 +232,9 @@ test("PleatTable aligns, styles rows and lays out fields as options ask", async 
   assert.equal(await table.getByRole("columnheader", { name: "Note" }).count(), 0)
   assert.equal(await table.getByRole("button", { name: "Show details" }).count(), 1)
   await table.getByRole("button", { name: "Show details" }).click()
-  const note = table.locator('[data-slot="pleat-table-details"] [data-pleat-column="note"]')
+  const note = table.getByRole("group", { name: "Note" })
   assert.equal(await note.innerText(), "Note\nDeliver to the side entrance.")
+  assert.equal(await note.getAttribute("data-slot"), "pleat-table-panel")
   assert.equal(await table.locator('[data-slot="pleat-table-details"] dl').count(), 0)
   await table.getByRole("button", { name: "Hide details" }).click()
 
@@ -245,6 +246,8 @@ test("PleatTable aligns, styles rows and lays out fields as options ask", async 
   const titleHeader = table.getByRole("columnheader", { name: /^Customer/ })
   await titleHeader.getByRole("combobox", { name: "Sort by" }).waitFor()
   assert.match(await titleHeader.innerText(), /^Customer/)
+  const sortOptions = await titleHeader.getByRole("combobox", { name: "Sort by" }).locator("option").allInnerTexts()
+  assert.ok(sortOptions.includes("Total") && !sortOptions.includes("Note"), sortOptions.join())
   assert.equal(await table.locator('tbody [data-slot="table-row"] td[data-pleat-expander]').count(), 2)
 
   await setWidth(200)
@@ -261,6 +264,11 @@ test("PleatTable aligns, styles rows and lays out fields as options ask", async 
   assert.equal(await facts.locator('[data-slot="pleat-table-fact"]').getAttribute("data-pleat-column"), "status")
   assert.equal(await table.locator('tr[data-expanded]').count(), 1)
   assert.equal(await table.locator('tbody [data-slot="table-row"] td[data-pleat-column="customer"]').count(), 2)
+
+  await setWidth(800)
+  await page.evaluate(() => window.fixtureTable.setColumnVisibility({ customer: false, status: false, team: false, total: false }))
+  await table.getByRole("columnheader", { name: "Note" }).waitFor()
+  assert.deepEqual(await table.locator('tbody [data-slot="table-row"] td[data-pleat-column]').allInnerTexts(), ["Deliver to the side entrance.", ""])
   assert.deepEqual(errors, [])
 })
 

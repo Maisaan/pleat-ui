@@ -741,16 +741,29 @@ function PleatTableDetails<T>({
   columns: PleatViewColumn<T>[]
   fieldLayout: FieldLayout
 }) {
+  const panelIdBase = React.useId()
   const fields = columns.filter((column) => column.role !== "details")
   const panels = columns.filter((column) => column.role === "details")
   return (
     <div className="flex flex-col gap-3">
       {fields.length > 0 && <PleatTableFields row={row} columns={fields} fieldLayout={fieldLayout} />}
-      {panels.map((column) => {
+      {panels.map((column, index) => {
         const label = explicitLabel(column)
+        const labelId = `${panelIdBase}-${index}`
         return (
-          <div key={column.id} data-slot="pleat-table-detail" data-pleat-column={column.id} className="min-w-0">
-            {label && <div className="text-muted-foreground mb-0.5 text-xs">{label}</div>}
+          <div
+            key={column.id}
+            data-slot="pleat-table-panel"
+            data-pleat-column={column.id}
+            role={label ? "group" : undefined}
+            aria-labelledby={label ? labelId : undefined}
+            className="min-w-0"
+          >
+            {label && (
+              <div id={labelId} data-slot="pleat-table-panel-label" className="text-muted-foreground mb-0.5 text-xs">
+                {label}
+              </div>
+            )}
             <div className="[overflow-wrap:anywhere]">{column.cell(row)}</div>
           </div>
         )

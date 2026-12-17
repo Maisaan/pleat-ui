@@ -31,7 +31,7 @@ const columns = helper.columns([
     header: ({ column }) => <PleatTableSortHeader column={column} />,
     meta: { priority: 2, align: "end", label: "Total" },
   }),
-  helper.accessor("note", { header: "Note", enableSorting: false, meta: { role: "details" } }),
+  helper.accessor("note", { header: "Note", meta: { role: "details" } }),
 ])
 
 const orders: Order[] = [
@@ -41,6 +41,7 @@ const orders: Order[] = [
 
 function Fixture() {
   const table = useTable({ features, columns, data: orders, getRowId: (order) => order.id })
+  Object.assign(window, { fixtureTable: table })
   return (
     <div id="frame" style={{ width: 800 }}>
       <PleatTable id="fields" table={table} fieldLayout="rows" rowClassName="custom-row" />

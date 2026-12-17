@@ -551,16 +551,29 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
     const detailsKey = details.map((column) => column.id).join()
     if (row.detailsKey !== detailsKey) {
       row.detailsKey = detailsKey
-      const items = details.map((column) => {
-        const isPanel = column.role === "details"
-        const item = element("div", "pleat-table-detail", isPanel ? "min-width:0" : fieldStyle.detail.item)
+      const items = details.map((column, index) => {
+        if (column.role === "details") {
+          const panel = element("div", "pleat-table-panel", "min-width:0")
+          panel.dataset.pleatColumn = column.id
+          const content = element("div", undefined, "overflow-wrap:anywhere")
+          if (column.label) {
+            const label = element("div", "pleat-table-panel-label", fieldStyle.detail.label)
+            label.id = `${row.detailsRow.id}-${index}`
+            label.textContent = column.label
+            panel.setAttribute("role", "group")
+            panel.setAttribute("aria-labelledby", label.id)
+            panel.append(label)
+          }
+          panel.append(content)
+          return { item: panel, definition: content, isPanel: true }
+        }
+        const item = element("div", "pleat-table-detail", fieldStyle.detail.item)
         item.dataset.pleatColumn = column.id
-        const term = element(isPanel ? "div" : "dt", undefined, fieldStyle.detail.label)
+        const term = element("dt", undefined, fieldStyle.detail.label)
         term.textContent = column.label
-        const definition = element(isPanel ? "div" : "dd", undefined, isPanel ? "overflow-wrap:anywhere" : fieldStyle.detail.value)
-        if (!isPanel || column.label) item.append(term)
-        item.append(definition)
-        return { item, definition, isPanel }
+        const definition = element("dd", undefined, fieldStyle.detail.value)
+        item.append(term, definition)
+        return { item, definition, isPanel: false }
       })
       row.detailSlots = items.map(({ definition }) => definition)
       const fields = items.filter(({ isPanel }) => !isPanel).map(({ item }) => item)
@@ -666,11 +679,13 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
   measureTable.style.cssText = "width:max-content;table-layout:auto"
   measureFieldset.append(measureTable)
 
+  const measuredColumns = columns.filter((column) => column.role !== "details")
+
   function copyRow(tr: HTMLTableRowElement, cells: HTMLTableCellElement[], contentOf: (index: number) => Node) {
     const copy = shallowCopy(tr)
     copy.removeAttribute("style")
-    for (const [index, cell] of cells.entries()) {
-      const cellCopy = shallowCopy(cell)
+    for (const { index } of measuredColumns) {
+      const cellCopy = shallowCopy(itemAt(cells, index))
       cellCopy.hidden = false
       setColSpan(cellCopy, 1)
       for (const child of contentOf(index).childNodes) cellCopy.append(child.cloneNode(true))
@@ -683,7 +698,7 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
     const head = shallowCopy(table!.tHead!)
     const headRow = copyRow(headerRow!, headerCells, (index) => itemAt(headerHolders, index).node)
     const headCells = [...headRow.cells]
-    for (const column of columns) itemAt(headCells, column.index).dataset.pleatColumn = column.id
+    for (const [index, column] of measuredColumns.entries()) itemAt(headCells, index).dataset.pleatColumn = column.id
     const expander = element("th")
     expander.dataset.pleatExpander = ""
     const sampleButton = createExpandButton()

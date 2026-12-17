@@ -63,12 +63,13 @@ Set `meta.role` to `"details"` for content that belongs below the row, not in a 
 ```tsx
 columnHelper.accessor("notes", {
   header: "Notes",
-  enableSorting: false,
   meta: { role: "details" },
 })
 ```
 
-It renders after any folded fields and spans the full width. The header text becomes its label; leave the header empty for no label. An empty value is skipped like any other [empty value](#empty-values), so a row with nothing else to show gets no expand button.
+It renders after any folded fields and spans the full width. The header text becomes its label; leave the header empty for no label. An empty value is skipped like any other [empty value](#empty-values), so a row with nothing else to show gets no expand button. The expander column keeps its width even when no row has a value. The sort menu leaves the column out.
+
+With `PleatTableView`, set `role: "details"` on the column, and `hasValue` to skip empty rows.
 
 ## Row links
 

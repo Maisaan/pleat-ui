@@ -73,7 +73,7 @@ Add attributes to header cells to control the layout. Unmarked columns keep the 
 
 | Attribute | Description |
 | --- | --- |
-| `data-pleat-role` | `title`, `required`, `optional`, `pinned` or `details`. See [column roles](/docs/concepts/#column-roles). |
+| `data-pleat-role` | `title`, `required`, `optional`, `pinned` or `details`. See [column roles](/docs/concepts/#column-roles). A `details` column's header text becomes its panel label; leave it empty for none. Until the script mounts, it shows as an ordinary column. |
 | `data-pleat-priority` | For optional columns. Lower numbers fold last. |
 | `data-pleat-side` | For pinned columns: `start` or `end`. |
 | `data-pleat-width` | A fixed width in pixels. Pleat skips measuring the column. |
@@ -146,6 +146,8 @@ Pleat sets the minimum layout styles inline. Style the rest with these attribute
 | `[data-slot="pleat-table-expand"]` | The expand button. `aria-expanded` holds its state. |
 | `[data-slot="pleat-table-details"]` | The details row. |
 | `[data-slot="pleat-table-detail"]` | One item in the details. |
+| `[data-slot="pleat-table-panel"]` | A details column's full-width panel. |
+| `[data-slot="pleat-table-panel-label"]` | The panel's label, when its header has text. |
 | `[data-slot="pleat-table-row-card"]` | A stacked row's title, facts and actions. |
 | `[data-slot="pleat-table-facts"]` | Required fields under the title in stacked rows. |
 | `[data-slot="pleat-table-fact"]` | One fact. |

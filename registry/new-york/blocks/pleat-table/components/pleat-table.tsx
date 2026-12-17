@@ -91,6 +91,13 @@ function findTitleColumn(headers: PleatHeader[]) {
   return unpinned.find((column) => column.accessorFn) ?? unpinned.at(0)
 }
 
+// A details column has no header to show its sort, unless it stands in as the title.
+function columnsInSortMenu(headers: PleatHeader[], titleColumn: PleatColumn | undefined) {
+  return headers
+    .map((header) => header.column)
+    .filter((column) => column === titleColumn || !isDetailsColumn(column))
+}
+
 function ariaSort(column: PleatColumn, canSort: boolean) {
   if (!canSort) return undefined
   const sorted = column.getIsSorted()
@@ -149,7 +156,9 @@ function PleatTableRoot({
   const headers = table.getHeaderGroups().at(-1)?.headers ?? []
   // With every column pinned, keep all fields available by stacking them under the first.
   const unpinnedTitle = findTitleColumn(headers)
-  const titleColumn = unpinnedTitle ?? headers.find((header) => !isDetailsColumn(header.column))?.column
+  // A lone details column becomes the title, so hiding every other column still leaves a table.
+  const titleColumn =
+    unpinnedTitle ?? (headers.find((header) => !isDetailsColumn(header.column)) ?? headers[0])?.column
   const canSort = "rowSortingFeature" in table._features
   const canSelect = "rowSelectionFeature" in table._features
   const columns = headers.map((header): PleatViewColumn<PleatRow> => {
@@ -157,9 +166,8 @@ function PleatTableRoot({
     const { id, columnDef } = column
     const side = unpinnedTitle && column.getIsPinned()
     const required = !unpinnedTitle || columnDef.enableHiding === false
-    const role = isDetailsColumn(column)
-      ? "details"
-      : column === titleColumn ? "title" : required ? "required" : "optional"
+    const role =
+      column === titleColumn ? "title" : isDetailsColumn(column) ? "details" : required ? "required" : "optional"
     return {
       id,
       ...(side && role !== "details" ? { role: "pinned", side } : { role }),
@@ -193,7 +201,7 @@ function PleatTableRoot({
       widthsKey={table.getCoreRowModel()}
       getRowId={getRowId}
       columns={columns}
-      sortControl={canSort && <PleatTableSortControl columns={headers.map((header) => header.column)} />}
+      sortControl={canSort && <PleatTableSortControl columns={columnsInSortMenu(headers, titleColumn)} />}
       selection={canSelect ? {
         count: table.getSelectedRowModel().rows.length,
         isSelected: (row) => row.getIsSelected(),
