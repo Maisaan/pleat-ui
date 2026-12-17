@@ -28,7 +28,8 @@ function Heading({ as: Tag, id, className, children }: { as: "h2" | "h3"; id?: s
 function DocsLink({ href = "", children, ...props }: React.ComponentProps<"a">) {
   const className = "font-medium underline underline-offset-4"
   if (href === "/" || href.startsWith("/docs/")) {
-    return <Link to={href} className={className}>{children}</Link>
+    const [to, hash] = href.split("#")
+    return <Link to={to} hash={hash} className={className}>{children}</Link>
   }
   if (href.startsWith("/")) {
     return <a href={`${import.meta.env.BASE_URL}${href.slice(1)}`} className={className} download>{children}</a>
@@ -56,7 +57,7 @@ function Pre({ "data-code": code, "data-lang": lang, "data-title": title, ...pro
 // A list of links rendered as cards; agents see the plain list.
 function Cards({ children }: { children: React.ReactNode }) {
   return (
-    <div className="[&_li]:hover:bg-muted/50 [&_a]:after:absolute [&_a]:after:inset-0 [&_a]:block [&_a]:no-underline [&_a]:text-base [&_a]:text-foreground [&_li]:relative [&_li]:rounded-lg [&_li]:border [&_li]:p-4 [&_li]:text-sm [&_li]:text-muted-foreground [&_li]:leading-relaxed [&_ul]:grid [&_ul]:list-none [&_ul]:gap-3 [&_ul]:ps-0 sm:[&_ul]:grid-cols-3">
+    <div className="[&_li]:hover:bg-muted/50 [&_a]:after:absolute [&_a]:after:inset-0 [&_a]:block [&_a]:no-underline [&_a]:text-base [&_a]:text-foreground [&_li]:relative [&_li]:rounded-lg [&_li]:border [&_li]:p-4 [&_li]:text-sm [&_li]:text-muted-foreground [&_li]:leading-relaxed [&_ul]:grid [&_ul]:list-none [&_ul]:gap-3 [&_ul]:ps-0 sm:[&_ul]:grid-cols-2">
       {children}
     </div>
   )

@@ -10,11 +10,11 @@ Download the modules. They have no dependencies.
 - [pleat-layout.js](/pleat/pleat-layout.js) and [pleat-layout.d.ts](/pleat/pleat-layout.d.ts): the layout engine.
 - [pleat-dom.js](/pleat/pleat-dom.js) and [pleat-dom.d.ts](/pleat/pleat-dom.d.ts): optional browser measurement.
 
-Keep both files in the same folder. `pleat-dom.js` imports `./pleat-layout.js`.
+For browser measurement, keep both JavaScript modules in the same folder. `pleat-dom.js` imports `./pleat-layout.js`.
 
 Or install the TypeScript source with shadcn:
 
-<Installation item="table-core" command="installCore" />
+<Installation item="table-core" />
 
 ## Usage
 
@@ -35,7 +35,11 @@ const { visible, details, facts, actions } = partitionPleatColumns({ columns, la
 
 Widths are in pixels. Column IDs must be unique, with exactly one `title`.
 
-On resize, pass the previous layout as the second argument. This stops the layout flickering near a breakpoint.
+On resize, pass the previous layout as the second argument. Pleat folds immediately when space runs out. Restoring columns requires 20 extra pixels to prevent flicker near a breakpoint.
+
+```js
+const wider = computePleatLayout({ columns, availableWidth: 500, expanderWidth: 40 }, layout)
+```
 
 ## Render the groups
 
@@ -79,7 +83,7 @@ observer.disconnect()
 - Keep the measurement table out of the focus order and out of forms.
 - Columns with a `width` are not measured.
 
-`onChange` runs right away if the table is visible, then whenever the layout changes, at most once per animation frame.
+`onChange` runs immediately when both elements have width. A hidden table waits for a measurable size. Resize notifications are combined into one animation frame. Explicit updates run synchronously and skip the callback if the layout is unchanged.
 
 If the measurement table only holds the current page, pass `keepWidest: true`. Each column then keeps the widest width seen so far, so columns don't shift between pages. Call `observer.resetWidths()` when the dataset changes, for example after a new search.
 
@@ -102,14 +106,31 @@ Render `details`, `facts` and `actions` in your row UI so folded fields stay rea
 | `columns` | `readonly MeasuredColumn[]` | Columns with `id`, `role` and `width`. Optional: `priority`, `minWidth`, `side`. |
 | `availableWidth` | `number` | Container width in pixels. |
 | `expanderWidth` | `number` | Width of the expand button column. |
-| `titleMinWidth` | `number` | Overrides the title's `minWidth`. |
+| `titleMinWidth` | `number` | Overrides the title's `minWidth`. Defaults to 180 when neither is set. |
+| `columnGap` | `number` | Horizontal border spacing in pixels for separated cells, including both outer edges. Defaults to 0. |
+
+### Column types
+
+`PleatColumn` requires a unique string `id` and a [role](/docs/concepts/#column-roles). Optional fields are `width`, `minWidth`, `priority` and, for pinned columns, `side`. `MeasuredColumn` requires `width`. Pass `0` for a details panel. Its width is ignored.
+
+### observePleatLayout(options)
+
+Pass `container`, `measureElement`, `columns` and `onChange` as in [the example](#measure-in-the-browser). The observer reads horizontal border spacing automatically. `keepWidest` defaults to `false`.
+
+| Method | Behavior |
+| --- | --- |
+| `update(columns?)` | Remeasure. Supply new definitions after replacing columns. |
+| `resetWidths(columns?)` | Discard retained widths and measure again, optionally with new columns. |
+| `disconnect()` | Stop observing, cancel pending work and release font listeners. |
 
 ### PleatLayout
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `kind` | `"table" \| "collapsed" \| "stacked"` | See [layouts](/docs/concepts/#layouts). |
-| `hiddenColumnIds` | `string[]` | Columns folded into details. Excludes columns you hid yourself. |
+| `hiddenColumnIds` | `string[]` | Folded optional IDs in priority order. Excludes details-only and manually hidden columns. |
 | `columns` | `readonly MeasuredColumn[]` | Measured columns, in input order. Use them to try another width without the DOM. |
-| `columnWidths` | `Record<string, number>` | Width of each column except the title. |
+| `columnWidths` | `Record<string, number>` | Pixel widths of pinned, required and optional columns, including folded ones. |
 | `expanderWidth` | `number` | Width of the expand button column. |
+
+`INITIAL_LAYOUT` is an unmeasured `table` with no columns and zero expander width. Treat layouts as immutable. `isSameLayout(a, b)` compares placement, measured column properties and expander width. It ignores renderer callbacks and row data.

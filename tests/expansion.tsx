@@ -1,21 +1,24 @@
 import * as React from "react"
 import { createRoot } from "react-dom/client"
-import { createColumnHelper, rowExpandingFeature, tableFeatures, useTable } from "@tanstack/react-table"
+import { createColumnHelper, rowExpandingFeature, rowSelectionFeature, tableFeatures, useTable } from "@tanstack/react-table"
 
 import { PleatTable, pleatTableFeatures } from "@/registry/new-york/blocks/pleat-table/components/pleat-table"
 import { PleatTableView, type PleatViewColumn } from "@/registry/new-york/blocks/pleat-table/components/pleat-table-view"
 
-type Person = { id: string; name: string; city: string }
+type Person = { id: number; name: string; city: string }
 
 const people: Person[] = [
-  { id: "1", name: "Ada", city: "London" },
-  { id: "2", name: "Grace", city: "Arlington" },
+  { id: 1, name: "Ada", city: "London" },
+  { id: 2, name: "Grace", city: "Arlington" },
 ]
 
 const viewColumns: PleatViewColumn<Person>[] = [
   { id: "name", role: "title", header: "Name", cell: (person) => person.name },
   { id: "city", role: "details", header: "City", cell: (person) => person.city },
 ]
+
+// @ts-expect-error Rows without an id still require a stable getRowId.
+void <PleatTableView data={[{ name: "Ada" }]} columns={[]} />
 
 const fixture: {
   viewChanges: string[][]
@@ -32,7 +35,6 @@ function Controlled() {
       id="controlled"
       data={people}
       columns={viewColumns}
-      getRowId={(person) => person.id}
       expanded={expanded}
       onExpandedChange={(next) => {
         fixture.viewChanges.push([...next])
@@ -42,7 +44,7 @@ function Controlled() {
   )
 }
 
-const features = tableFeatures({ ...pleatTableFeatures, rowExpandingFeature })
+const features = tableFeatures({ ...pleatTableFeatures, rowExpandingFeature, rowSelectionFeature })
 const helper = createColumnHelper<typeof features, Person>()
 const columns = helper.columns([
   helper.accessor("name", { header: "Name" }),
@@ -50,9 +52,15 @@ const columns = helper.columns([
 ])
 
 function WithTanStack() {
-  const table = useTable({ features, columns, data: people, getRowId: (person) => person.id })
+  const table = useTable({
+    features,
+    columns,
+    data: people,
+    getRowId: (person) => String(person.id),
+    initialState: { rowSelection: { 1: true } },
+  })
   Object.assign(window, { expandingTable: table })
-  return <PleatTable id="tanstack" table={table} />
+  return <PleatTable id="tanstack" table={table} selectionActions={() => null} />
 }
 
 createRoot(document.body).render(

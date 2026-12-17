@@ -7,7 +7,7 @@ description: Choose the row title, what stays visible, and the order the rest fo
 
 The first unpinned column that reads a value becomes the row title. Put the name or subject first.
 
-If no column reads a value, Pleat uses the first unpinned column. If every column is pinned, it uses the first column.
+Pleat considers visible, non-panel columns first. Without an unpinned accessor it uses the first unpinned display column. When every field is pinned, the first becomes the title and the other fields act as required columns. If only details panels remain visible, the first becomes the title.
 
 ## Fold order
 
@@ -27,6 +27,10 @@ Set `enableHiding: false` to keep a column visible. In stacked rows, it moves un
 ```tsx
 columnHelper.accessor("status", { header: "Status", enableHiding: false })
 ```
+
+## Widths
+
+Set `meta.width` in pixels when the whole column, including cell padding, has a known width. The title always fills the remaining space. Its `meta.minWidth` controls when other columns fold, capped by the title’s measured or supplied width. Details panels skip measurement.
 
 ## Alignment
 

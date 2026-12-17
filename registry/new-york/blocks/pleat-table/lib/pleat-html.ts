@@ -1,3 +1,10 @@
+import {
+  FOCUSABLE_SELECTOR,
+  OWN_KEYS_WIDGET_SELECTOR,
+  ROW_NAVIGATION_KEYS,
+  navigationRow,
+  shouldToggleRow,
+} from "./pleat-interactions"
 import { observePleatLayout } from "./pleat-dom"
 import { INITIAL_LAYOUT, partitionPleatColumns, type PleatColumn, type PleatLayout } from "./pleat-layout"
 
@@ -18,17 +25,17 @@ export type PleatHtmlOptions = {
 
 type HtmlColumn = PleatColumn & { index: number; label: string }
 
-type Holder = { node: HTMLElement; home: HTMLTableCellElement }
+type Holder = { node: HTMLElement; home: HTMLTableCellElement; marker?: Comment }
 
 type Groups = ReturnType<typeof partitionPleatColumns<HtmlColumn>>
 
-type FooterRow = {
+type RowCells = {
   element: HTMLTableRowElement
   cells: HTMLTableCellElement[]
   expandCell: HTMLTableCellElement
 }
 
-type Row = FooterRow & {
+type Row = RowCells & {
   cursor: ReturnType<typeof setStyles>
   holders: Holder[]
   expandButton: HTMLButtonElement
@@ -53,44 +60,9 @@ const DEFAULT_LABELS: PleatHtmlLabels = {
   hideDetails: "Hide details",
   details: "Details",
 }
-const ROLES = new Set(["pinned", "title", "required", "optional", "details"])
+const ROLES = ["pinned", "title", "required", "optional", "details"] as const
 const VISUALLY_HIDDEN =
   "position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0"
-const INTERACTIVE_SELECTOR = [
-  "a",
-  "button",
-  "input",
-  "select",
-  "textarea",
-  "label",
-  "summary",
-  "[contenteditable]:not([contenteditable=false])",
-  "[tabindex]:not([tabindex='-1'])",
-  ...["button", "link", "checkbox", "switch", "radio", "menuitem", "tab", "combobox", "option", "slider"].map(
-    (role) => `[role=${role}]`
-  ),
-].join(", ")
-
-const FOCUSABLE_SELECTOR = [
-  "a[href]",
-  "button:not(:disabled)",
-  "input:not(:disabled):not([type=hidden])",
-  "select:not(:disabled)",
-  "textarea:not(:disabled)",
-  "[contenteditable]:not([contenteditable=false])",
-  "[tabindex]:not([tabindex='-1'])",
-].join(", ")
-// Widgets that already use arrow keys themselves.
-const OWN_KEYS_WIDGET_SELECTOR = [
-  "input:not([type=checkbox]):not([type=button]):not([type=submit]):not([type=reset])",
-  "select",
-  "textarea",
-  "[contenteditable]:not([contenteditable=false])",
-  ...["slider", "radio", "combobox", "listbox", "option", "menuitem", "tab", "spinbutton"].map(
-    (role) => `[role=${role}]`
-  ),
-].join(", ")
-const ROW_NAVIGATION_KEYS = ["ArrowUp", "ArrowDown", "Home", "End"]
 const FIELD_ROW = {
   item: "display:flex;min-width:0;align-items:center;justify-content:space-between;gap:1rem",
   label: "flex-shrink:0",
@@ -112,7 +84,7 @@ const FIELD_STYLES = {
   },
 }
 
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, slot?: string, style?: string) {
+function element<TTag extends keyof HTMLElementTagNameMap>(tag: TTag, slot?: string, style?: string) {
   const node = document.createElement(tag)
   if (slot) node.dataset.slot = slot
   if (style) node.style.cssText = style
@@ -129,16 +101,20 @@ function numberAttribute(cell: HTMLElement, name: string) {
 
 // display: contents elements have no box, so their text is measured by the nearest box around it.
 function boxAround(node: Node) {
-  let element = node.parentElement
-  while (element && getComputedStyle(element).display === "contents") element = element.parentElement
-  return element
+  let box = node.parentElement
+  while (box && getComputedStyle(box).display === "contents") box = box.parentElement
+  return box
+}
+
+function trimmedText(node: Node) {
+  return node.textContent?.trim() ?? ""
 }
 
 // Screen-reader-only labels sit in 1px boxes, so they don't count as header text.
 function hasVisibleText(cell: HTMLElement) {
   const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT)
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    const box = node.textContent?.trim() && boxAround(node)
+    const box = trimmedText(node) && boxAround(node)
     if (!box) continue
     const { width, height } = box.getBoundingClientRect()
     if (width > 1 && height > 1) return true
@@ -149,15 +125,13 @@ function hasVisibleText(cell: HTMLElement) {
 // Unmarked columns default to optional, folding from the right. Without a marked title, the first
 // unmarked column with header text is the title. Unmarked columns without header text, like
 // checkboxes and row actions, are pinned to the side of the title they're on.
-function readColumns(headerCells: HTMLTableCellElement[]): HtmlColumn[] {
+function readColumns(headerCells: HTMLTableCellElement[]) {
   // A header hidden by a responsive class, like d-none d-md-table-cell, still names a column that can fold.
   const hasText = (cell: HTMLTableCellElement) =>
-    isRendered(cell) ? hasVisibleText(cell) : Boolean(cell.textContent?.trim())
-  const titleCell =
-    headerCells.find((cell) => cell.dataset.pleatRole === "title") ??
-    headerCells.find((cell) => !cell.dataset.pleatRole && hasText(cell))
-  const titleCount = headerCells.filter((cell) => cell.dataset.pleatRole === "title").length
-  if (!titleCell || titleCount > 1) {
+    isRendered(cell) ? hasVisibleText(cell) : Boolean(trimmedText(cell))
+  const titles = headerCells.filter((cell) => cell.dataset.pleatRole === "title")
+  const titleCell = titles.at(0) ?? headerCells.find((cell) => !cell.dataset.pleatRole && hasText(cell))
+  if (!titleCell || titles.length > 1) {
     throw new Error(
       'Pleat requires exactly one title column. Mark it with data-pleat-role="title" or give an unmarked column header text.',
     )
@@ -165,14 +139,18 @@ function readColumns(headerCells: HTMLTableCellElement[]): HtmlColumn[] {
   const titleIndex = headerCells.indexOf(titleCell)
   const defaultRole = (cell: HTMLTableCellElement) =>
     cell === titleCell ? "title" : hasText(cell) ? "optional" : "pinned"
-  return headerCells.map((cell, index) => {
+  const ids = new Set<string>()
+  const columns = headerCells.map((cell, index): HtmlColumn => {
     const id = cell.dataset.pleatColumn ?? `column-${index + 1}`
-    const role = cell.dataset.pleatRole ?? defaultRole(cell)
-    if (!ROLES.has(role)) {
-      throw new Error(`Pleat: column "${id}" has data-pleat-role="${role}". Use pinned, title, required, optional or details.`)
+    if (ids.has(id)) throw new Error(`Pleat requires unique column IDs. Duplicate ID "${id}".`)
+    ids.add(id)
+    const requested = cell.dataset.pleatRole ?? defaultRole(cell)
+    const role = ROLES.find((candidate) => candidate === requested)
+    if (!role) {
+      throw new Error(`Pleat: column "${id}" has data-pleat-role="${requested}". Use pinned, title, required, optional or details.`)
     }
-    if (cell.colSpan !== 1) throw new Error(`Pleat: column "${id}" can't span columns.`)
-    const headerText = cell.dataset.pleatLabel ?? (cell.textContent?.trim() || cell.getAttribute("aria-label")?.trim())
+    if (cell.colSpan !== 1 || cell.rowSpan !== 1) throw new Error(`Pleat: column "${id}" can't span rows or columns.`)
+    const headerText = cell.dataset.pleatLabel ?? (trimmedText(cell) || cell.getAttribute("aria-label")?.trim())
     const shared = {
       id,
       index,
@@ -186,14 +164,9 @@ function readColumns(headerCells: HTMLTableCellElement[]): HtmlColumn[] {
       const side = cell.dataset.pleatSide ?? (cell.dataset.pleatRole || index < titleIndex ? "start" : "end")
       return { ...shared, role, side: side === "end" ? "end" : "start" }
     }
-    return { ...shared, role: role as "title" | "required" | "optional" | "details" }
+    return { ...shared, role }
   })
-}
-
-function findTitleColumn(columns: HtmlColumn[]) {
-  const title = columns.find((column) => column.role === "title")
-  if (!title) throw new Error("Pleat requires exactly one title column.")
-  return title
+  return { columns, titleColumn: itemAt(columns, titleIndex), titleHeader: titleCell }
 }
 
 function wrapContents(cell: HTMLTableCellElement): Holder {
@@ -203,13 +176,14 @@ function wrapContents(cell: HTMLTableCellElement): Holder {
   return { node, home: cell }
 }
 
-function unwrap({ node, home }: Holder) {
-  home.append(...node.childNodes)
+function unwrap({ node, home, marker }: Holder) {
+  if (marker?.parentNode === home) marker.replaceWith(...node.childNodes)
+  else if (node.parentNode === home) node.replaceWith(...node.childNodes)
   node.remove()
 }
 
 function isEmpty(holder: Holder) {
-  return !holder.node.firstElementChild && !holder.node.textContent?.trim()
+  return !holder.node.firstElementChild && !trimmedText(holder.node)
 }
 
 function moveTo(node: HTMLElement, parent: HTMLElement) {
@@ -225,7 +199,21 @@ function keepingFocus(scope: HTMLElement, run: () => void) {
   }
 }
 
-const place = (holder: Holder, parent: HTMLElement) => moveTo(holder.node, parent)
+// Keep a position in the original cell while the contents live in facts or details.
+function place(holder: Holder, parent: HTMLElement) {
+  const { node, home } = holder
+  if (node.parentElement === parent) return
+  if (parent === home && holder.marker) {
+    holder.marker.replaceWith(node)
+    holder.marker = undefined
+    return
+  }
+  if (node.parentElement === home) {
+    holder.marker = document.createComment("")
+    node.replaceWith(holder.marker)
+  }
+  parent.append(node)
+}
 
 function setColSpan(cell: HTMLTableCellElement, span: number) {
   if (span === 1) cell.removeAttribute("colspan")
@@ -267,10 +255,11 @@ function defaultExpandButton(className?: string) {
 
 // The copy must not share IDs, radio groups, form owners or name selectors with the page.
 function anonymous<T extends HTMLElement>(node: T) {
-  for (const element of [node, ...node.querySelectorAll("[id], [name], [form]")]) {
-    element.removeAttribute("id")
-    element.removeAttribute("name")
-    element.removeAttribute("form")
+  for (const copy of [node, ...node.querySelectorAll("[id], [name], [form], [data-pleat]")]) {
+    copy.removeAttribute("id")
+    copy.removeAttribute("name")
+    copy.removeAttribute("form")
+    copy.removeAttribute("data-pleat")
   }
   return node
 }
@@ -299,11 +288,11 @@ function itemAt<T>(items: readonly T[], index: number): T {
 export type PleatHtmlTable = {
   readonly table: HTMLTableElement
   readonly layout: PleatLayout
-  refresh(): void
-  resetWidths(): void
-  isExpanded(row: HTMLTableRowElement): boolean
-  setExpanded(row: HTMLTableRowElement, open: boolean): void
-  destroy(): void
+  refresh: () => void
+  resetWidths: () => void
+  isExpanded: (row: HTMLTableRowElement) => boolean
+  setExpanded: (row: HTMLTableRowElement, open: boolean) => void
+  destroy: () => void
 }
 
 const mountedTables = new WeakMap<HTMLElement, PleatHtmlTable>()
@@ -319,36 +308,51 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
     throw new Error("Pleat: this table was already enhanced, likely restored from a page cache. Call destroy() before the page is cached.")
   }
   const table = container.querySelector("table")
-  const headerRow = table?.tHead?.rows[0]
-  if (!table || !headerRow) throw new Error("Pleat: the container needs a <table> with a <thead> row.")
+  const head = table?.tHead
+  const headerRow = head?.rows.item(0)
+  if (!table || !head || !headerRow) throw new Error("Pleat: the container needs a <table> with a <thead> row.")
   if (getComputedStyle(container).display === "contents") {
     throw new Error("Pleat: the container has display: contents, so it has no width to fit the table into.")
   }
-  const instance = isRendered(table)
-    ? enhance(container, table, headerRow, options)
-    : enhanceWhenShown(container, table, headerRow, options)
+  const input = { container, table, head, headerRow, options }
+  const instance = isRendered(table) ? enhance(input) : enhanceWhenShown(input)
   mountedTables.set(container, instance)
   return instance
 }
 
+type Mount = {
+  container: HTMLElement
+  table: HTMLTableElement
+  head: HTMLTableSectionElement
+  headerRow: HTMLTableRowElement
+  options: PleatHtmlOptions
+}
+
 // Header text can only be told apart from screen-reader-only text once the table has a layout,
 // so a table in a hidden tab or dialog waits until it is first shown.
-function enhanceWhenShown(
-  container: HTMLElement,
-  table: HTMLTableElement,
-  headerRow: HTMLTableRowElement,
-  options: PleatHtmlOptions
-): PleatHtmlTable {
+function enhanceWhenShown(input: Mount): PleatHtmlTable {
+  const { table, container } = input
+  const pending = setStyles(table, { visibility: "hidden" })
+  pending.apply()
   let enhanced: PleatHtmlTable | undefined
-  const observer = new ResizeObserver(() => {
-    if (enhanced || !isRendered(table)) return
+  let destroyed = false
+  let frame: number | undefined
+  function mountVisibleTable() {
+    frame = undefined
+    if (destroyed || enhanced || !isRendered(table)) return
     observer.disconnect()
+    pending.restore()
     try {
-      enhanced = enhance(container, table, headerRow, options)
+      enhanced = enhance(input)
     } catch (error) {
+      destroyed = true
       mountedTables.delete(container)
       throw error
     }
+  }
+  const observer = new ResizeObserver(() => {
+    // Mounting changes the box being observed. Keep those writes out of observer delivery.
+    if (isRendered(table)) frame ??= requestAnimationFrame(mountVisibleTable)
   })
   observer.observe(table)
   return {
@@ -361,61 +365,63 @@ function enhanceWhenShown(
     // Until the table is shown, the attribute holds the state that enhancing reads.
     isExpanded: (row) => enhanced?.isExpanded(row) ?? row.hasAttribute("data-expanded"),
     setExpanded(row, open) {
+      if (destroyed) return
+      if (row.closest("table") !== table) throw new Error("Pleat: that row isn't in this table.")
       if (enhanced) enhanced.setExpanded(row, open)
       else row.toggleAttribute("data-expanded", open)
     },
     destroy() {
+      if (destroyed) return
+      destroyed = true
       observer.disconnect()
-      enhanced?.destroy()
+      if (frame !== undefined) cancelAnimationFrame(frame)
+      if (enhanced) enhanced.destroy()
+      else pending.restore()
       mountedTables.delete(container)
     },
   }
 }
 
-function enhance(
-  container: HTMLElement,
-  table: HTMLTableElement,
-  headerRow: HTMLTableRowElement,
-  options: PleatHtmlOptions
-): PleatHtmlTable {
+function enhance({ container, table, head, headerRow, options }: Mount): PleatHtmlTable {
   const labels = { ...DEFAULT_LABELS, ...options.labels }
   const createExpandButton = options.createExpandButton ?? (() => defaultExpandButton(options.expandButtonClass))
   const tableId = `pleat-${Math.random().toString(36).slice(2, 10)}`
   const fieldStyle = FIELD_STYLES[options.fieldLayout ?? "wrap"]
 
   const headerCells = [...headerRow.cells]
-  const columns = readColumns(headerCells)
-  const titleColumn = findTitleColumn(columns)
-  const titleHeader = itemAt(headerCells, titleColumn.index)
+  const { columns, titleColumn, titleHeader } = readColumns(headerCells)
   const holderOf = (row: Row, column: HtmlColumn) => itemAt(row.holders, column.index)
-  const cellOf = (row: FooterRow, column: HtmlColumn) => itemAt(row.cells, column.index)
+  const cellOf = (row: RowCells, column: HtmlColumn) => itemAt(row.cells, column.index)
 
   // A row with one cell spanning the table, like "No results", stays as it is.
   const isMessageRow = (tr: HTMLTableRowElement) => {
     const cell = tr.cells.item(0)
-    return tr.cells.length === 1 && cell !== null && cell.colSpan >= columns.length
+    return tr.cells.length === 1 && cell !== null && cell.rowSpan === 1 && cell.colSpan >= columns.length
   }
   const isOwnRow = (tr: HTMLTableRowElement) => tr.dataset.slot === "pleat-table-details"
   const bodyRows = () =>
     [...table.tBodies].flatMap((body) => [...body.rows].filter((tr) => !isOwnRow(tr) && !isMessageRow(tr)))
   const footerRows = () => [...(table.tFoot?.rows ?? [])].filter((tr) => !isMessageRow(tr))
+  const matchesColumns = (tr: HTMLTableRowElement) =>
+    tr.cells.length === columns.length && [...tr.cells].every((cell) => cell.colSpan === 1 && cell.rowSpan === 1)
+
   // Validate before changing anything, so bad markup never leaves the table half enhanced.
   function assertRows(trs: HTMLTableRowElement[]) {
-    for (const tr of trs) {
-      if (tr.cells.length !== columns.length || [...tr.cells].some((cell) => cell.colSpan !== 1)) {
-        throw new Error(`Pleat: every body and footer row needs one cell per column (${columns.length}).`)
-      }
+    if (!trs.every(matchesColumns)) {
+      throw new Error(`Pleat: every body and footer row needs one cell per column (${columns.length}).`)
     }
   }
   assertRows([...bodyRows(), ...footerRows()])
 
-  const serverHidden = new WeakMap<HTMLElement, boolean>()
+  const serverHidden = new WeakMap<HTMLElement, HTMLElement["hidden"]>()
   const setVisible = (cell: HTMLElement, visible: boolean) => {
     if (!serverHidden.has(cell)) serverHidden.set(cell, cell.hidden)
     cell.hidden = serverHidden.get(cell) || !visible
   }
   const restoreVisibility = (cell: HTMLElement) => {
-    if (serverHidden.has(cell)) cell.hidden = serverHidden.get(cell)!
+    const hidden = serverHidden.get(cell)
+    if (hidden !== undefined) cell.hidden = hidden
+    serverHidden.delete(cell)
   }
 
   // Only cells Pleat labeled lose the attribute on destroy; the page's own values stay.
@@ -429,7 +435,7 @@ function enhance(
     }
   }
   const unlabelColumnCells = (cells: HTMLTableCellElement[]) => {
-    for (const cell of cells) if (stampedCells.has(cell)) delete cell.dataset.pleatColumn
+    for (const cell of cells) if (stampedCells.delete(cell)) delete cell.dataset.pleatColumn
   }
   labelColumnCells(headerCells)
   const headerHolders = headerCells.map(wrapContents)
@@ -468,15 +474,17 @@ function enhance(
   measureHost.append(measureForm)
   container.append(measureHost)
 
+  let extraHeaders: RowCells[] = []
+  const banners = new Map<HTMLTableCellElement, number>()
   let rows: Row[] = []
-  let footers: FooterRow[] = []
+  let footers: RowCells[] = []
   let layout: PleatLayout = INITIAL_LAYOUT
   let isRtl = false
   let destroyed = false
   const expanded = new WeakSet<HTMLTableRowElement>()
   let nextRowId = 0
 
-  function readFooterRow(tr: HTMLTableRowElement): FooterRow {
+  function readCells(tr: HTMLTableRowElement): RowCells {
     const expandCell = element("td", "pleat-table-expander")
     expandCell.dataset.pleatExpander = ""
     expandCell.hidden = true
@@ -486,14 +494,13 @@ function enhance(
     return { element: tr, cells, expandCell }
   }
 
-  function readRow(tr: HTMLTableRowElement): Row {
-    const footerRow = readFooterRow(tr)
+  function readRow({ tr, expandButton }: { tr: HTMLTableRowElement; expandButton: HTMLButtonElement }): Row {
+    const rowCells = readCells(tr)
     const rowId = `${tableId}-${++nextRowId}`
-    const holders = footerRow.cells.map(wrapContents)
+    const holders = rowCells.cells.map(wrapContents)
     const titleHolder = itemAt(holders, titleColumn.index)
     titleHolder.node.id = `${rowId}-title`
 
-    const expandButton = createExpandButton()
     expandButton.type = "button"
     expandButton.dataset.slot = "pleat-table-expand"
     expandButton.setAttribute("aria-describedby", titleHolder.node.id)
@@ -519,7 +526,7 @@ function enhance(
     const serverExpanded = tr.getAttribute("data-expanded")
     if (serverExpanded !== null) expanded.add(tr)
     const row: Row = {
-      ...footerRow,
+      ...rowCells,
       serverExpanded,
       cursor: setStyles(tr, { cursor: "pointer" }),
       holders,
@@ -542,6 +549,7 @@ function enhance(
   }
 
   function setRowExpanded(row: Row, open: boolean) {
+    if (destroyed) return
     if (open) expanded.add(row.element)
     else expanded.delete(row.element)
     keepingFocus(table, () => renderRow(row, partitionPleatColumns({ columns, layout })))
@@ -557,12 +565,9 @@ function enhance(
   function onRowClick(event: MouseEvent) {
     if (event.defaultPrevented) return
     const target = event.target
-    if (!(target instanceof Element)) return
+    if (!(target instanceof Element) || target.closest("table") !== table) return
     const row = rows.find((candidate) => candidate.element.contains(target))
-    if (!row || !row.expandButton.isConnected || window.getSelection()?.isCollapsed === false) return
-    const interactive = target.closest(INTERACTIVE_SELECTOR)
-    if (interactive && row.element.contains(interactive)) return
-    toggle(row)
+    if (row?.expandButton.isConnected && shouldToggleRow(row.element, target)) toggle(row)
   }
 
   // Arrow keys move between rows, keeping focus on the same kind of control.
@@ -570,14 +575,12 @@ function enhance(
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
     const target = event.target
     if (!ROW_NAVIGATION_KEYS.includes(event.key) || !(target instanceof HTMLElement)) return
-    if (target.closest(OWN_KEYS_WIDGET_SELECTOR)) return
+    if (target.closest("table") !== table || target.closest(OWN_KEYS_WIDGET_SELECTOR)) return
     const rowIndex = rows.findIndex((row) => row.element.contains(target) || row.detailsRow.contains(target))
     if (rowIndex < 0) return
-    const { key } = event
-    const nextIndex = key === "Home" ? 0 : key === "End" ? rows.length - 1 : rowIndex + (key === "ArrowDown" ? 1 : -1)
-    const row = rows[rowIndex]
-    const next = rows[nextIndex]
-    if (!row || !next || next === row) return
+    const row = itemAt(rows, rowIndex)
+    const next = navigationRow({ rows, key: event.key, index: rowIndex })
+    if (!next || next === row) return
     const focusable = (node: Element) =>
       [...node.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(isRendered)
     const column = row.holders.findIndex((holder) => holder.node.contains(target))
@@ -585,7 +588,7 @@ function enhance(
       ? [next.expandButton].filter(isRendered)
       : column >= 0 ? focusable(itemAt(next.holders, column).node) : []
     const indexInGroup = column >= 0 ? focusable(itemAt(row.holders, column).node).indexOf(target) : 0
-    const control = candidates[Math.min(Math.max(indexInGroup, 0), candidates.length - 1)] ?? focusable(next.element)[0]
+    const control = candidates.at(Math.min(Math.max(indexInGroup, 0), candidates.length - 1)) ?? focusable(next.element).at(0)
     if (!control) return
     event.preventDefault()
     control.focus()
@@ -620,7 +623,7 @@ function enhance(
     expanderHeader.hidden = !groups.hasExpanderColumn
   }
 
-  function renderCells(row: FooterRow, groups: Groups) {
+  function renderCells(row: RowCells, groups: Groups) {
     const visible = new Set(groups.visible)
     for (const column of columns) setVisible(cellOf(row, column), visible.has(column))
     setColSpan(cellOf(row, titleColumn), layout.kind === "stacked" ? restColumnCount(groups) : 1)
@@ -628,7 +631,7 @@ function enhance(
   }
 
   function renderFacts(row: Row, facts: HtmlColumn[]) {
-    const factsKey = facts.map((column) => column.id).join()
+    const factsKey = facts.map((column) => column.index).join()
     if (row.factsKey !== factsKey) {
       row.factsKey = factsKey
       const factRows = facts.map((column) => {
@@ -650,7 +653,7 @@ function enhance(
   }
 
   function renderDetails(row: Row, details: HtmlColumn[], groups: Groups) {
-    const detailsKey = details.map((column) => column.id).join()
+    const detailsKey = details.map((column) => column.index).join()
     if (row.detailsKey !== detailsKey) {
       row.detailsKey = detailsKey
       const items = details.map((column, index) => {
@@ -769,6 +772,8 @@ function enhance(
     keepingFocus(table, () => {
       renderColgroup(groups)
       renderHeader(groups)
+      for (const cell of banners.keys()) setColSpan(cell, colgroup.children.length)
+      for (const row of extraHeaders) renderCells(row, groups)
       for (const row of rows) renderRow(row, groups)
       for (const footer of footers) renderCells(footer, groups)
     })
@@ -802,8 +807,8 @@ function enhance(
   }
 
   function fillMeasureTable() {
-    const head = shallowCopy(table.tHead!)
-    const headRow = copyRow(headerRow!, headerCells, (index) => itemAt(headerHolders, index).node)
+    const headCopy = shallowCopy(head)
+    const headRow = copyRow(headerRow, headerCells, (index) => itemAt(headerHolders, index).node)
     const headCells = [...headRow.cells]
     for (const [index, column] of measuredColumns.entries()) itemAt(headCells, index).dataset.pleatColumn = column.id
     const expander = element("th")
@@ -813,7 +818,8 @@ function enhance(
     sampleButton.dataset.slot = "pleat-table-expand"
     expander.append(sampleButton)
     headRow.append(expander)
-    head.append(headRow)
+    headCopy.append(headRow)
+    for (const row of extraHeaders) headCopy.append(copyRow(row.element, row.cells, (index) => itemAt(row.cells, index)))
 
     const bodies = [...table.tBodies].map((body) => {
       const copy = shallowCopy(body)
@@ -823,49 +829,129 @@ function enhance(
       return copy
     })
     const foot = table.tFoot && shallowCopy(table.tFoot)
-    for (const footer of footers) foot!.append(copyRow(footer.element, footer.cells, (index) => itemAt(footer.cells, index)))
-    measureTable.replaceChildren(head, ...bodies, ...(foot ? [foot] : []))
+    for (const footer of footers) foot?.append(copyRow(footer.element, footer.cells, (index) => itemAt(footer.cells, index)))
+    measureTable.replaceChildren(headCopy, ...bodies, ...(foot ? [foot] : []))
+  }
+
+  // A detached row may be reinserted later. Give it back the same markup as on destroy.
+  function releaseCells(row: RowCells) {
+    row.expandCell.remove()
+    unlabelColumnCells(row.cells)
+    for (const cell of row.cells) {
+      restoreVisibility(cell)
+      setColSpan(cell, 1)
+    }
+  }
+
+  function releaseRow(row: Row) {
+    adoptCellEdits(row)
+    row.card.remove()
+    row.detailsRow.remove()
+    for (const holder of row.holders) unwrap(holder)
+    row.cursor.restore()
+    if (expanded.delete(row.element)) row.element.setAttribute("data-expanded", row.serverExpanded ?? "")
+    else row.element.removeAttribute("data-expanded")
+    releaseCells(row)
+  }
+
+  function releaseHeaders() {
+    for (const row of extraHeaders) releaseCells(row)
+    for (const [cell, span] of banners) setColSpan(cell, span)
+    banners.clear()
   }
 
   function collectRows() {
-    const known = new Map(rows.map((row) => [row.element, row]))
-    const knownFooters = new Map(footers.map((footer) => [footer.element, footer]))
+    // Replacing a row's contents also removes its expander. Re-read the new cells.
+    const intact = (row: RowCells) => row.expandCell.parentElement === row.element
+    const known = new Map(rows.filter(intact).map((row) => [row.element, row]))
+    const knownFooters = new Map(footers.filter(intact).map((footer) => [footer.element, footer]))
     const nextBody = bodyRows()
     const nextFooter = footerRows()
     assertRows([...nextBody.filter((tr) => !known.has(tr)), ...nextFooter.filter((tr) => !knownFooters.has(tr))])
-    const kept = new Set(nextBody)
-    for (const row of rows) if (!kept.has(row.element)) row.detailsRow.remove()
-    rows = nextBody.map((tr) => known.get(tr) ?? readRow(tr))
-    footers = nextFooter.map((tr) => knownFooters.get(tr) ?? readFooterRow(tr))
+    // Run custom factories before mutating any rows. A failed refresh can then be retried.
+    const nextRows = nextBody.map((tr) => known.get(tr) ?? { tr, expandButton: createExpandButton() })
+    // Only one-to-one filters fold with the columns. A banner spans the current grid.
+    releaseHeaders()
+    const secondary = [...head.rows].slice(1)
+    extraHeaders = secondary.filter(matchesColumns).map(readCells)
+    for (const tr of secondary) {
+      const cell = tr.cells.item(0)
+      if (cell && isMessageRow(tr)) banners.set(cell, cell.colSpan)
+    }
+    const kept = new Set(nextRows)
+    for (const row of rows) if (!kept.has(row)) releaseRow(row)
+    for (const footer of footers) if (!intact(footer) || !nextFooter.includes(footer.element)) releaseCells(footer)
+    rows = nextRows.map((row) => "tr" in row ? readRow(row) : row)
+    footers = nextFooter.map((tr) => knownFooters.get(tr) ?? readCells(tr))
   }
 
   function observeRows() {
+    if (destroyed) return
     mutations.observe(table, { childList: true })
-    for (const section of [...table.tBodies, ...(table.tFoot ? [table.tFoot] : [])]) {
+    for (const section of [head, ...table.tBodies, ...(table.tFoot ? [table.tFoot] : [])]) {
       mutations.observe(section, { childList: true })
     }
   }
 
-  collectRows()
-  fillMeasureTable()
-  const observer = observePleatLayout({
-    container,
-    measureElement: measureTable,
-    columns,
-    keepWidest: options.keepWidest ?? true,
-    onChange: onLayout,
-  })
+  function restoreMarkup() {
+    releaseHeaders()
+    for (const row of rows) releaseRow(row)
+    for (const footer of footers) releaseCells(footer)
+    stackedHeader.remove()
+    unlabelColumnCells(headerCells)
+    for (const holder of headerHolders) {
+      unwrap(holder)
+      restoreVisibility(holder.home)
+      setColSpan(holder.home, 1)
+    }
+    if (titleHeaderLabel === null) titleHeader.removeAttribute("aria-label")
+    else titleHeader.setAttribute("aria-label", titleHeaderLabel)
+    expanderHeader.remove()
+    colgroup.remove()
+    insertColumnGroups(table, ...serverColgroups)
+    measureHost.remove()
+    tableStyles.restore()
+    containerStyles.restore()
+    delete table.dataset.layout
+    delete container.dataset.layout
+  }
+
+  let observer: ReturnType<typeof observePleatLayout>
+  try {
+    collectRows()
+    fillMeasureTable()
+    observer = observePleatLayout({
+      container,
+      measureElement: measureTable,
+      columns,
+      keepWidest: options.keepWidest ?? true,
+      onChange: onLayout,
+    })
+  } catch (error) {
+    restoreMarkup()
+    throw error
+  }
   table.addEventListener("click", onRowClick)
   table.addEventListener("keydown", onKeyDown)
   observeRows()
 
-  // Content written straight into a cell, like td.textContent = "…", either replaced the content Pleat
-  // placed there or sits beside it while the cell is folded. Either way it is the cell's new content.
   function adoptCellEdits(row: Row) {
-    for (const holder of row.holders) {
-      const written = [...holder.home.childNodes].filter((node) => node !== holder.node && node !== row.card)
-      if (written.length) holder.node.replaceChildren(...written)
-      else if (!holder.node.parentNode) holder.node.replaceChildren()
+    for (const { home, node, marker } of row.holders) {
+      const anchor = marker ?? node
+      if (anchor.parentNode !== home) {
+        // Replacing or clearing the cell also removed its anchor.
+        node.replaceChildren(...home.childNodes)
+        home.append(anchor)
+        continue
+      }
+      // Move only new siblings, keeping existing controls and their focus intact.
+      while (anchor.previousSibling) node.prepend(anchor.previousSibling)
+      let sibling = anchor.nextSibling
+      while (sibling) {
+        const next = sibling.nextSibling
+        if (sibling !== row.card) node.append(sibling)
+        sibling = next
+      }
     }
   }
 
@@ -874,7 +960,9 @@ function enhance(
     mutations.disconnect()
     try {
       collectRows()
-      for (const row of rows) adoptCellEdits(row)
+      keepingFocus(table, () => {
+        for (const row of rows) adoptCellEdits(row)
+      })
       fillMeasureTable()
       const before = layout
       observer.update()
@@ -908,40 +996,7 @@ function enhance(
       mutations.disconnect()
       table.removeEventListener("click", onRowClick)
       table.removeEventListener("keydown", onKeyDown)
-      for (const row of rows) {
-        row.card.remove()
-        row.detailsRow.remove()
-        for (const holder of row.holders) unwrap(holder)
-        row.cursor.restore()
-        // Open rows keep the attribute, so a remount after a page cache or htmx swap reopens them.
-        if (!expanded.has(row.element)) row.element.removeAttribute("data-expanded")
-        else row.element.setAttribute("data-expanded", row.serverExpanded ?? "")
-      }
-      for (const row of [...rows, ...footers]) {
-        row.expandCell.remove()
-        unlabelColumnCells(row.cells)
-        for (const cell of row.cells) {
-          restoreVisibility(cell)
-          setColSpan(cell, 1)
-        }
-      }
-      stackedHeader.remove()
-      unlabelColumnCells(headerCells)
-      for (const holder of headerHolders) {
-        unwrap(holder)
-        restoreVisibility(holder.home)
-        setColSpan(holder.home, 1)
-      }
-      if (titleHeaderLabel === null) titleHeader.removeAttribute("aria-label")
-      else titleHeader.setAttribute("aria-label", titleHeaderLabel)
-      expanderHeader.remove()
-      colgroup.remove()
-      insertColumnGroups(table, ...serverColgroups)
-      measureHost.remove()
-      tableStyles.restore()
-      containerStyles.restore()
-      delete table.dataset.layout
-      delete container.dataset.layout
+      restoreMarkup()
       mountedTables.delete(container)
     },
   }

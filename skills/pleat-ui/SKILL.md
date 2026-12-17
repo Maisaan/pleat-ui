@@ -11,7 +11,7 @@ Pleat measures a table's columns and picks a layout for the available width:
 - `collapsed`: optional columns that don't fit move into row details, opened per row.
 - `stacked`: required columns sit under the title; all optional columns move into details.
 
-Full docs as Markdown: https://maisaan.github.io/pleat-ui/llms.txt
+Full docs as Markdown: https://maisaan.github.io/pleat-ui/llms-full.txt
 
 ## 1. Pick the package
 
@@ -22,7 +22,7 @@ Full docs as Markdown: https://maisaan.github.io/pleat-ui/llms.txt
 | Server-rendered HTML (ASP.NET, Rails, Django, Laravel), no framework | Download https://maisaan.github.io/pleat-ui/pleat/pleat.min.js, load it with a `<script>` tag and wrap the table in `<div data-pleat>` | https://maisaan.github.io/pleat-ui/docs/html.md |
 | Another framework, or custom markup | `npx shadcn@latest add https://maisaan.github.io/pleat-ui/r/table-core.json` | https://maisaan.github.io/pleat-ui/docs/core.md |
 
-The shadcn items need a React 19, Tailwind CSS v4 and shadcn/ui project. Check `components.json` first. If it has a `@pleat` registry, use `npx shadcn@latest add @pleat/table` instead of the URL.
+The React components need React 19, Tailwind CSS v4 and shadcn/ui. The hook only needs React. The core and HTML modules have no runtime dependencies. Check `components.json` first. If it has a `@pleat` registry, use `npx shadcn@latest add @pleat/table` instead of the URL.
 
 Pagination is a separate item: `table-pagination` (TanStack only).
 
@@ -50,11 +50,13 @@ Priority: lower numbers stay visible longer. Columns without a priority fold fir
 ## 3. Wire it up (TanStack)
 
 ```tsx
-import { createColumnHelper, tableFeatures, useTable } from "@tanstack/react-table"
+"use client"
+
+import { createColumnHelper, useTable } from "@tanstack/react-table"
 import { PleatTable, pleatTableFeatures } from "@/components/pleat-table"
 
-const features = tableFeatures({ ...pleatTableFeatures })
-const columnHelper = createColumnHelper<typeof features, Issue>()
+type Issue = { id: string; title: string; status: string; assignee: string }
+const columnHelper = createColumnHelper<typeof pleatTableFeatures, Issue>()
 const columns = columnHelper.columns([
   columnHelper.accessor("title", { header: "Issue" }),
   columnHelper.accessor("status", { header: "Status", enableHiding: false }),
@@ -63,16 +65,17 @@ const columns = columnHelper.columns([
 const getRowId = (issue: Issue) => issue.id
 
 export function IssueTable({ issues }: { issues: Issue[] }) {
-  const table = useTable({ features, columns, data: issues, getRowId })
+  const table = useTable({ features: pleatTableFeatures, columns, data: issues, getRowId })
   return <PleatTable table={table} />
 }
 ```
 
-Always spread `pleatTableFeatures` into the features. Add other TanStack features beside it.
+Pass `pleatTableFeatures` directly for basic tables. For extra features, spread it into `tableFeatures({ ...pleatTableFeatures, ... })` and use the combined features in both the column helper and the table.
 
 ## Rules
 
-- Use a stable `getRowId` (a record ID, not the index). Open rows and selection follow it.
+- For `PleatTableView`, string or numeric `row.id` works automatically. Other keys require `getRowId`. Expansion IDs are strings.
+- With TanStack, use a stable `getRowId` (a record ID, not the index). Open rows and selection follow it.
 - Define `columns` outside the component or in `useMemo`.
 - Replace edited records with new objects; never mutate them in place.
 - Use `memoRowCell(record => …)` only for cells that read nothing but the record. Selection checkboxes and anything reading table state use a regular `cell`.
@@ -94,7 +97,7 @@ Always spread `pleatTableFeatures` into the features. Add other TanStack feature
 - Every body and footer row needs one cell per column. No `rowspan`, header groups or `colspan` totals rows.
 - Style the table by class or element, never by `#id > table`: the hidden measuring copy must match.
 - `Pleat.getPleatTable(container)` returns `layout`, `refresh()`, `resetWidths()`, `isExpanded(tr)`, `setExpanded(tr, open)` and `destroy()`. Rows fire a cancelable `pleat:toggle` event.
-- With htmx history, destroy tables on `htmx:beforeHistorySave`.
+- With htmx history, destroy tables on `htmx:beforeHistorySave` and finish the handler with `queueMicrotask(() => Pleat.mountPleatTables())` so partial swaps keep tables interactive.
 - Full reference: https://maisaan.github.io/pleat-ui/docs/html.md, including the common patterns (stripes, filters, sorting).
 
 ## Verify

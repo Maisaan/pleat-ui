@@ -14,7 +14,7 @@ async function openPagesBuild(t, pageOptions) {
   const errors = []
   page.on("pageerror", (error) => errors.push(error.message))
   page.on("console", (msg) => {
-    if (msg.type() === "error") errors.push(msg.text())
+    if (msg.type() === "error" || (msg.type() === "warning" && msg.text().startsWith("Pleat:"))) errors.push(msg.text())
   })
   await page.route("**/*", (route) => {
     const url = route.request().url()
@@ -38,7 +38,7 @@ test("React and TanStack tables stay interactive across layout changes", async (
   assert.equal(await handle.getAttribute("aria-valuenow"), await handle.getAttribute("aria-valuemax"))
 
   await page.goto(base + "/docs/react/")
-  const table = page.locator('[data-slot="pleat-table"]')
+  const table = page.locator('[data-slot="pleat-table"][data-layout]')
   await table.getByRole("button", { name: "Show details" }).first().click()
   const details = table.locator('[data-slot="pleat-table-details"]')
   assert.match(await details.innerText(), /Payments/)
@@ -52,7 +52,7 @@ test("React and TanStack tables stay interactive across layout changes", async (
   await page.getByText("components/pleat-table-view.tsx", { exact: true }).first().waitFor()
 
   await page.goto(base + "/docs/concepts/")
-  const modes = page.locator('[data-slot="pleat-table"]')
+  const modes = page.locator('[data-slot="pleat-table"][data-layout]')
   await page.locator('[data-slot="pleat-table"][data-layout="stacked"]').waitFor()
   assert.deepEqual(await modes.evaluateAll((tables) => tables.map((t) => t.dataset.layout)), ["table", "collapsed", "stacked"])
 
@@ -76,7 +76,8 @@ test("React and TanStack tables stay interactive across layout changes", async (
   const selected = pinned.locator('tbody[data-state="selected"]')
   await pinned.getByRole("checkbox").nth(1).click()
   await selected.waitFor()
-  await page.keyboard.press("Escape")
+  // WebKit does not focus a button on mouse click. Exercise Escape from the selected row.
+  await selected.getByRole("checkbox").press("Escape")
   await selected.waitFor({ state: "detached" })
   await pinned.getByRole("combobox").selectOption("age")
   await pinned.getByRole("button", { name: "Sort descending" }).click()
@@ -102,7 +103,7 @@ test("the phone demo scales the table so every layout is reachable", async (t) =
   const { page, errors } = await openPagesBuild(t, { viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true })
   await page.goto(base + "/")
   const ruler = page.getByRole("slider", { name: "Table width" })
-  const table = page.locator('[data-slot="pleat-table"]')
+  const table = page.locator('[data-slot="pleat-table"][data-layout]')
   await table.and(page.locator('[data-layout="collapsed"]')).waitFor()
   await ruler.press("End")
   await table.and(page.locator('[data-layout="table"]')).waitFor()
@@ -115,28 +116,56 @@ test("the phone demo scales the table so every layout is reachable", async (t) =
   assert.deepEqual(errors, [])
 })
 
-test("unchanged rows skip both render passes while shared TanStack state stays live", async (t) => {
+async function openFixture(t, entry, { viewport, styles = false, beforeMount } = {}) {
   const { build } = await import("vite")
   const [bundle] = await build({
     configFile: false,
     logLevel: "error",
     resolve: { tsconfigPaths: true },
     define: { "process.env.NODE_ENV": '"production"' },
-    build: { write: false, lib: { entry: "tests/render.tsx", formats: ["iife"], name: "fixture" } },
+    build: { write: false, lib: { entry, formats: ["iife"], name: "fixture" } },
   })
   const browser = await chromium.launch()
   t.after(() => browser.close())
-  const page = await browser.newPage()
+  const page = await browser.newPage({ viewport })
   page.setDefaultTimeout(5000)
+  const errors = []
+  page.on("pageerror", (error) => errors.push(error.message))
+  page.on("console", (message) => {
+    if (message.type() === "error" || (message.type() === "warning" && message.text().startsWith("Pleat"))) {
+      errors.push(message.text())
+    }
+  })
+  await beforeMount?.(page)
+  if (styles) {
+    const css = readdirSync("dist/client/assets").filter((file) => file.endsWith(".css"))
+    for (const file of css) await page.addStyleTag({ path: "dist/client/assets/" + file })
+  }
   await page.addScriptTag({ content: bundle.output[0].code })
+  return { page, errors }
+}
+
+test("unchanged rows skip both render passes while shared TanStack state stays live", async (t) => {
+  const { page, errors } = await openFixture(t, "tests/render.tsx")
   await page.waitForFunction(() => document.querySelectorAll("colgroup").length === 2)
   const counts = () => page.evaluate(() => window.renders)
   assert.deepEqual(await counts(), { plain: 100, pure: 100, reactive: 100 })
   await page.getByText("Parent 0").click()
   await page.getByText("Parent 1").waitFor()
   assert.deepEqual(await counts(), { plain: 100, pure: 100, reactive: 100 })
+  const untouched = await page.locator("#plain [data-slot=pleat-measure] tbody tr").last().elementHandle()
+  await untouched.evaluate((row) => {
+    customElements.define("connection-probe", class extends HTMLElement {
+      connectedCallback() { window.connections++ }
+    })
+    window.connections = 0
+    row.cells[0].append(document.createElement("connection-probe"))
+  })
   await page.getByText("Edit").click()
   await page.locator("#plain tbody").first().getByText("Grace").waitFor()
+  await page.locator("#plain [data-slot=pleat-measure] tbody tr").first().getByText("Grace").waitFor({ state: "attached" })
+  assert.ok(await untouched.evaluate((row) => row.isConnected), "an edit leaves other measured rows intact")
+  assert.equal(await page.evaluate(() => window.connections), 1, "an edit never detaches the measuring tree")
   const rows = page.locator("#tanstack [data-slot=table-container] tbody")
   await rows.first().getByText("Grace").waitFor()
   assert.deepEqual(await counts(), { plain: 102, pure: 102, reactive: 200 })
@@ -151,31 +180,18 @@ test("unchanged rows skip both render passes while shared TanStack state stays l
   await page.getByText("Reverse").click()
   await rows.last().getByText("Grace").waitFor()
   assert.equal((await counts()).pure, 102)
+  assert.deepEqual(errors, [])
 })
 
 test("PleatTable measures only the shown page and keeps the widest width until the data changes", async (t) => {
-  const { build } = await import("vite")
-  const [bundle] = await build({
-    configFile: false,
-    logLevel: "error",
-    resolve: { tsconfigPaths: true },
-    define: { "process.env.NODE_ENV": '"production"' },
-    build: { write: false, lib: { entry: "tests/widths.tsx", formats: ["iife"], name: "fixture" } },
-  })
-  const browser = await chromium.launch()
-  t.after(() => browser.close())
-  const page = await browser.newPage({ viewport: { width: 1200, height: 800 } })
-  page.setDefaultTimeout(5000)
-  const errors = []
-  page.on("pageerror", (error) => errors.push(error.message))
-  await page.addScriptTag({ content: bundle.output[0].code })
+  const { page, errors } = await openFixture(t, "tests/widths.tsx", { viewport: { width: 1200, height: 800 } })
   await page.waitForFunction(() => document.querySelector("#paged colgroup"))
 
   const settle = () => page.evaluate(async () => {
     for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame)
   })
   const ownerWidth = () => page.evaluate(() => parseFloat(document.querySelectorAll("#paged colgroup col")[1].style.width))
-  const measuredRows = () => page.evaluate(() => document.querySelectorAll("#paged form tbody tr").length)
+  const measuredRows = () => page.locator("#paged [data-slot=pleat-measure] tbody tr").count()
   const act = async (run) => {
     await page.evaluate(run)
     await settle()
@@ -200,25 +216,7 @@ test("PleatTable measures only the shown page and keeps the widest width until t
 })
 
 test("PleatTable aligns, styles rows and lays out fields as options ask", async (t) => {
-  const { build } = await import("vite")
-  const [bundle] = await build({
-    configFile: false,
-    logLevel: "error",
-    resolve: { tsconfigPaths: true },
-    define: { "process.env.NODE_ENV": '"production"' },
-    build: { write: false, lib: { entry: "tests/fields.tsx", formats: ["iife"], name: "fixture" } },
-  })
-  const browser = await chromium.launch()
-  t.after(() => browser.close())
-  const page = await browser.newPage({ viewport: { width: 1200, height: 800 } })
-  page.setDefaultTimeout(5000)
-  const errors = []
-  page.on("pageerror", (error) => errors.push(error.message))
-  page.on("console", (message) => message.type() === "warning" && message.text().startsWith("Pleat") && errors.push(message.text()))
-  // The fixture has no stylesheet of its own; the site build includes every registry class.
-  const css = readdirSync("dist/client/assets").filter((file) => file.endsWith(".css"))
-  for (const file of css) await page.addStyleTag({ path: "dist/client/assets/" + file })
-  await page.addScriptTag({ content: bundle.output[0].code })
+  const { page, errors } = await openFixture(t, "tests/fields.tsx", { viewport: { width: 1200, height: 800 }, styles: true })
   const table = page.locator("#fields")
   await page.waitForFunction(() => document.querySelector("#fields colgroup"))
   const layout = () => table.getAttribute("data-layout")
@@ -274,21 +272,7 @@ test("PleatTable aligns, styles rows and lays out fields as options ask", async 
 })
 
 test("row expansion can be controlled by the view's props or TanStack's expanding state", async (t) => {
-  const { build } = await import("vite")
-  const [bundle] = await build({
-    configFile: false,
-    logLevel: "error",
-    resolve: { tsconfigPaths: true },
-    define: { "process.env.NODE_ENV": '"production"' },
-    build: { write: false, lib: { entry: "tests/expansion.tsx", formats: ["iife"], name: "fixture" } },
-  })
-  const browser = await chromium.launch()
-  t.after(() => browser.close())
-  const page = await browser.newPage({ viewport: { width: 800, height: 800 } })
-  page.setDefaultTimeout(5000)
-  const errors = []
-  page.on("pageerror", (error) => errors.push(error.message))
-  await page.addScriptTag({ content: bundle.output[0].code })
+  const { page, errors } = await openFixture(t, "tests/expansion.tsx", { viewport: { width: 800, height: 800 } })
   await page.waitForFunction(() => document.querySelector("#controlled colgroup") && document.querySelector("#tanstack colgroup"))
 
   const controlled = page.locator("#controlled")
@@ -307,6 +291,9 @@ test("row expansion can be controlled by the view's props or TanStack's expandin
   await page.waitForFunction(() => !document.querySelector("#controlled tr[data-expanded]"))
 
   const tanstack = page.locator("#tanstack")
+  await tanstack.getByRole("button", { name: "Clear selection" }).click()
+  await tanstack.locator('tbody[data-state="selected"]').waitFor({ state: "detached" })
+  assert.deepEqual(await page.evaluate(() => window.expandingTable.store.state.rowSelection), {})
   const state = () => page.evaluate(() => window.expandingTable.store.state.expanded)
   await page.evaluate(() => window.expandingTable.setExpanded({ 1: true }))
   await page.waitForFunction(() => document.querySelector("#tanstack tr[data-expanded]"))
@@ -370,4 +357,197 @@ test("browser core handles rotation, equal-total width swaps and synchronous ren
     return { errors, events }
   })
   assert.deepEqual(result, { errors: [], events: ["collapsed", "stacked", "table"] })
+})
+
+test("published docs links reach the right pages, sections and downloads", async (t) => {
+  const { page, errors } = await openPagesBuild(t)
+  const index = readFileSync("dist/client/llms.txt", "utf8")
+  const full = readFileSync("dist/client/llms-full.txt", "utf8")
+  for (const file of readdirSync("src/content/docs").filter((name) => name.endsWith(".mdx"))) {
+    const slug = file === "index.mdx" ? "/docs" : "/docs/" + file.slice(0, -4)
+    const markdown = readFileSync(`dist/client${slug}.md`, "utf8")
+    assert.ok(index.includes(slug + ".md)"), file)
+    assert.ok(full.includes(markdown.trim()), file)
+    assert.doesNotMatch(markdown, /@\/registry\/|<ComponentPreview|<Installation /)
+    await page.goto(base + slug + "/")
+    const links = await page.locator("article a").evaluateAll((anchors) => anchors.map((a) => a.href))
+    for (const link of links) {
+      if (!link.startsWith(base + "/")) continue
+      const [path, hash] = link.slice(base.length).split("#")
+      const target = "dist/client" + path.replace(/\/$/, "/index.html")
+      assert.ok(existsSync(target), `${file} links to missing ${link}`)
+      if (hash) assert.ok(readFileSync(target, "utf8").includes(`id="${hash}"`), `${file} links to missing ${link}`)
+    }
+  }
+  assert.deepEqual(errors, [])
+})
+
+test("measuring radio buttons with an explicit form owner preserves the visible selection", async (t) => {
+  const { page, errors } = await openFixture(t, "tests/radios.tsx", { styles: true })
+  await page.locator("colgroup").waitFor({ state: "attached" })
+  const choice = () => page.locator("#order").evaluate((form) => new FormData(form).getAll("pick"))
+  assert.deepEqual(await choice(), ["a"])
+  const width = () => page.locator("colgroup col").last().evaluate((column) => parseFloat(column.style.width))
+  const initial = await width()
+  const b = page.getByRole("radio", { name: "b", exact: true })
+  await b.check()
+  await page.getByText("Refresh", { exact: true }).click()
+  await page.locator('[data-slot="pleat-measure"] tbody tr').nth(2).waitFor({ state: "attached" })
+  const refreshed = await width()
+  assert.ok(refreshed > initial)
+  // Only the nested cell consumes the context update. The table itself doesn't rerender.
+  await page.getByText("Show more").click()
+  await page.waitForFunction((previous) => {
+    const column = document.querySelector("colgroup col:last-child")
+    return parseFloat(column.style.width) > previous
+  }, refreshed)
+  assert.equal(await b.isChecked(), true)
+  assert.deepEqual(await choice(), ["b"])
+  assert.deepEqual(await page.locator("#order").evaluate((form) => new FormData(form).getAll("extra")), ["a"])
+  assert.equal(await page.locator("#order").evaluate((form) => form.elements.length), 4)
+  await page.getByRole("radio", { name: "Extra b" }).check()
+  assert.deepEqual(await page.locator("#order").evaluate((form) => [...new FormData(form)]), [["pick", "b"], ["extra", "b"]])
+  await page.locator("#order").evaluate((form) => form.reset())
+  assert.deepEqual(await choice(), ["a"])
+  assert.deepEqual(errors, [])
+})
+
+test("cells can measure themselves in a layout effect", async (t) => {
+  const { page, errors } = await openFixture(t, "tests/radios.tsx", { styles: true })
+  const width = await page.locator("colgroup col").nth(1).evaluate((col) => parseFloat(col.style.width))
+  assert.ok(width >= 200, `expected room for a 200px cell, measured ${width}px`)
+  assert.deepEqual(errors, [])
+})
+
+test("mounting a checked radio in a folded measurement cell leaves the external group alone", async (t) => {
+  const { page, errors } = await openFixture(t, "tests/radios.tsx", { styles: true, viewport: { width: 250, height: 650 } })
+  await page.locator('[data-layout="stacked"]').first().waitFor()
+  const value = () => page.locator("#order").evaluate((form) => new FormData(form).get("extra"))
+  assert.equal(await value(), "external")
+  await page.getByText("Show more").click()
+  await page.locator('[data-slot="pleat-measure"] input[name="extra"]').first().waitFor({ state: "attached" })
+  assert.equal(await value(), "external")
+  assert.deepEqual(errors, [])
+})
+
+test("a radio keeps the user's choice when the form owner changes or two commits run together", async (t) => {
+  const { page, errors } = await openFixture(t, "tests/radios.tsx", { styles: true })
+  const values = (id) => page.locator(id).evaluate((form) => [...new FormData(form)])
+  await page.getByRole("radio", { name: "b", exact: true }).check()
+  await page.getByRole("button", { name: "Move" }).click()
+  assert.deepEqual(await values("#second"), [["pick", "b"]])
+  await page.getByRole("button", { name: "Show and refresh" }).click()
+  assert.deepEqual(await values("#order"), [["extra", "a"]])
+  assert.deepEqual(await values("#second"), [["pick", "b"]])
+  assert.deepEqual(errors, [])
+})
+
+test("measurement follows wrapper styles added and removed after mount", async (t) => {
+  const { page, errors } = await openFixture(t, "tests/radios.tsx", { styles: true })
+  const column = page.locator("colgroup col").last()
+  const initial = await column.evaluate((col) => parseFloat(col.style.width))
+  const style = await page.addStyleTag({ content: '.orders[data-slot="pleat-table"] [data-pleat-column="label"] { padding-inline: 90px }' })
+  await page.waitForFunction((w) => parseFloat(document.querySelector("colgroup col:last-child").style.width) > w + 140, initial)
+  await style.evaluate((node) => node.remove())
+  await page.waitForFunction((w) => parseFloat(document.querySelector("colgroup col:last-child").style.width) === w, initial)
+  const url = "http://pleat.test/density.css"
+  await page.route(url, (route) => route.fulfill({
+    contentType: "text/css",
+    body: '.orders [data-pleat-column="label"] { padding-inline: 50px }',
+  }))
+  await page.addStyleTag({ url })
+  await page.waitForFunction((w) => parseFloat(document.querySelector("colgroup col:last-child").style.width) > w + 65, initial)
+  assert.deepEqual(errors, [])
+})
+
+test("linked styles apply on the first layout and are never refetched on unrelated changes", async (t) => {
+  let requests = 0
+  const { page, errors } = await openFixture(t, "tests/measurement.tsx", {
+    async beforeMount(page) {
+      await page.route("http://pleat.test/**", async (route) => {
+        const path = new URL(route.request().url()).pathname
+        if (path === "/pending.css") return
+        if (path === "/") return route.fulfill({ contentType: "text/html", body: '<!doctype html><link rel="stylesheet" href="/table.css"><body></body>' })
+        requests++
+        await route.fulfill({
+          contentType: "text/css",
+          headers: { "cache-control": "no-store" },
+          body: ".summary { position: absolute } td { --gap: 42px; padding: 0 var(--gap) }",
+        })
+      })
+      await page.goto("http://pleat.test/")
+      await page.evaluate(() => document.head.insertAdjacentHTML("beforeend", '<link rel="stylesheet" href="/pending.css">'))
+    },
+  })
+  const width = () => page.locator("colgroup col").last().evaluate((node) => parseFloat(node.style.width))
+  const initial = await width()
+  assert.ok(initial >= 84 && initial < 120, String(initial))
+  await page.addStyleTag({ content: "body { overflow: hidden }" })
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))))
+  assert.equal(await width(), initial)
+  const toggle = page.getByRole("button", { name: "Toggle" })
+  await toggle.click()
+  await page.getByText("Loading").waitFor()
+  await toggle.click()
+  await page.locator('[data-slot="pleat-table"][data-layout]').waitFor()
+  assert.equal(await width(), initial)
+  assert.equal(requests, 1)
+  assert.deepEqual(errors, [])
+})
+
+test("a detached container and an iframe both measure in their own document", async (t) => {
+  for (const frame of [false, true]) {
+    const { page, errors } = await openFixture(t, "tests/measurement.tsx", {
+      async beforeMount(page) {
+        if (frame) await page.setContent("<iframe></iframe>")
+        await page.evaluate((frame) => {
+          if (!frame) location.hash = "detached"
+          const target = document.querySelector("iframe")?.contentDocument ?? document
+          target.head.insertAdjacentHTML("beforeend", "<style>#mount { width: 70px } .summary { white-space: nowrap }</style>")
+        }, frame)
+      },
+    })
+    const scope = frame ? page.frameLocator("iframe") : page
+    await scope.locator('[data-slot="pleat-table"][data-layout]:not([data-layout="table"])').waitFor()
+    assert.deepEqual(errors, [])
+  }
+})
+
+test("measurement follows body styles, CSSOM rules and adopted sheets", async (t) => {
+  const { page, errors } = await openFixture(t, "tests/radios.tsx", { styles: true })
+  const initial = await page.locator("colgroup col").last().evaluate((col) => parseFloat(col.style.width))
+  const expectGrowth = (amount) => page.waitForFunction((minimum) =>
+    parseFloat(document.querySelector("colgroup col:last-child").style.width) > minimum, initial + amount)
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML("beforeend", '<section><style id="density">[data-density=compact] td { padding-inline: 60px }</style></section>')
+  })
+  await expectGrowth(45)
+  await page.evaluate(() => document.getElementById("density").sheet.insertRule("td { padding-inline: 100px !important }"))
+  await expectGrowth(120)
+  await page.evaluate(() => {
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync("td { padding-inline: 150px !important }")
+    document.adoptedStyleSheets = [sheet]
+  })
+  await expectGrowth(220)
+  assert.deepEqual(errors, [])
+})
+
+test("a cross-origin stylesheet can finish after mount without retaining unstyled widths", async (t) => {
+  const { page, errors } = await openFixture(t, "tests/measurement.tsx", {
+    async beforeMount(page) {
+      const url = "http://pleat.test/external.css"
+      await page.route(url, (route) => route.fulfill({
+        contentType: "text/css",
+        headers: { "cache-control": "no-store" },
+        body: ".summary { position: absolute } td { padding-inline: 35px }",
+      }))
+      await page.addStyleTag({ url })
+    },
+  })
+  await page.waitForFunction(() => {
+    const width = parseFloat(document.querySelector("colgroup col:last-child")?.style.width)
+    return width >= 70 && width < 100
+  })
+  assert.deepEqual(errors, [])
 })

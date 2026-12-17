@@ -34,10 +34,10 @@ type RowCheckboxProps = { row: RowSelection; label: string }
 
 export function SelectRowCheckbox({ row, label }: RowCheckboxProps) {
   // Read the live flag before comparing props. The row itself can stay the same across clicks.
-  return <RowCheckbox row={row} label={label} isSelected={row.getIsSelected()} />
+  return <MemoRowCheckbox row={row} label={label} isSelected={row.getIsSelected()} />
 }
 
-const RowCheckbox = memo(function RowCheckbox({
+const MemoRowCheckbox = memo(function RowCheckbox({
   row,
   label,
   isSelected,

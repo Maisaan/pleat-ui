@@ -11,9 +11,9 @@ Pleat measures your columns and picks one of three layouts for the available wid
 
 | Layout | When | Result |
 | --- | --- | --- |
-| `table` | Every column fits. | A normal table. |
+| `table` | Every non-panel column fits. | A normal table. |
 | `collapsed` | Some optional columns don't fit. | They move into row details. Rows with folded values get an expand button. |
-| `stacked` | Required and pinned columns don't fit beside the title at its `minWidth`. | Required fields sit under the title. All optional fields move into details. |
+| `stacked` | The title, pinned and required fields plus any expander no longer fit. | Required fields sit under the title. All optional fields move into details. |
 
 ## Column roles
 
@@ -28,6 +28,8 @@ Each column has one role.
 | Details | Never shown as a column. Opens below the row at full width, in every layout. For notes, line items or a custom panel. | `meta.role: "details"` | `role: "details"` |
 
 ## Fold order
+
+For [HTML tables](/docs/html/#choose-what-folds), Pleat can infer roles and priorities from header text and position.
 
 Optional columns fold by `priority`. Lower numbers stay visible longer.
 
@@ -48,8 +50,14 @@ Columns pinned to the start stay beside the title.
 ## Widths
 
 - Pleat measures each column's header and cells in an invisible copy of the table.
-- Cells are measured on one line, so a column of long text measures its full length. Give it a fixed width so it wraps, or the `details` role.
+- Cells are measured on one line, so a column of long text measures its full length. Use a details panel for long content. A fixed width may clip text unless your cell styles allow wrapping.
 - `PleatTable` measures the current page and keeps each column's widest width until the data changes. Sorting, filtering and paging never shrink a column. A wider value on a new page can widen it.
 - Set a fixed `width` in pixels to skip measuring a column.
 - The title keeps up to `minWidth` pixels (180 by default) before other columns fold.
 - When widening, Pleat waits for 20 extra pixels before restoring a column. A scrollbar appearing can't make the layout flicker.
+
+## Keyboard and focus
+
+Tab to a control in the table. Enter or Space activates the expand button. Up and Down move between rows, and Home and End move to the first or last row. Text inputs, selects and other widgets keep their own navigation keys. With React selection enabled, Escape clears selection from a row control.
+
+Clicking plain row content toggles available details. Links, buttons, form controls and text selection keep their normal behavior. Give interactive cells accessible names and provide a plain text label when the column header contains only an icon.

@@ -23,12 +23,7 @@ export function snippets(watch: (path: string) => void) {
   const bash = (code: string) => ({ code, lang: "bash" as const })
 
   return {
-    installCore: bash(`npx shadcn@latest add ${REGISTRY_URL}/table-core.json`),
-    installHtml: bash(`npx shadcn@latest add ${REGISTRY_URL}/table-html.json`),
-    installHook: bash(`npx shadcn@latest add ${REGISTRY_URL}/use-pleat-layout.json`),
-    installReact: bash(`npx shadcn@latest add ${REGISTRY_URL}/table-react.json`),
-    installTable: bash(`npx shadcn@latest add ${REGISTRY_URL}/table.json`),
-    installPagination: bash(`npx shadcn@latest add ${REGISTRY_URL}/table-pagination.json`),
+    ...Object.fromEntries(SOURCE_ITEMS.map((item) => [item, bash(`npx shadcn@latest add ${REGISTRY_URL}/${item}.json`)])),
     installNamespaced: bash("npx shadcn@latest add @pleat/table"),
     registries: {
       code: JSON.stringify({ registries: { "@pleat": `${REGISTRY_URL}/{name}.json` } }, null, 2),
@@ -41,7 +36,7 @@ export function snippets(watch: (path: string) => void) {
   }
 }
 
-export type ExampleName = keyof ReturnType<typeof snippets>
+export type ExampleName = keyof ReturnType<typeof snippets> | RegistrySourceName
 
 const INSTALL_FOLDER: Record<string, string> = {
   "registry:component": "components",
@@ -56,7 +51,7 @@ type RegistryItem = {
   files: { path: string; type: string }[]
 }
 
-const SOURCE_ITEMS = ["table-core", "table-html", "table-react", "table", "table-pagination"] as const
+const SOURCE_ITEMS = ["table-core", "table-html", "use-pleat-layout", "table-react", "table", "table-pagination"] as const
 export type RegistrySourceName = typeof SOURCE_ITEMS[number]
 
 function highlight(code: string, lang: SnippetLang) {

@@ -1,4 +1,6 @@
-import { createColumnHelper, tableFeatures, useTable } from "@tanstack/react-table"
+"use client"
+
+import { createColumnHelper, useTable } from "@tanstack/react-table"
 
 import { memoRowCell, PleatTable, pleatTableFeatures } from "@/registry/new-york/blocks/pleat-table/components/pleat-table"
 
@@ -12,8 +14,7 @@ type Issue = {
   labels: string[]
 }
 
-const features = tableFeatures({ ...pleatTableFeatures })
-const columnHelper = createColumnHelper<typeof features, Issue>()
+const columnHelper = createColumnHelper<typeof pleatTableFeatures, Issue>()
 
 const columns = columnHelper.columns([
   columnHelper.accessor("title", { header: "Issue" }),
@@ -37,6 +38,6 @@ const sampleIssues: Issue[] = [
 ]
 
 export function TeamIssueTable({ issues = sampleIssues }: { issues?: Issue[] }) {
-  const table = useTable({ features, columns, data: issues, getRowId })
+  const table = useTable({ features: pleatTableFeatures, columns, data: issues, getRowId })
   return <PleatTable table={table} className="bg-background rounded-lg border" />
 }

@@ -11,7 +11,7 @@ import { REPO_URL } from "@/lib/site"
 
 const HEADING_ROOT_MARGIN = "-96px 0px -65% 0px"
 
-export function docsPage(slug: DocsSlug) {
+function docsPage(slug: DocsSlug) {
   const page = docsPages.find((candidate) => candidate.slug === slug)
   if (!page) throw new Error(`No docs page for ${slug}`)
   return page

@@ -33,7 +33,7 @@ export type DocsPageMeta = {
 type ParsedPage = DocsPageMeta & { tree: Root; headingIds: Set<string> }
 
 const SITE_DESCRIPTION =
-  "Responsive tables for React and TanStack Table. When columns stop fitting, less important ones fold into expandable row details instead of scrolling sideways. A headless core works in any framework."
+  "Responsive tables for HTML, React and TanStack Table. When columns stop fitting, less important ones fold into expandable row details instead of scrolling sideways. A headless core works in any framework."
 
 const mdxParser = unified().use(remarkParse).use(remarkMdx).use(remarkFrontmatter).use(remarkGfm)
 
@@ -91,7 +91,7 @@ function readDocs() {
       if (hash && !target.headingIds.has(hash)) throw new Error(`${page.source} links to missing heading ${url}`)
     })
   }
-  return { pages, byPath }
+  return pages
 }
 
 function attribute(element: MdxJsxFlowElement, name: string) {
@@ -102,11 +102,11 @@ function attribute(element: MdxJsxFlowElement, name: string) {
   return value
 }
 
-type Snippets = ReturnType<typeof snippets>
+type Snippets = Record<string, { code: string; lang: string }>
 
 function snippetCode(examples: Snippets, name: string | undefined, title?: string): Code {
-  const snippet = examples[name as keyof Snippets]
-  if (!snippet) throw new Error(`Unknown docs snippet ${name}`)
+  if (!name || !Object.hasOwn(examples, name)) throw new Error(`Unknown docs snippet ${name}`)
+  const snippet = examples[name]
   return { type: "code", lang: snippet.lang, meta: title ? `title="${title}"` : null, value: snippet.code.trimEnd() }
 }
 
@@ -118,16 +118,16 @@ function linkParagraph(text: string, url: string): Paragraph {
   return { type: "paragraph", children: [{ type: "text", value: text }, { type: "link", url, children: [{ type: "text", value: url }] }] }
 }
 
-// Agents get install commands and code, not live previews: each page's Usage section has the code they need.
+// Preserve the same copyable example in the Markdown version of each live preview.
 function elementToMarkdown(element: MdxJsxFlowElement, examples: Snippets): RootContent[] {
   switch (element.name) {
     case "CodeBlock":
       return [snippetCode(examples, attribute(element, "name"), attribute(element, "title"))]
     case "ComponentPreview":
-      return []
+      return [snippetCode(examples, attribute(element, "code"), attribute(element, "codeTitle"))]
     case "Installation":
       return [
-        snippetCode(examples, attribute(element, "command")),
+        snippetCode(examples, attribute(element, "item")),
         linkParagraph("To copy the files by hand, read them from ", `${REGISTRY_URL}/${attribute(element, "item")}.json`),
       ]
     default:
@@ -197,7 +197,7 @@ function llmsIndex(pages: ParsedPage[]) {
 }
 
 function agentFiles() {
-  const { pages } = readDocs()
+  const pages = readDocs()
   const examples = snippets(() => {})
   const markdown = pages.map((page) => [page.markdownPath, pageMarkdown(page, examples)] as const)
   return new Map<string, string>([
@@ -225,7 +225,7 @@ export function docsContent(): Plugin {
     },
     load(id) {
       if (id !== "\0virtual:docs") return
-      const { pages } = readDocs()
+      const pages = readDocs()
       for (const page of pages) this.addWatchFile(resolve(page.source))
       return `export default ${JSON.stringify(pages.map(pageMeta))}`
     },

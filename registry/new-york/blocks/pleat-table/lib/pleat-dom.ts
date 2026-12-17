@@ -20,20 +20,22 @@ const WIDTH_STYLES = [
 // A selector that only matches the visible table, like `.wrap > table td`, makes the copy measure
 // different widths, so cells overflow with no other sign.
 function warnIfCopyStyledDifferently(container: HTMLElement, measureElement: HTMLElement) {
-  const copy = measureElement.querySelector<HTMLElement>("[data-pleat-column]")
-  const id = copy?.dataset.pleatColumn
-  if (!copy || id === undefined) return
-  const visible = [...container.querySelectorAll<HTMLElement>(`[data-pleat-column="${CSS.escape(id)}"]`)]
-    .find((cell) => cell.tagName === copy.tagName && !measureElement.contains(cell))
-  if (!visible) return
-  const visibleStyle = getComputedStyle(visible)
-  const copyStyle = getComputedStyle(copy)
-  const differing = WIDTH_STYLES.filter((name) => visibleStyle.getPropertyValue(name) !== copyStyle.getPropertyValue(name))
-  if (!differing.length) return
-  console.warn(
-    `Pleat: column "${id}" is styled differently in the hidden copy Pleat measures (${differing.join(", ")}), ` +
-      "so its cells may overflow. Style the table by class or element, not by a selector that only matches the visible table."
-  )
+  for (const tag of ["th", "td"]) {
+    const copy = measureElement.querySelector<HTMLElement>(`${tag}[data-pleat-column]`)
+    const id = copy?.dataset.pleatColumn
+    if (!copy || id === undefined) continue
+    const visible = container.querySelector<HTMLElement>(`${tag}[data-pleat-column="${CSS.escape(id)}"]`)
+    if (!visible || measureElement.contains(visible)) continue
+    const visibleStyle = getComputedStyle(visible)
+    const copyStyle = getComputedStyle(copy)
+    const differing = WIDTH_STYLES.filter((name) => visibleStyle.getPropertyValue(name) !== copyStyle.getPropertyValue(name))
+    if (!differing.length) continue
+    console.warn(
+      `Pleat: column "${id}" is styled differently in the hidden copy Pleat measures (${differing.join(", ")}), ` +
+        "so its cells may overflow. Style the table by class or element, not by a selector that only matches the visible table."
+    )
+    return
+  }
 }
 
 // Measure an unconstrained copy so folding a column never changes its natural width.
@@ -90,17 +92,23 @@ export function observePleatLayout({
       return Number.isFinite(width) ? Math.ceil(width) : cell.offsetWidth
     }
 
+    // An unreadable stylesheet may still be loading in the measurement root.
+    // Lay out immediately, but never retain or diagnose those provisional widths.
+    const view = measureElement.ownerDocument.defaultView
+    const root = measureElement.getRootNode()
+    const pendingStyles = view && root instanceof view.ShadowRoot && root.host.hasAttribute("data-pleat-pending")
+
     // With paged rows, the widest cell seen so far keeps columns from shifting between pages.
     const measuredWidth = (id: string) => {
       const width = widthOf(`[data-pleat-column="${CSS.escape(id)}"]`)
-      if (!keepWidest) return width
+      if (!keepWidest || pendingStyles) return width
       const kept = Math.max(widest.get(id) ?? 0, width)
       widest.set(id, kept)
       return kept
     }
 
     lastWidth = availableWidth
-    if (!checkedCopyStyles) {
+    if (!checkedCopyStyles && !pendingStyles) {
       checkedCopyStyles = true
       warnIfCopyStyledDifferently(container, measureElement)
     }
@@ -148,8 +156,12 @@ export function observePleatLayout({
     if (availableWidth === lastWidth) return
     lastWidth = availableWidth
     if (!availableWidth) return
-    const { columns, expanderWidth } = current
-    applyLayout(computePleatLayout({ availableWidth, columns, expanderWidth, columnGap }, current))
+    applyLayout(computePleatLayout({
+      availableWidth,
+      columns: current.columns,
+      expanderWidth: current.expanderWidth,
+      columnGap,
+    }, current))
   }
 
   const observer = new ResizeObserver((entries) => {
@@ -164,20 +176,23 @@ export function observePleatLayout({
 
   // Widths kept from a fallback font would otherwise outlive the web font that replaces it.
   const onFontsLoaded = () => resetWidths()
-  const fonts = keepWidest ? measureElement.ownerDocument?.fonts : undefined
-  fonts?.addEventListener("loadingdone", onFontsLoaded)
-
-  update()
-  observer.observe(container)
-  observer.observe(measureElement)
-  return {
-    update,
-    resetWidths,
-    disconnect() {
-      cancelPending()
-      observer.disconnect()
-      observedCells.clear()
-      fonts?.removeEventListener("loadingdone", onFontsLoaded)
-    },
+  const fonts = keepWidest ? measureElement.ownerDocument.fonts : undefined
+  function disconnect() {
+    cancelPending()
+    observer.disconnect()
+    observedCells.clear()
+    fonts?.removeEventListener("loadingdone", onFontsLoaded)
   }
+
+  try {
+    update()
+    observer.observe(container)
+    observer.observe(measureElement)
+    fonts?.addEventListener("loadingdone", onFontsLoaded)
+  } catch (error) {
+    // The first onChange can throw before the caller gets a handle to disconnect.
+    disconnect()
+    throw error
+  }
+  return { update, resetWidths, disconnect }
 }

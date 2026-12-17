@@ -140,7 +140,7 @@ export function isSameLayout(a: PleatLayout, b: PleatLayout) {
     a.hiddenColumnIds.every((id, index) => id === b.hiddenColumnIds[index]) &&
     a.columns.length === b.columns.length &&
     a.columns.every((column, index) => {
-      const other = b.columns[index]
+      const other = b.columns.at(index)
       return other !== undefined && column.id === other.id && column.role === other.role &&
         column.width === other.width && column.minWidth === other.minWidth &&
         column.priority === other.priority &&
@@ -150,18 +150,18 @@ export function isSameLayout(a: PleatLayout, b: PleatLayout) {
 }
 
 // Preserve the caller's objects and display order within each group.
-export function partitionPleatColumns<C extends PleatColumn>({
+export function partitionPleatColumns<TColumn extends PleatColumn>({
   columns,
   layout,
 }: {
-  columns: readonly C[]
+  columns: readonly TColumn[]
   layout: PleatLayout
 }) {
-  const startColumns: C[] = []
-  const center: C[] = []
-  const endColumns: C[] = []
-  const details: C[] = []
-  const facts: C[] = []
+  const startColumns: TColumn[] = []
+  const center: TColumn[] = []
+  const endColumns: TColumn[] = []
+  const details: TColumn[] = []
+  const facts: TColumn[] = []
   const stacked = layout.kind === "stacked"
   const hidden = new Set(layout.hiddenColumnIds)
   for (const column of columns) {

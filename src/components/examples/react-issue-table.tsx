@@ -9,7 +9,6 @@ const issues = [
 
 type Issue = (typeof issues)[number]
 
-const getRowId = (issue: Issue) => issue.id
 const columns = [
   { id: "title", role: "title", header: "Issue", cell: (issue) => issue.title },
   { id: "status", role: "required", header: "Status", cell: (issue) => issue.status },
@@ -18,12 +17,5 @@ const columns = [
 ] satisfies PleatViewColumn<Issue>[]
 
 export function ReactIssueTable() {
-  return (
-    <PleatTableView
-      data={issues}
-      getRowId={getRowId}
-      className="bg-background rounded-lg border"
-      columns={columns}
-    />
-  )
+  return <PleatTableView data={issues} columns={columns} className="bg-background rounded-lg border" />
 }

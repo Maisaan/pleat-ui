@@ -5,7 +5,7 @@ description: Make a table from ASP.NET, Rails, Django, Laravel or plain HTML res
 
 ## Quick start
 
-1. Download [pleat.min.js](/pleat/pleat.min.js) (7 kB gzipped, no dependencies) into your static files.
+1. Download [pleat.min.js](/pleat/pleat.min.js) (no dependencies) into your static files.
 2. Load it once, for example in your layout page:
 
 ```html
@@ -15,21 +15,21 @@ description: Make a table from ASP.NET, Rails, Django, Laravel or plain HTML res
 3. Add `data-pleat` to the element around your table:
 
 ```html
-<div data-pleat>
+<div id="issues" data-pleat>
   <table class="table">
     <thead>
       <tr>
-        <th><span class="visually-hidden">Select</span></th>
+        <th aria-label="Select"></th>
         <th>Title</th>
         <th>Status</th>
         <th>Owner</th>
         <th>Team</th>
-        <th></th>
+        <th aria-label="Actions"></th>
       </tr>
     </thead>
     <tbody>
       <tr>
-        <td><input type="checkbox" name="selected" value="1"></td>
+        <td><input type="checkbox" aria-label="Select issue 1" name="selected" value="1"></td>
         <td>Checkout fails when the cart holds a gift card</td>
         <td>Open</td>
         <td>Aisha</td>
@@ -43,13 +43,13 @@ description: Make a table from ASP.NET, Rails, Django, Laravel or plain HTML res
 
 That's it. Without other attributes:
 
-- The first column with header text is the title.
+- The first unmarked column with visible header text is the title.
 - Other columns with header text fold into row details, rightmost first.
 - Columns without header text, like checkboxes and row actions, stay pinned beside the title.
 
 If no column has header text, mark the title with `data-pleat-role="title"`. Otherwise Pleat reports an error and leaves that table as it is. Other tables on the page still mount.
 
-Tables added later, for example by htmx, are set up automatically. The container's width is the space the table gets. Without JavaScript, the page still shows a normal table.
+Tables added later, for example by htmx, are set up automatically. An empty wrapper can receive its table later. The container's width is the space the table gets. Without JavaScript, the page still shows a normal table.
 
 ### ASP.NET Core
 
@@ -81,7 +81,9 @@ Add attributes to header cells to control the layout. Unmarked columns keep the 
 | `data-pleat-label` | The label in row details. Defaults to the header's text. |
 | `data-pleat-column` | A column ID, used in `layout.hiddenColumnIds`. Defaults to `column-1`, `column-2` and so on. |
 
-Every body row needs one cell per column. A row with a single cell spanning the table, like "No results", stays as it is.
+Column IDs must be unique, including generated IDs. An unmarked optional column uses its zero-based position as its default priority. An explicit `optional` role with no priority folds before numbered priorities. Assign priorities to all optional columns if you mix the two forms.
+
+The first header row defines the columns. A filter row with one cell per column folds with the table. A single banner cell spanning the header follows the visible columns. Pleat leaves other secondary rows, including short or grouped headers, in place.
 
 ## Container attributes
 
@@ -96,17 +98,38 @@ Every body row needs one cell per column. A row with a single cell spanning the 
 
 ## From JavaScript
 
-The script adds `window.Pleat`:
+The script adds `window.Pleat`. Run this after the deferred script has mounted the tables, for example from a later deferred script.
 
 ```js
-const pleat = Pleat.getPleatTable(document.querySelector("#issues"))
+const container = document.querySelector("#issues")
+const pleat = Pleat.getPleatTable(container)
 pleat.layout.kind // "table", "collapsed" or "stacked"
 pleat.resetWidths() // after loading a different dataset
 ```
 
 To control setup yourself, skip `data-pleat` and call `Pleat.mountPleatTable(container, options)`. `getPleatTable` finds tables mounted either way. Mounting a container twice throws; call `destroy()` first. With a bundler, import the ES modules instead: download [pleat-html.js](/pleat/pleat-html.js), [pleat-layout.js](/pleat/pleat-layout.js) and [pleat-dom.js](/pleat/pleat-dom.js) into one folder, or install the TypeScript source with shadcn:
 
-<Installation item="table-html" command="installHtml" />
+<Installation item="table-html" />
+
+### Modules and automatic setup
+
+With the registry source, use `@/lib/pleat-html` for manual setup or `@/lib/pleat-auto` to scan for `data-pleat`. With browser modules, download [pleat-auto.js](/pleat/pleat-auto.js) alongside the three files above for automatic setup. Type declarations are available for [HTML](/pleat/pleat-html.d.ts), [auto](/pleat/pleat-auto.d.ts) and the [core](/docs/core/#installation).
+
+```js
+import { mountPleatTable } from "./pleat-html.js"
+
+const container = document.querySelector("#issues")
+const table = mountPleatTable(container, { fieldLayout: "rows" })
+// Call table.destroy() when the view is removed.
+```
+
+| Function | Behavior |
+| --- | --- |
+| `getPleatTable(container)` | Returns the instance for the wrapper, or `undefined` before mounting and after teardown. |
+| `mountPleatTables(root)` | Scans the root itself and its descendants for `data-pleat`. Defaults to `document`. Already mounted tables are skipped. |
+| `watchPleatTables()` | Module only. Scans the document and watches additions, replacements and removals. Returns a function to stop watching. Destroy live instances separately. |
+
+The classic script starts the watcher for you. Removing the `data-pleat` attribute releases an automatic instance. A call to `destroy()` leaves the wrapper inactive until you rescan it, replace its table or reinsert the wrapper. Manually mounted instances need their own `destroy()`. A table in a hidden tab starts with the empty [initial layout](/docs/core/#pleatlayout) and measures when shown.
 
 ## Open rows
 
@@ -115,11 +138,16 @@ Render `data-expanded` on a `<tr>` to start it open. `destroy()` leaves it on ro
 Tables with `data-pleat` mount when the page has loaded, so call these from a `DOMContentLoaded` listener or later:
 
 ```js
-const pleat = Pleat.getPleatTable(container)
-pleat.setExpanded(row, true) // row is a <tr> in the table body
+const pleat = Pleat.getPleatTable(document.querySelector("#issues"))
+const row = pleat.table.tBodies[0].rows[0]
+pleat.setExpanded(row, true)
 pleat.isExpanded(row)
 // Close all:
-for (const row of pleat.table.tBodies[0].rows) pleat.setExpanded(row, false)
+for (const body of pleat.table.tBodies) {
+  for (const row of [...body.rows]) {
+    if (pleat.isExpanded(row)) pleat.setExpanded(row, false)
+  }
+}
 ```
 
 When someone opens or closes a row, Pleat fires a `pleat:toggle` event on the `<tr>`, with `event.detail.open`. It bubbles. Call `event.preventDefault()` to keep the row as it is, for example to allow one open row at a time or to load details first, then call `setExpanded` yourself. `setExpanded` doesn't fire the event.
@@ -134,7 +162,7 @@ Pleat moves your cell content into row details and stacked rows. It doesn't copy
 
 To measure natural widths, Pleat renders an invisible copy of the table inside `[data-slot="pleat-measure"]`. The copy keeps classes but has no IDs, names or form fields that submit. Style the table by class or element, not by ID or a selector like `#issues > table`, so the copy measures the same as the table.
 
-Footer rows fold with the table. In stacked rows, only the footer's title and pinned cells stay visible.
+Footer rows fold with the table. In stacked rows, only the footer’s title and start-pinned cells stay visible.
 
 ## Updating rows
 
@@ -142,7 +170,7 @@ Pleat notices when rows are added, removed or replaced, for example by htmx or a
 
 Columns keep the widest width seen so far, so they don't shift as you page through server-rendered rows. When the rows become a different dataset, for example after a new search, call `resetWidths()` so columns can shrink again.
 
-If you change or replace the content of existing cells, even folded ones, call `refresh()`:
+Pleat tracks replacement filter rows automatically. For a new first header row or column structure, destroy the old instance before replacing the markup, then mount again. After editing existing cells, even folded ones, call `refresh()`. Use `cell.prepend()` or `cell.append()` to keep existing content. Assign `cell.textContent` to replace it, or set it to an empty string to clear it.
 
 ```js
 const pleat = Pleat.getPleatTable(container)
@@ -150,7 +178,7 @@ const pleat = Pleat.getPleatTable(container)
 pleat.refresh()
 // After loading a different dataset:
 pleat.resetWidths()
-// To undo Pleat's changes. Tables removed from the page are released automatically.
+// To undo Pleat's changes. The watcher releases auto-mounted tables on removal.
 pleat.destroy()
 ```
 
@@ -207,17 +235,22 @@ Pleat adds `data-pleat-column` to cells that don't have it, using the header's c
 
 **Density switches.** After a change that makes cells narrower, call `resetWidths()`.
 
-**Supported shapes.** One header row, and one cell per column in every body and footer row. A single cell spanning the table, like "No results", is kept. Tables with `rowspan`, column groups in the header, `colspan` totals rows or no `<thead>` report an error and stay as they are; other tables still mount. The container must be a block, not `display: contents`.
+**Supported shapes.** Use one cell per column in the first header row, body and footer. A single cell spanning the table, like "No results", is kept. A missing `<thead>`, a grouped first header, `rowspan` in the first header, body or footer, or partially spanning totals cause a validation error. Other tables still mount. The container must be a block, not `display: contents`.
 
-**htmx history.** htmx saves the enhanced markup. Release tables before it does:
+**Page caches.** With htmx history, save the original markup. After htmx takes its snapshot, rescan the page so a partial swap keeps the other tables interactive.
 
 ```js
 document.addEventListener("htmx:beforeHistorySave", () => {
-  for (const container of document.querySelectorAll("[data-pleat]")) Pleat.getPleatTable(container)?.destroy()
+  for (const container of document.querySelectorAll("[data-pleat]")) {
+    Pleat.getPleatTable(container)?.destroy()
+  }
+  queueMicrotask(() => Pleat.mountPleatTables())
 })
 ```
 
-Restored tables are mounted again automatically. Turbo Drive works without this. If you mount tables yourself, do the same on `turbo:before-cache`.
+Turbo Drive needs no cleanup handler for automatic tables. For a manual mount, call the instance’s `destroy()` on `turbo:before-cache` and mount it again on `turbo:load`.
+
+If a Turbo Frame advances history with `data-turbo-action="advance"`, Turbo can cache already enhanced markup without its event listeners. To have Back fetch a fresh page, add `<meta name="turbo-cache-control" content="no-cache">` to the page head. This disables Turbo's snapshot cache for the entire page.
 
 **Checking the result.** `Pleat.getPleatTable(container).layout.columns` lists each column's role and measured width. If a style reaches the table but not the hidden measuring copy, Pleat warns once in the console.
 
@@ -229,7 +262,7 @@ Restored tables are mounted again automatically. Turbo Drive works without this.
 | --- | --- | --- |
 | `labels` | `{ showDetails?, hideDetails?, details? }` | Text for the expand button and the expander column. |
 | `expandButtonClass` | `string` | Classes for the default expand button. |
-| `createExpandButton` | `() => HTMLButtonElement` | Returns your own expand button. |
+| `createExpandButton` | `() => HTMLButtonElement` | Return a fresh button on each call, including the measurement sample. Pleat sets its type, ARIA attributes and click handler. |
 | `keepWidest` | `boolean` | Keep each column's widest width across row changes. Default `true`. |
 | `fieldLayout` | `"wrap" \| "rows"` | How facts and details show. Default `"wrap"`. |
 | `onLayoutChange` | `(layout: PleatLayout) => void` | Runs after each layout change. |

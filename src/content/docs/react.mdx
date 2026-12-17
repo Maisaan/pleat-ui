@@ -11,20 +11,30 @@ description: A responsive table for plain rows, or a hook for your own markup. N
 
 Requires React 19, Tailwind CSS v4 and shadcn/ui.
 
-<Installation item="table-react" command="installReact" />
+<Installation item="table-react" />
 
 ## Usage
 
+The **Code** tab above contains a complete client component. Define columns once and pass the rows you want to display. For rows with a string or numeric `id`, Pleat uses `String(row.id)`. IDs must be unique after conversion. For another key, supply `getRowId`.
+
 ```tsx
+"use client"
+
 import { PleatTableView, type PleatViewColumn } from "@/components/pleat-table-view"
+
+type Issue = { key: string; title: string; status: string; owner?: string }
 
 const columns = [
   { id: "title", role: "title", header: "Issue", cell: (issue) => issue.title },
   { id: "status", role: "required", header: "Status", cell: (issue) => issue.status },
-  { id: "owner", role: "optional", priority: 1, header: "Owner", cell: (issue) => issue.owner },
+  {
+    id: "owner", role: "optional", header: "Owner",
+    cell: (issue) => issue.owner,
+    hasValue: (issue) => Boolean(issue.owner),
+  },
 ] satisfies PleatViewColumn<Issue>[]
 
-const getRowId = (issue: Issue) => issue.id
+const getRowId = (issue: Issue) => issue.key
 
 export function IssueTable({ issues }: { issues: Issue[] }) {
   return <PleatTableView data={issues} columns={columns} getRowId={getRowId} />
@@ -36,6 +46,26 @@ Each column needs a unique `id` and a [role](/docs/concepts/#column-roles). Exac
 You handle filtering, sorting and pagination. Pass the rows to show, in order, as `data`. If `data` is one page or a filtered subset, pass the full dataset as `widthsKey`. Columns then keep the widest width seen as the shown rows change, and reset when `widthsKey` changes.
 
 Set `align: "end"` on number columns to right-align them. For row links, put the link in the title cell, as in [Row links](/docs/columns/#row-links). For styling hooks and test selectors, see [Styling](/docs/table/#styling) and [Testing](/docs/table/#testing). They apply to `PleatTableView` too.
+
+## Selection and sorting
+
+Your cells own their checkboxes and sort buttons. Pass `selection` to mark selected rows, announce the count and let Escape clear the selection. Supply `actions` to show a bulk action bar. For example, with a `Set<string>` of issue keys in React state and the columns above, pass these props inside your component.
+
+```tsx
+<PleatTableView
+  data={issues}
+  columns={columns}
+  getRowId={getRowId}
+  selection={{
+    count: selected.size,
+    isSelected: (issue) => selected.has(issue.key),
+    clear: () => setSelected(new Set()),
+    actions: () => <button type="button" onClick={archiveSelected}>Archive</button>,
+  }}
+/>
+```
+
+For custom sorting, pass sorted rows, set `ariaSort` on the active column and provide a `sortControl` that can reach folded columns. The [TanStack adapter](/docs/table/) wires these up for you.
 
 ## Performance
 
@@ -58,43 +88,103 @@ Pleat renders each row of `measureData` a second time, hidden, to measure natura
 Pleat keeps track of open rows itself. Pass `expanded` to control them, and update it in `onExpandedChange`:
 
 ```tsx
-const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
+import { useState } from "react"
 
-<PleatTableView expanded={expanded} onExpandedChange={setExpanded} … />
+function ControlledIssues({ issues }: { issues: Issue[] }) {
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
+  return (
+    <PleatTableView
+      data={issues}
+      columns={columns}
+      getRowId={getRowId}
+      expanded={expanded}
+      onExpandedChange={setExpanded}
+    />
+  )
+}
 ```
 
-The set holds row IDs from `getRowId`. A row in it opens when it has details to show. For an accordion, keep only the newly added ID. When controlled, remove IDs of rows that leave `data` yourself.
+The set holds string row IDs. A row in it opens when it has details to show. For an accordion, keep only the newly added ID. When controlled, remove IDs of rows that leave `data` yourself.
 
-## Known issue
+## Forms
 
-Radio buttons with a `form` attribute lose their checked state. The measurement copy renders them too, and the browser puts both copies in one radio group. Put the table inside the `<form>` instead of pointing at it with `form`. Radios without a `form` attribute aren't affected.
+Wrap the table in a form or point a control at an existing form with `form="order"`. Pleat isolates controls in the measurement copy so only the displayed controls submit values. For one choice across rows, use the same `name` and a unique `value` per row. For independent choices, give each row its own group name.
+
+The measurement table lives in a separate shadow root. Its inputs cannot join a radio group in the page, even when a cell loads options later or uses an explicit `form` attribute. The copy stays connected so cells can read their dimensions in layout effects.
+
+Changing layouts, closing a detail panel or paging can unmount a control. Keep its value in React state if it must survive those changes. To submit choices across pages, submit that state or render hidden inputs outside the table for unmounted fields.
 
 ## usePleatLayout
 
 Use the hook to build your own markup. It needs no UI library or CSS.
 
-<CodeBlock name="installHook" />
+<Installation item="use-pleat-layout" />
+
+This example reports which fields fit as the container resizes. The invisible table supplies the natural widths. Replace the `output` with your renderer to display the groups.
 
 ```tsx
+"use client"
+
 import { useState } from "react"
 import { usePleatLayout } from "@/hooks/use-pleat-layout"
-import { partitionPleatColumns } from "@/lib/pleat-layout"
+import { partitionPleatColumns, type PleatColumn } from "@/lib/pleat-layout"
 
-const [container, setContainer] = useState<HTMLDivElement | null>(null)
-const [measureElement, setMeasureElement] = useState<HTMLTableElement | null>(null)
-const layout = usePleatLayout({ container, measureElement, columns, data })
-const groups = partitionPleatColumns({ columns, layout })
+const columns = [
+  { id: "name", role: "title" },
+  { id: "city", role: "optional" },
+] satisfies PleatColumn[]
+
+type Person = { id: string; name: string; city: string }
+
+export function ColumnPreview({ data }: { data: Person[] }) {
+  const [container, setContainer] = useState<HTMLDivElement | null>(null)
+  const [measureElement, setMeasureElement] = useState<HTMLTableElement | null>(null)
+  const layout = usePleatLayout({ container, measureElement, columns, data })
+  const { visible } = partitionPleatColumns({ columns, layout })
+
+  return (
+    <div ref={setContainer}>
+      <output>{visible.map((column) => column.id).join(", ")}</output>
+      <div inert aria-hidden style={{ height: 0, overflow: "hidden", visibility: "hidden" }}>
+        <table ref={setMeasureElement} style={{ width: "max-content" }}>
+          <thead>
+            <tr>
+              <th data-pleat-column="name">Name</th>
+              <th data-pleat-column="city">City</th>
+              <th data-pleat-expander><button type="button">More</button></th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.map((row) => (
+              <tr key={row.id}><td>{row.name}</td><td>{row.city}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
 ```
 
-Pass `setContainer` and `setMeasureElement` as refs. Set up the measurement table as in [Measure in the browser](/docs/core/#measure-in-the-browser).
+The hook observes resizes and cleans up. You handle row expansion and keyboard input. Match the copy’s styles and expand button to your visible table. See [browser measurement](/docs/core/#measure-in-the-browser).
 
-The hook observes resizes and cleans up. You handle row expansion and keyboard input.
+### Hook inputs
 
-If `data` is one page, also pass `widthsKey`, as with [PleatTableView](#pleattableview).
+| Input | Purpose |
+| --- | --- |
+| `container` | Available width comes from this element. Pass `null` until mounted. |
+| `measureElement` | Unconstrained, hidden copy, or `null` until mounted. |
+| `columns` | A readonly list of `PleatColumn` definitions. No renderers required. |
+| `data` | Optional readonly array. Replace it to trigger measurement after a content change. |
+| `widthsKey` | Optional dataset identity. Pass a stable value across pages and change it to clear retained widths. |
+
+The hook returns a [PleatLayout](/docs/core/#pleatlayout), starting with `INITIAL_LAYOUT`. Supply your original columns to `partitionPleatColumns` so you keep your renderers.
 
 ## API Reference
 
 ### PleatTableView
+
+When you wrap the component for arbitrary row types, extend `PleatTableViewProps<T>` and pass through its required `getRowId`. Direct callers can omit it for rows with a string or numeric `id`.
 
 | Prop | Type | Description |
 | --- | --- | --- |
@@ -102,14 +192,14 @@ If `data` is one page, also pass `widthsKey`, as with [PleatTableView](#pleattab
 | `measureData` | `readonly T[]` | Rows that set column widths. Default `data`. |
 | `widthsKey` | `unknown` | When set, columns keep the widest width seen until this value changes. Pass the full dataset when `data` is one page. |
 | `columns` | `readonly PleatViewColumn<T>[]` | Column definitions. |
-| `getRowId` | `(row: T) => string` | A stable, unique ID per row. |
+| `getRowId` | `(row: T) => string` | Defaults to `String(row.id)` for string or numeric IDs. Required otherwise. |
 | `selection` | `{ count, isSelected, clear, actions? }` | Selected count, a row predicate, a clear callback and optional bulk action buttons. |
-| `sortControl` | `ReactNode` | Shown instead of the headers when rows stack. |
+| `sortControl` | `ReactNode` | Appears beside the title when columns fold and in the stacked header. |
 | `rowClassName` | `string` | Classes for each row's `<tbody>`, which holds the row and its details. |
 | `fieldLayout` | `"wrap" \| "rows"` | `"rows"` shows facts and details one per line, label at the start and value at the end. Default `"wrap"`. |
 | `expanded` | `ReadonlySet<string>` | IDs of open rows. Pass it to control them. See [Open rows](#open-rows). |
 | `onExpandedChange` | `(expanded: ReadonlySet<string>) => void` | Called with the next set when a row is opened or closed. |
-| `onLayoutChange` | `(layout: PleatLayout) => void` | Called with the first layout and on every change. |
+| `onLayoutChange` | `(layout: PleatLayout) => void` | Starts with the empty table layout before measurement, then reports changes. |
 | `...props` | `div` props | Passed to the outer `div`, including `ref`. |
 
 ### PleatViewColumn

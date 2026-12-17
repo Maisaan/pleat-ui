@@ -18,6 +18,7 @@ import {
 } from "@tanstack/react-table"
 import { PleatTableSortHeader, pleatTableFeatures } from "@/components/pleat-table"
 
+type Issue = { title: string; status: string }
 const features = tableFeatures({
   ...pleatTableFeatures,
   rowSortingFeature,
@@ -35,8 +36,8 @@ const columns = columnHelper.columns([
 ])
 ```
 
-The header button shows `meta.label`.
+Pass `features` and `columns` to [`useTable`](/docs/table/#usage). The header button shows `meta.label`, falling back to the column ID. Sorting state belongs to TanStack Table.
 
 ## Folded and stacked rows
 
-When columns fold into details, a sort menu appears beside the title's header, so folded columns stay sortable. The title's own sort button stays. When rows stack, the menu replaces the headers. Set `enableSorting: false` to leave a column out of the menu.
+When columns fold into details, a sort menu appears beside the title's header, so folded columns stay sortable. The title's own sort button stays. When rows stack, the menu replaces the headers. The menu selects an ascending sort. Use the adjacent button to reverse it. Set `enableSorting: false` to leave a column out. Details-only panels are excluded.

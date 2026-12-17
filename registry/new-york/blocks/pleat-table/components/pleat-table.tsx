@@ -8,7 +8,6 @@ import {
   metaHelper,
   Subscribe,
   type Column,
-  type Header,
   type Row,
   type RowData,
   type rowExpandingFeature,
@@ -65,7 +64,6 @@ type CalledFeatures = typeof pleatTableFeatures & {
 type PleatTableInstance = TanStackTable<CalledFeatures, RowData>
 type PleatColumn = Column<CalledFeatures, RowData, unknown>
 type PleatRow = Row<CalledFeatures, RowData>
-type PleatHeader = Header<CalledFeatures, RowData, unknown>
 
 type LabeledColumn = { id: string; columnDef: { header?: unknown; meta?: object } }
 
@@ -84,20 +82,6 @@ function alignsEnd({ columnDef: { meta } }: LabeledColumn) {
 
 function columnLabel(column: LabeledColumn) {
   return explicitColumnLabel(column) ?? column.id
-}
-
-function findTitleColumn(headers: PleatHeader[]) {
-  const unpinned = headers
-    .map((header) => header.column)
-    .filter((column) => !column.getIsPinned() && !isDetailsColumn(column))
-  return unpinned.find((column) => column.accessorFn) ?? unpinned.at(0)
-}
-
-// A details column has no header to show its sort, unless it stands in as the title.
-function columnsInSortMenu(headers: PleatHeader[], titleColumn: PleatColumn | undefined) {
-  return headers
-    .map((header) => header.column)
-    .filter((column) => column === titleColumn || !isDetailsColumn(column))
 }
 
 function ariaSort(column: PleatColumn, canSort: boolean) {
@@ -123,7 +107,7 @@ function PleatTable<TFeatures extends PleatTableFeatures, TData extends RowData>
 
   // Feature methods don't resolve on a generic TFeatures; sorting and selection may be unregistered.
   const pleatTable = table as unknown as PleatTableInstance
-  return <SubscribedTable table={pleatTable} {...props} />
+  return <MemoSubscribedTable table={pleatTable} {...props} />
 }
 
 function sameProps(a: object, b: object) {
@@ -137,7 +121,7 @@ type TableProps = PleatTableContainerProps & { table: PleatTableInstance }
 
 // useTable wraps the same store in a new object when given inline options. Skip unrelated
 // parent renders, but always propagate store changes, including those outside a narrow selector.
-const SubscribedTable = React.memo(
+const MemoSubscribedTable = React.memo(
   function SubscribedTable({ table, ...props }: TableProps) {
     return (
       <Subscribe source={table.store}>{() => <PleatTableRoot table={table} {...props} />}</Subscribe>
@@ -147,8 +131,6 @@ const SubscribedTable = React.memo(
     a.store === b.store && sameProps(a.options, b.options) && sameProps(prev, next)
 )
 
-const getRowId = (row: PleatRow) => row.id
-
 function PleatTableRoot({
   table,
   selectionActions,
@@ -157,11 +139,12 @@ function PleatTableRoot({
   "use no memo"
 
   const headers = table.getHeaderGroups().at(-1)?.headers ?? []
-  // With every column pinned, keep all fields available by stacking them under the first.
-  const unpinnedTitle = findTitleColumn(headers)
-  // A lone details column becomes the title, so hiding every other column still leaves a table.
-  const titleColumn =
-    unpinnedTitle ?? (headers.find((header) => !isDetailsColumn(header.column)) ?? headers[0])?.column
+  const fields = headers.map(({ column }) => column).filter((column) => !isDetailsColumn(column))
+  const unpinned = fields.filter((column) => !column.getIsPinned())
+  // Prefer an accessor. With every field pinned or hidden, keep one column as the title.
+  const unpinnedTitle = unpinned.find((column) => column.accessorFn) ?? unpinned.at(0)
+  const titleColumn = unpinnedTitle ?? fields.at(0) ?? headers.at(0)?.column
+  if (!fields.length && titleColumn) fields.push(titleColumn)
   const canSort = "rowSortingFeature" in table._features
   const canSelect = "rowSelectionFeature" in table._features
   const canExpand = "rowExpandingFeature" in table._features
@@ -169,6 +152,10 @@ function PleatTableRoot({
   const columns = headers.map((header): PleatViewColumn<PleatRow> => {
     const { column } = header
     const { id, columnDef } = column
+    const cellFor = (row: PleatRow) => {
+      const cells = row.getVisibleCellsByColumnId()
+      return Object.hasOwn(cells, id) ? cells[id] : undefined
+    }
     const side = unpinnedTitle && column.getIsPinned()
     const required = !unpinnedTitle || columnDef.enableHiding === false
     const role =
@@ -184,11 +171,11 @@ function PleatTableRoot({
       header: <FlexRender header={header} />,
       ariaSort: ariaSort(column, canSort),
       cell: (row) => {
-        const cell = row.getVisibleCellsByColumnId()[id]
+        const cell = cellFor(row)
         return cell && <FlexRender cell={cell} />
       },
       hasValue: (row) => {
-        const cell = row.getVisibleCellsByColumnId()[id]
+        const cell = cellFor(row)
         if (!cell) return false
         if ("getIsPlaceholder" in cell && typeof cell.getIsPlaceholder === "function" && cell.getIsPlaceholder()) return false
         if (!column.accessorFn) return true
@@ -204,9 +191,8 @@ function PleatTableRoot({
       data={rows}
       // Measure only the shown rows, keeping the widest widths until the data itself changes.
       widthsKey={table.getCoreRowModel()}
-      getRowId={getRowId}
       columns={columns}
-      sortControl={canSort && <PleatTableSortControl columns={columnsInSortMenu(headers, titleColumn)} />}
+      sortControl={canSort && <PleatTableSortControl columns={fields} />}
       // With TanStack's expanding feature registered, its state decides which rows are open.
       expanded={canExpand ? new Set(rows.filter((row) => row.getIsExpanded()).map((row) => row.id)) : undefined}
       onExpandedChange={canExpand ? (next) => table.setExpanded((current) => {
@@ -222,7 +208,7 @@ function PleatTableRoot({
       selection={canSelect ? {
         count: table.getSelectedRowModel().rows.length,
         isSelected: (row) => row.getIsSelected(),
-        clear: () => table.resetRowSelection(),
+        clear: () => table.resetRowSelection(true),
         actions: selectionActions,
       } : undefined}
     />

@@ -9,28 +9,41 @@ description: A TanStack Table v9 table that folds columns into row details as it
 
 ## Installation
 
-<Installation item="table" command="installTable" />
+Use React 19, Tailwind CSS v4 and shadcn/ui. The adapter targets TanStack Table v9. The [quick start](/docs/#add-a-table) includes sample rows and a complete component.
+
+<Installation item="table" />
 
 ## Usage
 
 ```tsx
-import { createColumnHelper, tableFeatures, useTable } from "@tanstack/react-table"
-import { PleatTable, pleatTableFeatures } from "@/components/pleat-table"
-```
+"use client"
 
-```tsx
-const features = tableFeatures({ ...pleatTableFeatures })
+import { createColumnHelper, useTable } from "@tanstack/react-table"
+import { PleatTable, pleatTableFeatures } from "@/components/pleat-table"
+
+type Issue = { id: string; title: string; status: string; owner: string }
+const helper = createColumnHelper<typeof pleatTableFeatures, Issue>()
+const columns = helper.columns([
+  helper.accessor("title", { header: "Issue" }),
+  helper.accessor("status", { header: "Status", enableHiding: false }),
+  helper.accessor("owner", { header: "Owner" }),
+])
 const getRowId = (issue: Issue) => issue.id
 
-function IssueTable({ issues }: { issues: Issue[] }) {
-  const table = useTable({ features, columns, data: issues, getRowId })
+export function IssueTable({ issues }: { issues: Issue[] }) {
+  const table = useTable({ features: pleatTableFeatures, columns, data: issues, getRowId })
   return <PleatTable table={table} className="bg-background rounded-lg border" />
 }
 ```
 
 `pleatTableFeatures` adds the column pinning and visibility features Pleat needs. Return a stable ID from `getRowId` so selection and open rows follow the right record.
 
-> **Note:** Pleat renders one header row. Group headers are not shown.
+For an existing v9 table, spread `...pleatTableFeatures` into `tableFeatures({ ... })` alongside your other features. Use the resulting features with both `createColumnHelper` and `useTable`. Pleat renders one row of leaf headers. Group headers are omitted.
+
+- [Columns](/docs/columns/) covers the title, required fields, optional fields, pinned actions and panels.
+- [Sorting](/docs/sorting/) adds clickable headers and a compact sort menu.
+- [Selection](/docs/selection/) adds checkboxes and bulk actions.
+- [Pagination](/docs/pagination/) adds a separate responsive page bar.
 
 ## Layout changes
 
@@ -52,11 +65,13 @@ To style by layout, use the `data-layout` attribute on the wrapper. See [PleatLa
 Pleat keeps track of open rows itself. To open rows from your own code, add TanStack's `rowExpandingFeature` to the table's features. Pleat then reads and writes the table's `expanded` state:
 
 ```tsx
+import { rowExpandingFeature, tableFeatures } from "@tanstack/react-table"
+
 const features = tableFeatures({ ...pleatTableFeatures, rowExpandingFeature })
 // Open one row, for example from a link:
 table.setExpanded({ [orderId]: true })
 // Close all:
-table.resetExpanded()
+table.setExpanded({})
 ```
 
 A row in the state opens when it has details to show. A row with nothing folded stays in the state but shows nothing.
@@ -116,11 +131,19 @@ Or in CSS:
 [data-slot="pleat-table"] tr[data-expanded] { background: var(--muted); }
 ```
 
-Pleat measures columns in a hidden copy of the table, inside the same wrapper. Styles that change widths, like padding or font size, must reach that copy too. Scope them to the wrapper (`className`), `th`, `td`, `[data-pleat-column]` or `[data-pleat-expander]`. Don't scope them to `[data-slot="table"]`, which only the visible table has.
+Pleat measures columns in a hidden shadow root inside the wrapper. It uses the stylesheets from the surrounding document or shadow root and mirrors the wrapper’s `className` and `data-*` props. Scope width-changing styles like padding and font size to that class, `[data-slot="pleat-table"]`, `th`, `td`, `[data-pleat-column]` or `[data-pleat-expander]`.
+
+Selectors that depend on ancestors outside the wrapper or the visible `[data-slot="table"]` won’t match the measurement copy. Use inherited CSS variables for page-specific values. Pleat measures immediately with loaded stylesheets. Serve sizing rules from the same origin for the first paint. Cross-origin stylesheets without CORS access and sheets with `@import` can take another request.
+
+Pleat picks up added and removed style elements, adopted stylesheets and changes to the number of top-level CSS rules. For changes within an existing rule, use an inherited CSS variable or a fixed `meta.width`.
+
+## Forms
+
+Cells can contain radio buttons and other form controls. Keep values in state if they need to survive paging or a layout change. See [forms in React](/docs/react/#forms).
 
 ## Testing
 
-Pleat renders a hidden copy of the table for measuring, inside `[data-slot="pleat-measure"]`. A selector like `tbody tr` matches rows in both copies. Use one of these instead:
+Document queries skip the measurement shadow root. Tools that search inside open shadow roots, including Playwright, can match both copies with `tbody tr`. To target the displayed table, use either of these selectors.
 
 - Role queries, such as Playwright's `getByRole("row")` or Testing Library's `getAllByRole("row")`. The copy is `aria-hidden`, so they skip it.
 - `tbody [data-slot="table-row"]`, which only matches visible rows.
@@ -130,7 +153,6 @@ Pleat renders a hidden copy of the table for measuring, inside `[data-slot="plea
 - Set `meta.width` on columns with a known width. Pleat skips measuring them.
 - Use [`memoRowCell`](/docs/columns/#memoized-cells) for cells that only read the row's data.
 - Pleat measures only the rows on the current page. Each column keeps the widest width seen, so sorting and paging don't shrink it. A column can widen once when a page has a wider value. Widths reset when the data changes.
-- Don't render radio buttons with a `form` attribute in cells. See [the known issue](/docs/react/#known-issue).
 
 ## API Reference
 
@@ -140,7 +162,11 @@ Pleat renders a hidden copy of the table for measuring, inside `[data-slot="plea
 | `selectionActions` | `() => ReactNode` | Buttons to show above selected rows. |
 | `rowClassName` | `string` | Classes for each row's `<tbody>`. See [Styling](#styling). |
 | `fieldLayout` | `"wrap" \| "rows"` | How facts and details show. See [Styling](#styling). Default `"wrap"`. |
-| `onLayoutChange` | `(layout: PleatLayout) => void` | Called with the first layout and on every change. |
+| `onLayoutChange` | `(layout: PleatLayout) => void` | Starts with the empty table layout before measurement, then reports changes. |
 | `...props` | `div` props | Passed to the outer `div`. |
+
+### Exports
+
+`pleatTableFeatures` supplies pinning, visibility and typed column metadata. Use [`PleatTableSortHeader`](/docs/sorting/) for sortable headers and [`memoRowCell`](/docs/columns/#memoized-cells) for cells that only depend on the original record. The same module exports the types `PleatColumnMeta`, `PleatLayout` and `PleatTableFeatures`.
 
 For a reusable wrapper, type the table as `Table<TFeatures, TData>` with `TFeatures extends PleatTableFeatures`.

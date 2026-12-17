@@ -9,37 +9,25 @@ description: A pagination bar that drops controls as its container narrows.
 
 ## Installation
 
-<Installation item="table-pagination" command="installPagination" />
+<Installation item="table-pagination" />
 
 ## Usage
 
-Add pagination to your features. Pages start at index `0`.
-
-```tsx
-import { createPaginatedRowModel, rowPaginationFeature } from "@tanstack/react-table"
-
-const features = tableFeatures({
-  ...pleatTableFeatures,
-  rowPaginationFeature,
-  paginatedRowModel: createPaginatedRowModel(),
-})
-
-const table = useTable({
-  features,
-  columns,
-  data: issues,
-  initialState: { pagination: { pageIndex: 0, pageSize: 5 } },
-})
-```
-
-Place the bar below the table:
+Install [PleatTable](/docs/table/#installation) separately if you also need the table. The **Code** tab above shows the full integration. For an existing v9 table, include `rowPaginationFeature` and `paginatedRowModel: createPaginatedRowModel()` in your features. Pass the same instance to both components.
 
 ```tsx
 import { PleatTablePagination } from "@/components/pleat-table-pagination"
 
-<PleatTable table={table} />
-<PleatTablePagination table={table} pageSizes={[5, 10, 20]} />
+// In the component that calls useTable
+return (
+  <>
+    <PleatTable table={table} />
+    <PleatTablePagination table={table} pageSizes={[5, 10, 20]} />
+  </>
+)
 ```
+
+The first page has index `0`. Use `initialState: { pagination: { pageIndex: 0, pageSize: 5 } }` to start with five rows. For server pagination, use `manualPagination: true` and pass the total `rowCount` or `pageCount` so the last-page control has a known destination.
 
 ## Narrow containers
 
@@ -55,5 +43,5 @@ import { PleatTablePagination } from "@/components/pleat-table-pagination"
 | Prop | Type | Description |
 | --- | --- | --- |
 | `table` | `Table<TFeatures, TData>` | Required. The same table you render. Needs `rowPaginationFeature`. |
-| `pageSizes` | `number[]` | Rows-per-page choices. Include your starting page size. Default `[10, 20, 50]`. |
+| `pageSizes` | `readonly number[]` | Rows-per-page choices. Include your starting page size. Default `[10, 20, 50]`. |
 | `...props` | `nav` props | Passed to the outer `nav`. Its label defaults to “Pagination”. |

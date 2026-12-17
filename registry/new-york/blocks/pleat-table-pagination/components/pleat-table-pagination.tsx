@@ -21,7 +21,7 @@ const DEFAULT_PAGE_SIZES = [10, 20, 50]
 const PAGE_BUTTON_ICON_CLASS = "rtl:-scale-x-100"
 
 type PaginationNavProps = Omit<React.ComponentProps<"nav">, "children"> & {
-  pageSizes?: number[]
+  pageSizes?: readonly number[]
 }
 
 function PleatTablePagination<TFeatures extends PaginatedFeatures, TData extends RowData>({

@@ -17,6 +17,8 @@ Drag the handle to resize the table. Columns that don't fit move into row detail
   The full table, with sorting, selection and pagination.
 - [React](/docs/react/)
   Pass plain rows and cell renderers. No TanStack needed.
+- [Server-rendered HTML](/docs/html/)
+  Enhance an existing table with a script and one attribute.
 - [Headless core](/docs/core/)
   Compute the layout yourself, in any framework.
 
@@ -24,15 +26,15 @@ Drag the handle to resize the table. Columns that don't fit move into row detail
 
 ## Quick start
 
-These steps add the TanStack version to a React project that uses [shadcn/ui](https://ui.shadcn.com).
+This example uses React 19, Tailwind CSS v4 and [shadcn/ui](https://ui.shadcn.com). Run the command in the directory with `components.json`. If you already use TanStack Table v8, choose [plain React](/docs/react/) to keep v8 or migrate to v9 before installing the adapter.
 
 ### Install
 
-<CodeBlock name="installTable" />
+<CodeBlock name="table" />
 
-This adds `PleatTable` and installs TanStack Table v9.
+The registry copies the components, hook and layout code into your project and installs TanStack Table v9. Adjust the `@/` imports below if your project uses different aliases.
 
-In an existing project, answer no if shadcn asks to overwrite `table.tsx`, `button.tsx` or `native-select.tsx`. Pleat works with your versions. It also adds `lucide-react` for a few icons; to use your own icon set, swap those imports in the added files.
+In an existing project, answer no if shadcn asks to overwrite `table.tsx`, `button.tsx` or `native-select.tsx`. Review any differences against the manual installation tab on the [table page](/docs/table/#installation). Pleat uses `lucide-react` for icons.
 
 ### Add a table
 
@@ -49,6 +51,13 @@ export default function Page() {
 ```
 
 Narrow the window. Labels fold first, then Assignee. Status never folds. On small screens it moves under the title.
+
+## Troubleshooting
+
+- **The table never folds.** Give the wrapper a constrained width. A flex or grid child may need `min-width: 0` so it can shrink.
+- **A field disappears.** Check column visibility, then open the row. A hidden TanStack column is excluded from the layout. A folded column is still available in details if it has a value.
+- **Rows open on the wrong record after sorting.** Use a stable ID from your data and replace changed records immutably.
+- **The page counts twice as many rows as expected.** Test tools that search shadow roots can count the measurement copy too. See [testing selectors](/docs/table/#testing).
 
 ## Next steps
 

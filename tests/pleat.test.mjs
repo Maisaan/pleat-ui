@@ -107,10 +107,12 @@ test("the DOM adapter measures immediately, responds to resize and data changes,
   let reads = 0
   const widths = { "[data-pleat-expander]": 30, '[data-pleat-column="name"]': 150.1 }
   const measureElement = {
+    ownerDocument: { defaultView: null },
+    getRootNode() { return this.ownerDocument },
     offsetWidth: 200,
     querySelector(selector) {
       // The one-time style check finds no copy cell here and skips.
-      if (selector === "[data-pleat-column]") return null
+      if (selector === "th[data-pleat-column]" || selector === "td[data-pleat-column]") return null
       reads++
       assert.ok(selector in widths)
       return { width: widths[selector], offsetWidth: Math.round(widths[selector]) }
@@ -211,6 +213,8 @@ test("DOM updates report changed placement without retaining render callbacks", 
   const observer = observePleatLayout({
     container: { clientWidth: 150 },
     measureElement: {
+      ownerDocument: { defaultView: null },
+      getRootNode() { return this.ownerDocument },
       offsetWidth: 40,
       querySelector: () => null,
     },

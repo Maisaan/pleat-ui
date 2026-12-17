@@ -1,43 +1,27 @@
-import * as React from "react"
-import { Check, ChevronDown, Copy, ExternalLink, FileText } from "lucide-react"
+import { ChevronDown, ExternalLink, FileText } from "lucide-react"
 import { DropdownMenu } from "radix-ui"
 
+import { CopyButton } from "@/components/copy-button"
 import { SITE_URL } from "@/lib/site"
 import { Button } from "@/registry/new-york/ui/button"
 
-const COPIED_RESET_MS = 2000
 const ITEM_CLASS =
   "focus:bg-accent flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none select-none [&_svg]:size-4 [&_svg]:text-muted-foreground"
 
-function askPrompt(markdownUrl: string) {
-  return `Read ${markdownUrl} so I can ask questions about it.`
-}
-
 export function CopyPage({ markdownPath }: { markdownPath: string }) {
-  const [hasCopied, setHasCopied] = React.useState(false)
   const localUrl = `${import.meta.env.BASE_URL}${markdownPath.slice(1)}`
   const publicUrl = `${SITE_URL}${markdownPath}`
-  const prompt = encodeURIComponent(askPrompt(publicUrl))
+  const prompt = encodeURIComponent(`Read ${publicUrl} so I can ask questions about it.`)
 
-  React.useEffect(() => {
-    if (!hasCopied) return
-    const timeout = setTimeout(() => setHasCopied(false), COPIED_RESET_MS)
-    return () => clearTimeout(timeout)
-  }, [hasCopied])
-
-  async function copyMarkdown() {
-    // Safari only allows clipboard writes started by the click, so hand it the pending fetch.
-    const text = fetch(localUrl).then(async (response) => new Blob([await response.text()], { type: "text/plain" }))
-    await navigator.clipboard.write([new ClipboardItem({ "text/plain": text })])
-    setHasCopied(true)
+  async function markdown() {
+    const response = await fetch(localUrl)
+    if (!response.ok) throw new Error(`Could not load ${localUrl}`)
+    return response.text()
   }
 
   return (
     <div className="flex w-fit">
-      <Button variant="outline" size="sm" className="rounded-e-none" onClick={copyMarkdown}>
-        {hasCopied ? <Check /> : <Copy />}
-        <span aria-live="polite">{hasCopied ? "Copied" : "Copy page"}</span>
-      </Button>
+      <CopyButton value={markdown} label="Copy page" className="rounded-e-none" />
       <DropdownMenu.Root>
         <DropdownMenu.Trigger asChild>
           <Button variant="outline" size="sm" className="rounded-s-none border-s-0 px-2" aria-label="More page options">

@@ -5,12 +5,13 @@ description: Let people select rows and act on them, at any width.
 
 ## Usage
 
-Add `rowSelectionFeature`:
+Start with the [table setup](/docs/table/#usage). Add `rowSelectionFeature` and create your column helper with the combined features.
 
 ```tsx
-import { rowSelectionFeature } from "@tanstack/react-table"
+import { createColumnHelper, rowSelectionFeature, tableFeatures } from "@tanstack/react-table"
 
 const features = tableFeatures({ ...pleatTableFeatures, rowSelectionFeature })
+const columnHelper = createColumnHelper<typeof features, Issue>()
 ```
 
 Put a checkbox column first:
@@ -52,12 +53,12 @@ Pass `selectionActions`. When rows are selected, Pleat shows your buttons, the c
 <PleatTable
   table={table}
   selectionActions={() => (
-    <button onClick={() => table.toggleAllRowsSelected(true)}>Select all</button>
+    <button type="button" onClick={() => table.toggleAllRowsSelected(true)}>Select all</button>
   )}
 />
 ```
 
-Read the selected rows with `table.getSelectedRowModel().rows`.
+Read selected records with `table.getSelectedRowModel().rows.map((row) => row.original)`. The count uses the selected row model. The clear button and Escape clear all selections, including any initially selected rows.
 
 ## Keyboard
 

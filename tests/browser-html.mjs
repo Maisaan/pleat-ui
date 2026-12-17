@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
 import { test } from "node:test"
 import { chromium } from "playwright-core"
 
@@ -769,9 +770,12 @@ test("styles that miss the measuring copy get one warning", async (t) => {
   }, css)
   await remount("")
   assert.deepEqual(warnings, [])
-  await remount("#container > table th { padding-left: 40px }")
+  await remount("#container > table td { padding-left: 40px }")
   assert.equal(warnings.length, 1)
   assert.match(warnings[0], /column "select".*padding-left/)
+  await remount("#container > table th { padding-right: 40px }")
+  assert.equal(warnings.length, 2)
+  assert.match(warnings[1], /column "select".*padding-right/)
   assert.deepEqual(errors, [])
 })
 
@@ -838,4 +842,365 @@ test("a container without a box of its own gets a clear error", async (t) => {
     }
   })
   assert.match(message, /display: contents/)
+})
+
+test("invalid column IDs and spans leave the original table ready to fix and retry", async (t) => {
+  const { page } = await open(t)
+  const failures = await page.evaluate(async () => {
+    const { mountPleatTable, getPleatTable } = await import("/pleat-html.js")
+    const cases = [
+      ['<th data-pleat-column="column-2">Name</th><th>City</th>', "<td>Ada</td><td>London</td>"],
+      ['<th colspan="2">Name</th><th>City</th>', "<td>Ada</td><td>London</td>"],
+      ["<th>Name</th><th>City</th>", '<td rowspan="2">Ada</td><td>London</td>'],
+      ['<th rowspan="0">Name</th><th>City</th>', "<td>Ada</td><td>London</td>"],
+    ]
+    return cases.map(([head, body]) => {
+      const container = document.createElement("div")
+      document.body.append(container)
+      container.innerHTML = `<table><thead><tr>${head}</tr></thead><tbody><tr>${body}</tr></tbody></table>`
+      const before = container.outerHTML
+      try {
+        mountPleatTable(container)
+        return "mounted"
+      } catch (error) {
+        if (container.outerHTML !== before || getPleatTable(container)) return "modified"
+        return error.message
+      } finally {
+        container.remove()
+      }
+    })
+  })
+  assert.match(failures[0], /Duplicate ID/)
+  assert.match(failures[1], /span/)
+  assert.match(failures[2], /one cell per column/)
+  assert.match(failures[3], /span/)
+})
+
+test("destroy stays in effect after observer delivery and a scoped scan includes its root", async (t) => {
+  const { page, errors } = await openStandalone(t)
+  const states = await page.evaluate(async () => {
+    const container = document.querySelector("#bare")
+    Pleat.getPleatTable(container).destroy()
+    await new Promise(requestAnimationFrame)
+    const released = !Pleat.getPleatTable(container)
+    Pleat.mountPleatTables(container)
+    return [released, Boolean(Pleat.getPleatTable(container))]
+  })
+  assert.deepEqual(states, [true, true])
+  assert.deepEqual(errors, [])
+})
+
+test("detached rows can be reinserted with their original controls and open state", async (t) => {
+  const { page, errors } = await open(t)
+  await setWidth(page, 180)
+  const result = await page.evaluate(async () => {
+    const body = pleat.table.tBodies[0]
+    const row = body.rows[0]
+    const input = document.querySelector("#owner-1")
+    pleat.setExpanded(row, true)
+    input.value = "Edited"
+    row.remove()
+    await window.settle()
+    const detached = [row.cells.length, row.contains(input)]
+    body.append(row)
+    await window.settle()
+    return [detached, row.nextElementSibling?.contains(input), input.value, pleat.isExpanded(row)]
+  })
+  assert.deepEqual(result, [[7, true], true, "Edited", true])
+  assert.deepEqual(errors, [])
+})
+
+test("a stale hidden-table handle cannot destroy a newer mount", async (t) => {
+  const { page } = await open(t)
+  const registered = await page.evaluate(async () => {
+    const { mountPleatTable, getPleatTable } = await import("/pleat-html.js")
+    const container = document.querySelector("#container")
+    pleat.destroy()
+    container.hidden = true
+    const first = mountPleatTable(container)
+    first.destroy()
+    const second = mountPleatTable(container)
+    first.destroy()
+    return getPleatTable(container) === second
+  })
+  assert.equal(registered, true)
+})
+
+test("a throwing button factory or first layout callback leaves a clean, reusable table", async (t) => {
+  const { page, errors } = await open(t)
+  const attempts = await page.evaluate(async () => {
+    const { mountPleatTable, getPleatTable } = await import("/pleat-html.js")
+    pleat.destroy()
+    const container = document.querySelector("#container")
+    const original = container.outerHTML
+    let buttons = 0
+    const results = []
+    for (const options of [
+      { createExpandButton() {
+        if (++buttons === 2) throw new Error("factory")
+        return document.createElement("button")
+      } },
+      { onLayoutChange() { throw new Error("layout") } },
+    ]) {
+      try {
+        mountPleatTable(container, options)
+      } catch (error) {
+        results.push([error.message, !getPleatTable(container), container.outerHTML === original])
+      }
+    }
+    if (container.outerHTML === original) results.push(mountPleatTable(container).layout.kind)
+    return results
+  })
+  assert.deepEqual(attempts, [["factory", true, true], ["layout", true, true], "table"])
+  assert.deepEqual(errors, [])
+})
+
+test("the watcher releases removed subtrees and respects later manual mounts", async (t) => {
+  const { page, errors } = await openStandalone(t)
+  const state = await page.evaluate(async () => {
+    const wrapper = document.createElement("section")
+    const bare = document.querySelector("#bare")
+    const empty = document.querySelector("#empty")
+    document.body.append(wrapper)
+    wrapper.append(bare, empty)
+    const original = Pleat.getPleatTable(bare)
+    await new Promise(requestAnimationFrame)
+    const moved = Pleat.getPleatTable(bare) === original
+    original.destroy()
+    const manual = Pleat.mountPleatTable(bare)
+    wrapper.remove()
+    await new Promise(requestAnimationFrame)
+    const retained = Pleat.getPleatTable(bare) === manual
+    manual.destroy()
+    return { moved, retained, released: !Pleat.getPleatTable(empty) }
+  })
+  assert.deepEqual(state, { moved: true, retained: true, released: true })
+  assert.deepEqual(errors, [])
+})
+
+test("removing an outer row releases nested automatic tables", async (t) => {
+  const inner = BARE_TABLE("inner", BARE_ROWS)
+  const outer = BARE_TABLE("outer", BARE_ROWS.replace("Open", inner))
+  const { page, errors } = await openStandalone(t, outer)
+  const released = await page.evaluate(async () => {
+    const nested = document.querySelector("#inner")
+    if (!Pleat.getPleatTable(nested)) throw new Error("inner table never mounted")
+    document.querySelector("#outer tbody tr").remove()
+    await new Promise(requestAnimationFrame)
+    return !Pleat.getPleatTable(nested)
+  })
+  assert.equal(released, true)
+  assert.deepEqual(errors, [])
+})
+
+test("an empty automatic wrapper can receive a table later", async (t) => {
+  const { page, errors } = await openStandalone(t, '<div id="later" data-pleat></div>')
+  const mounted = await page.evaluate(async () => {
+    const later = document.querySelector("#later")
+    later.innerHTML = "<table><thead><tr><th>Name</th></tr></thead><tbody><tr><td>Ada</td></tr></tbody></table>"
+    await new Promise(requestAnimationFrame)
+    return Boolean(Pleat.getPleatTable(later))
+  })
+  assert.equal(mounted, true)
+  assert.deepEqual(errors, [])
+})
+
+test("direct cell edits survive immediate removal, reinsertion and destroy", async (t) => {
+  const { page, errors } = await open(t)
+  const values = await page.evaluate(async () => {
+    const body = pleat.table.tBodies[0]
+    const row = body.rows[0]
+    const cell = row.cells[2]
+    cell.textContent = "New"
+    row.remove()
+    await settle()
+    const detached = cell.textContent
+    body.append(row)
+    await settle()
+    const reinserted = cell.textContent
+    cell.textContent = "Final"
+    pleat.destroy()
+    return [detached, reinserted, cell.textContent]
+  })
+  assert.deepEqual(values, ["New", "New", "Final"])
+  assert.deepEqual(errors, [])
+})
+
+test("a second header row keeps filters aligned and restores their values", async (t) => {
+  const filters = '<tr><th></th><th><input aria-label="Title filter"></th><th></th><th></th><th><input aria-label="Team filter"></th></tr>'
+  const { page, errors } = await openStandalone(t, BARE_TABLE("filters", BARE_ROWS).replace("</thead>", filters + "</thead>"))
+  const filter = page.getByRole("textbox", { name: "Team filter" })
+  await filter.fill("Sales")
+  await resize(page, "#filters", 230)
+  const rows = page.locator("#filters > table thead tr")
+  const hidden = await rows.evaluateAll((rows) => rows.map((row) => [...row.cells].map((cell) => cell.hidden)))
+  assert.deepEqual(hidden[1], hidden[0])
+  assert.equal(await filter.isVisible(), false)
+  await resize(page, "#filters", 1000)
+  assert.equal(await filter.inputValue(), "Sales")
+  await page.locator("#filters").evaluate((node) => Pleat.getPleatTable(node).destroy())
+  assert.equal(await rows.last().innerHTML(), filters.slice(4, -5))
+  assert.deepEqual(errors, [])
+})
+
+test("the htmx history recipe saves clean markup and remounts after a partial swap", async (t) => {
+  const { page, errors } = await openStandalone(t)
+  const docs = readFileSync("src/content/docs/html.mdx", "utf8")
+  const recipe = docs.split("```js\n").find((snippet) => snippet.startsWith('document.addEventListener("htmx:beforeHistorySave"'))
+  await page.addScriptTag({ content: recipe.split("```")[0] })
+  const result = await page.evaluate(async (rows) => {
+    document.dispatchEvent(new Event("htmx:beforeHistorySave"))
+    const original = document.body.innerHTML
+    const clean = !document.querySelector('[data-slot="pleat-measure"]')
+    document.querySelector("#empty tbody").innerHTML = rows
+    await new Promise(requestAnimationFrame)
+    const active = () => ["bare", "empty"].every((id) => Pleat.getPleatTable(document.getElementById(id)))
+    const afterSwap = active()
+    document.body.innerHTML = original
+    await new Promise(requestAnimationFrame)
+    return [clean, afterSwap, active()]
+  }, BARE_ROWS)
+  assert.deepEqual(result, [true, true, true])
+  assert.deepEqual(errors, [])
+})
+
+test("appended and prepended nodes survive refresh, removal and immediate teardown in order", async (t) => {
+  const { page, errors } = await open(t)
+  const result = await page.evaluate(async () => {
+    const body = pleat.table.tBodies[0]
+    const cells = [...body.rows].map((row) => row.cells[2])
+    const original = cells.map((cell) => cell.textContent)
+    const [first, second, third] = cells
+    const append = (cell) => {
+      cell.prepend("(")
+      cell.append(")")
+    }
+    append(first)
+    pleat.refresh()
+    append(second)
+    body.rows[1].remove()
+    await settle()
+    append(third)
+    pleat.destroy()
+    return cells.map((cell, index) => cell.textContent === "(" + original[index] + ")")
+  })
+  assert.deepEqual(result, [true, true, true])
+  assert.deepEqual(errors, [])
+})
+
+test("short, full-width, grouped and empty secondary headers survive teardown", async (t) => {
+  const filters = '<tr><td colspan="5">Filters</td></tr><tr></tr><tr><th>Short</th></tr><tr hidden=""><th rowspan="2">Group</th></tr><tr><th colspan="2">Item</th><th colspan="3">Details</th></tr>'
+  const { page, errors } = await openStandalone(t, BARE_TABLE("groups", BARE_ROWS).replace("</thead>", filters + "</thead>"))
+  const state = await page.locator("#groups").evaluate((root) => {
+    const table = Pleat.getPleatTable(root)
+    table?.destroy()
+    return [Boolean(table), root.querySelector("thead").innerHTML]
+  })
+  assert.equal(state[0], true)
+  assert.ok(state[1].endsWith(filters))
+  assert.deepEqual(errors, [])
+})
+
+test("nested tables mount after swaps and never revive a destroyed parent", async (t) => {
+  const { page, errors } = await openStandalone(t)
+  const result = await page.evaluate(async (html) => {
+    const outer = document.querySelector("#bare")
+    const cell = outer.querySelector("tbody td")
+    cell.firstElementChild.insertAdjacentHTML("beforeend", html)
+    await new Promise(requestAnimationFrame)
+    const inner = document.querySelector("#inner")
+    const added = Boolean(Pleat.getPleatTable(inner))
+    outer.innerHTML = '<table><thead><tr><th>Name</th><th>Data</th></tr></thead><tbody><tr><td>x</td><td>' + html + '</td></tr></tbody></table>'
+    await new Promise(requestAnimationFrame)
+    const swapped = Boolean(Pleat.getPleatTable(document.querySelector("#inner")))
+    const released = !Pleat.getPleatTable(inner)
+    Pleat.getPleatTable(outer).destroy()
+    await new Promise(requestAnimationFrame)
+    return { added, swapped, released, remounted: Boolean(Pleat.getPleatTable(outer)) }
+  }, BARE_TABLE("inner", BARE_ROWS))
+  assert.deepEqual(result, { added: true, swapped: true, released: true, remounted: false })
+  assert.deepEqual(errors, [])
+})
+
+test("removing the automatic marker releases a detached wrapper", async (t) => {
+  const { page, errors } = await openStandalone(t)
+  assert.ok(await page.evaluate(async () => {
+    const root = document.querySelector("#bare")
+    root.removeAttribute("data-pleat")
+    root.remove()
+    await new Promise(requestAnimationFrame)
+    return !Pleat.getPleatTable(root) && !root.querySelector('[data-slot="pleat-measure"]')
+  }))
+  assert.deepEqual(errors, [])
+})
+
+test("folded cells distinguish appending from replacing and clearing content", async (t) => {
+  const { page, errors } = await open(t)
+  await setWidth(page, 520)
+  const values = await page.evaluate(() => {
+    const row = pleat.table.tBodies[0].rows[0]
+    const cell = row.cells[4]
+    pleat.setExpanded(row, true)
+    const team = () => row.nextElementSibling.querySelector('[data-pleat-column="team"] dd')?.textContent
+    cell.prepend("Team ")
+    cell.append("!")
+    pleat.refresh()
+    const added = team()
+    cell.textContent = "New"
+    pleat.refresh()
+    const replaced = team()
+    cell.textContent = ""
+    pleat.refresh()
+    const cleared = team()
+    pleat.destroy()
+    return [added, replaced, cleared, cell.textContent]
+  })
+  assert.deepEqual(values, ["Team Payments!", "New", undefined, ""])
+  assert.deepEqual(errors, [])
+})
+
+test("replacement filters fold and a full-width header follows the physical columns", async (t) => {
+  const banner = '<tr><th colspan="5">Filters</th></tr>'
+  const { page, errors } = await openStandalone(t, BARE_TABLE("filters", BARE_ROWS).replace("</thead>", banner + "</thead>"))
+  await resize(page, "#filters", 230)
+  const result = await page.locator("#filters").evaluate((root) => {
+    const instance = Pleat.getPleatTable(root)
+    const { table } = instance
+    const banner = table.tHead.rows[1]
+    const spansTable = banner.cells[0].colSpan === table.querySelectorAll("col").length
+    banner.outerHTML = "<tr>" + "<th></th>".repeat(5) + "</tr>"
+    instance.refresh()
+    const hidden = [...table.tHead.rows].map((row) => [...row.cells].map((cell) => cell.hidden))
+    return { spansTable, restored: banner.cells[0].colSpan, hidden }
+  })
+  assert.equal(result.spansTable, true)
+  assert.equal(result.restored, 5)
+  assert.deepEqual(result.hidden[0], result.hidden[1])
+  assert.deepEqual(errors, [])
+})
+
+test("a marker on the table itself points to the required wrapper", async (t) => {
+  const { errors } = await openStandalone(t, "<table data-pleat></table>")
+  assert.equal(errors.length, 1)
+  assert.match(errors[0], /wrapper/)
+})
+
+test("refresh reads replacement cells and keeps focus on an appended control", async (t) => {
+  const { page, errors } = await open(t)
+  await setWidth(page, 520)
+  const result = await page.evaluate(() => {
+    const row = pleat.table.tBodies[0].rows[0]
+    row.innerHTML = "<td></td><td>New title</td><td>Ready</td><td>Ada</td><td>Team</td><td>Email</td><td></td>"
+    pleat.refresh()
+    const input = document.createElement("input")
+    row.cells[1].append(input)
+    input.focus()
+    pleat.refresh()
+    const focused = document.activeElement === input
+    const hidden = row.cells[5].hidden
+    pleat.destroy()
+    return [focused, hidden, row.cells.length, row.cells[1].textContent]
+  })
+  assert.deepEqual(result, [true, true, 7, "New title"])
+  assert.deepEqual(errors, [])
 })

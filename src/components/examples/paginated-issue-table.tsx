@@ -1,3 +1,5 @@
+"use client"
+
 import {
   createColumnHelper,
   createPaginatedRowModel,
@@ -10,6 +12,7 @@ import { PleatTable, pleatTableFeatures } from "@/registry/new-york/blocks/pleat
 import { PleatTablePagination } from "@/registry/new-york/blocks/pleat-table-pagination/components/pleat-table-pagination"
 
 type Issue = {
+  id: string
   title: string
   status: string
   assignee: string
@@ -33,6 +36,7 @@ export function PaginatedIssueTable({ issues }: { issues: Issue[] }) {
     features,
     columns,
     data: issues,
+    getRowId: (issue) => issue.id,
     initialState: { pagination: { pageIndex: 0, pageSize: 5 } },
   })
 

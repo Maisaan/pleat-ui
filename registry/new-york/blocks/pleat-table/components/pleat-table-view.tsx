@@ -13,6 +13,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/registry/new-york/ui/table"
+import {
+  FOCUSABLE_SELECTOR,
+  OWN_KEYS_WIDGET_SELECTOR,
+  ROW_NAVIGATION_KEYS,
+  navigationRow,
+  shouldToggleRow,
+} from "@/registry/new-york/blocks/pleat-table/lib/pleat-interactions"
+import { mirrorStyles } from "@/registry/new-york/blocks/pleat-table/lib/pleat-styles"
 import { usePleatLayout } from "@/registry/new-york/blocks/pleat-table/hooks/use-pleat-layout"
 import {
   INITIAL_LAYOUT,
@@ -30,12 +38,11 @@ export type PleatViewColumn<T> = PleatColumn & {
   align?: "start" | "end"
 }
 
-export type PleatTableViewProps<T> = Omit<React.ComponentProps<"div">, "children"> & {
+type ViewProps<T> = Omit<React.ComponentProps<"div">, "children"> & {
   data: readonly T[]
   measureData?: readonly T[]
   widthsKey?: unknown
   columns: readonly PleatViewColumn<T>[]
-  getRowId: (row: T) => string
   onLayoutChange?: (layout: PleatLayout) => void
   sortControl?: React.ReactNode
   rowClassName?: string
@@ -48,6 +55,17 @@ export type PleatTableViewProps<T> = Omit<React.ComponentProps<"div">, "children
     clear: () => void
     actions?: () => React.ReactNode
   }
+}
+
+type RowIdentity<T> = { getRowId: (row: T) => string }
+
+export type PleatTableViewProps<T> = ViewProps<T> & RowIdentity<T>
+
+function defaultRowId(row: unknown) {
+  if (row && typeof row === "object" && "id" in row && (typeof row.id === "string" || typeof row.id === "number")) {
+    return String(row.id)
+  }
+  throw new Error("Pleat needs a string or numeric row.id or a getRowId function.")
 }
 
 type FieldLayout = NonNullable<PleatTableViewProps<unknown>["fieldLayout"]>
@@ -65,52 +83,8 @@ function columnLabel(column: LabeledColumn) {
 const EXPANDER_CELL_CLASS = "px-1 text-center"
 const FIELD_ROW_CLASS = "flex min-w-0 items-center justify-between gap-4"
 const ROW_SELECTOR = 'tbody > tr[data-slot="table-row"]'
-const ROW_NAVIGATION_KEYS = ["ArrowUp", "ArrowDown", "Home", "End"]
 const CONTROL_GROUP_ATTRIBUTE = "data-pleat-controls"
 const EXPANDER_CONTROLS = "pleat:expander"
-const FOCUSABLE_SELECTOR = [
-  "a[href]",
-  "button:not(:disabled)",
-  "input:not(:disabled):not([type=hidden])",
-  "select:not(:disabled)",
-  "textarea:not(:disabled)",
-  "[contenteditable]:not([contenteditable=false])",
-  "[tabindex]:not([tabindex='-1'])",
-].join(", ")
-// Widgets that already use arrow keys or Escape themselves.
-const OWN_KEYS_WIDGET_SELECTOR = [
-  "input:not([type=checkbox]):not([type=button]):not([type=submit]):not([type=reset])",
-  "select",
-  "textarea",
-  "[contenteditable]:not([contenteditable=false])",
-  ...["slider", "radio", "combobox", "listbox", "option", "menuitem", "tab", "spinbutton"].map(
-    (role) => `[role=${role}]`
-  ),
-].join(", ")
-const INTERACTIVE_SELECTOR = [
-  "a",
-  "button",
-  "input",
-  "select",
-  "textarea",
-  "label",
-  "summary",
-  "[contenteditable]:not([contenteditable=false])",
-  "[tabindex]:not([tabindex='-1'])",
-  ...["button", "link", "checkbox", "switch", "radio", "menuitem", "tab", "combobox", "option", "slider"].map(
-    (role) => `[role=${role}]`
-  ),
-].join(", ")
-
-function isRowToggleClick(event: React.MouseEvent<HTMLElement>) {
-  const { target, currentTarget } = event
-  if (event.defaultPrevented) return false
-  // React bubbles portal events (menus, dialogs) through the row even though they render elsewhere.
-  if (!(target instanceof Element) || !currentTarget.contains(target)) return false
-  const interactive = target.closest(INTERACTIVE_SELECTOR)
-  if (interactive && currentTarget.contains(interactive)) return false
-  return window.getSelection()?.isCollapsed !== false
-}
 
 function isOwnControlEvent({ target, currentTarget }: React.KeyboardEvent<HTMLElement>) {
   // React bubbles portal events (menus, dialogs) through the table even though they render elsewhere.
@@ -127,9 +101,7 @@ function controlInTargetRow(event: React.KeyboardEvent<HTMLElement>) {
   const rows = [...currentTarget.querySelectorAll(`:scope > ${ROW_SELECTOR}`)]
   const rowIndex = rows.indexOf(row)
   if (rowIndex < 0) return undefined
-  const targetRowIndex =
-    key === "Home" ? 0 : key === "End" ? rows.length - 1 : rowIndex + (key === "ArrowDown" ? 1 : -1)
-  const targetRow = rows[targetRowIndex]
+  const targetRow = navigationRow({ rows, key, index: rowIndex })
   if (!targetRow || targetRow === row) return undefined
 
   const group = target.closest(`[${CONTROL_GROUP_ATTRIBUTE}]`)
@@ -141,13 +113,17 @@ function controlInTargetRow(event: React.KeyboardEvent<HTMLElement>) {
   return candidates[Math.min(Math.max(indexInGroup, 0), candidates.length - 1)]
 }
 
+export function PleatTableView<T extends { id: string | number }>(
+  props: ViewProps<T> & Partial<RowIdentity<T>>
+): React.ReactElement
+export function PleatTableView<T>(props: PleatTableViewProps<T>): React.ReactElement
 export function PleatTableView<T>({
   ref,
   data,
   measureData = data,
   widthsKey,
   columns,
-  getRowId,
+  getRowId = defaultRowId,
   selection,
   sortControl,
   rowClassName,
@@ -157,7 +133,7 @@ export function PleatTableView<T>({
   className,
   onLayoutChange,
   ...props
-}: PleatTableViewProps<T>) {
+}: ViewProps<T> & Partial<RowIdentity<T>>) {
   const [container, setContainer] = React.useState<HTMLDivElement | null>(null)
   const [measureElement, setMeasureElement] = React.useState<HTMLTableElement | null>(null)
   const attachContainer = React.useCallback((node: HTMLDivElement | null) => {
@@ -200,9 +176,10 @@ export function PleatTableView<T>({
         expanded={expanded}
         onExpandedChange={onExpandedChange}
       />
-      {/* After the view, so a fixed id rendered in a cell resolves to the visible copy. */}
       <MemoMeasure
+        {...Object.fromEntries(Object.entries(props).filter(([name]) => name.startsWith("data-")))}
         tableRef={setMeasureElement}
+        className={className}
         data={measureData}
         columns={measuredColumns}
         getRowId={getRowId}
@@ -215,60 +192,54 @@ function PleatTableMeasure<T>({
   tableRef,
   data,
   columns,
+  className,
   getRowId,
-}: Pick<PleatTableViewProps<T>, "data" | "columns" | "getRowId"> & {
+  ...attributes
+}: Pick<ViewProps<T>, "data" | "columns" | "className"> & RowIdentity<T> & {
   tableRef: React.Ref<HTMLTableElement>
 }) {
-  const [ownForm, setOwnForm] = React.useState<HTMLFormElement | null>(null)
-  // Radio groups and form submission are scoped by form owner, so the copy's fields get a form of their own.
-  // It's created by hand because React warns about a <form> inside the page's <form>.
-  const formRef = React.useRef<HTMLFormElement | null>(null)
-  const attachOwnForm = React.useCallback((host: HTMLDivElement | null) => {
-    formRef.current?.remove()
-    if (!host) {
-      formRef.current = null
-      return
-    }
-    const form = document.createElement("form")
-    host.append(form)
-    formRef.current = form
-    setOwnForm(form)
+  const [root, setRoot] = React.useState<ShadowRoot | null>(null)
+  const attachMeasure = React.useCallback((host: HTMLDivElement | null) => {
+    if (!host) return
+    // A connected shadow tree supports layout effects but cannot join page radio groups,
+    // even if an independently mounted input names a page form explicitly.
+    const shadow = host.shadowRoot ?? host.attachShadow({ mode: "open" })
+    setRoot(shadow)
+    return mirrorStyles(shadow)
   }, [])
 
   return (
     <div
-      ref={attachOwnForm}
+      ref={attachMeasure}
       data-slot="pleat-measure"
       aria-hidden
       inert
       className="pointer-events-none invisible absolute inset-x-0 top-0 h-0 overflow-hidden"
     >
-      {ownForm &&
-        createPortal(
-          // Disabled so fields that name the page's form by id are still never submitted or validated.
-          <fieldset disabled className="contents">
-            <table ref={tableRef} className="w-max text-sm">
-              <thead>
-                <tr>
-                  {columns.map((column) => (
-                    <TableHead key={column.id} data-pleat-column={column.id}>
-                      {column.header}
-                    </TableHead>
-                  ))}
-                  <TableHead data-pleat-expander className={EXPANDER_CELL_CLASS}>
-                    <PleatTableExpandButton expanded={false} />
+      {root && createPortal(
+        <fieldset disabled data-slot="pleat-table" {...attributes} className={className} style={{ display: "contents" }}>
+          <table ref={tableRef} className="w-max text-sm">
+            <thead>
+              <tr>
+                {columns.map((column) => (
+                  <TableHead key={column.id} data-pleat-column={column.id}>
+                    {column.header}
                   </TableHead>
-                </tr>
-              </thead>
-              <tbody>
-                {columns.length > 0 && data.map((row) => (
-                  <MemoMeasureRow key={getRowId(row)} row={row} columns={columns} />
                 ))}
-              </tbody>
-            </table>
-          </fieldset>,
-          ownForm
-        )}
+                <TableHead data-pleat-expander className={EXPANDER_CELL_CLASS}>
+                  <PleatTableExpandButton expanded={false} />
+                </TableHead>
+              </tr>
+            </thead>
+            <tbody>
+              {columns.length > 0 && data.map((row) => (
+                <MemoMeasureRow key={getRowId(row)} row={row} columns={columns} />
+              ))}
+            </tbody>
+          </table>
+        </fieldset>,
+        root
+      )}
     </div>
   )
 }
@@ -301,9 +272,9 @@ function PleatTableBody<T>({
   expanded,
   onExpandedChange,
 }: Pick<
-  PleatTableViewProps<T>,
-  "data" | "columns" | "getRowId" | "selection" | "sortControl" | "rowClassName" | "expanded" | "onExpandedChange"
-> & {
+  ViewProps<T>,
+  "data" | "columns" | "selection" | "sortControl" | "rowClassName" | "expanded" | "onExpandedChange"
+> & RowIdentity<T> & {
   fieldLayout: FieldLayout
   layout: PleatLayout
 }) {
@@ -581,7 +552,7 @@ function PleatTableRow<T>({
         onClick={
           hasDetails
             ? (event) => {
-                if (isRowToggleClick(event)) toggleRow(rowId)
+                if (!event.defaultPrevented && shouldToggleRow(event.currentTarget, event.target)) toggleRow(rowId)
               }
             : undefined
         }
@@ -801,25 +772,21 @@ function PleatTableFields<T>({
   columns: PleatViewColumn<T>[]
   fieldLayout: FieldLayout
 }) {
-  if (fieldLayout === "rows") {
-    return (
-      <dl className="flex max-w-md flex-col gap-1">
-        {columns.map((column) => (
-          <div key={column.id} data-slot="pleat-table-detail" data-pleat-column={column.id} className={FIELD_ROW_CLASS}>
-            <dt className="text-muted-foreground shrink-0">{columnLabel(column)}</dt>
-            <dd className="min-w-0 text-end [overflow-wrap:anywhere]">{column.cell(row)}</dd>
-          </div>
-        ))}
-      </dl>
-    )
-  }
+  const rows = fieldLayout === "rows"
   return (
-    // At most two columns, so a few details read as a tidy grid instead of a ragged wrap.
-    <dl className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(9rem,calc(50%-0.5rem))),1fr))] gap-x-4 gap-y-3">
+    <dl className={rows
+      ? "flex max-w-md flex-col gap-1"
+      : "grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(9rem,calc(50%-0.5rem))),1fr))] gap-x-4 gap-y-3"
+    }>
       {columns.map((column) => (
-        <div key={column.id} data-slot="pleat-table-detail" data-pleat-column={column.id} className="min-w-0">
-          <dt className="text-muted-foreground text-xs">{columnLabel(column)}</dt>
-          <dd className="mt-0.5 [overflow-wrap:anywhere]">
+        <div
+          key={column.id}
+          data-slot="pleat-table-detail"
+          data-pleat-column={column.id}
+          className={rows ? FIELD_ROW_CLASS : "min-w-0"}
+        >
+          <dt className={cn("text-muted-foreground", rows ? "shrink-0" : "text-xs")}>{columnLabel(column)}</dt>
+          <dd className={cn("[overflow-wrap:anywhere]", rows ? "min-w-0 text-end" : "mt-0.5")}>
             {column.cell(row)}
           </dd>
         </div>
