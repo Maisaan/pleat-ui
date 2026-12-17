@@ -47,7 +47,7 @@ That's it. Without other attributes:
 - Other columns with header text fold into row details, rightmost first.
 - Columns without header text, like checkboxes and row actions, stay pinned beside the title.
 
-If no column has header text, mark the title with `data-pleat-role="title"`. Otherwise Pleat throws an error and leaves the table as it is.
+If no column has header text, mark the title with `data-pleat-role="title"`. Otherwise Pleat reports an error and leaves that table as it is. Other tables on the page still mount.
 
 Tables added later, for example by htmx, are set up automatically. The container's width is the space the table gets. Without JavaScript, the page still shows a normal table.
 
@@ -104,7 +104,7 @@ pleat.layout.kind // "table", "collapsed" or "stacked"
 pleat.resetWidths() // after loading a different dataset
 ```
 
-To control setup yourself, skip `data-pleat` and call `Pleat.mountPleatTable(container, options)`. With a bundler, import the ES modules instead: download [pleat-html.js](/pleat/pleat-html.js), [pleat-layout.js](/pleat/pleat-layout.js) and [pleat-dom.js](/pleat/pleat-dom.js) into one folder, or install the TypeScript source with shadcn:
+To control setup yourself, skip `data-pleat` and call `Pleat.mountPleatTable(container, options)`. `getPleatTable` finds tables mounted either way. Mounting a container twice throws; call `destroy()` first. With a bundler, import the ES modules instead: download [pleat-html.js](/pleat/pleat-html.js), [pleat-layout.js](/pleat/pleat-layout.js) and [pleat-dom.js](/pleat/pleat-dom.js) into one folder, or install the TypeScript source with shadcn:
 
 <Installation item="table-html" command="installHtml" />
 

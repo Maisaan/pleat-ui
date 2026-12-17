@@ -476,7 +476,9 @@ const BARE_ROWS = `
   <tr><td><input type="checkbox"></td><td>Search ignores diacritics</td><td>Closed</td><td>Ibrahim Naseer</td><td>Discovery</td></tr>`
 const NO_RESULTS = `<tr><td colspan="5">No issues found</td></tr>`
 
-async function openStandalone(t) {
+const BROKEN_TABLE = `<div id="broken" data-pleat><table><thead><tr><th></th></tr></thead><tbody><tr><td>x</td></tr></tbody></table></div>`
+
+async function openStandalone(t, before = "") {
   const browser = await chromium.launch()
   t.after(() => browser.close())
   const page = await browser.newPage({ viewport: { width: 1200, height: 900 } })
@@ -489,7 +491,7 @@ async function openStandalone(t) {
     return route.fulfill({ contentType: "text/html", body: `<!doctype html>
       <style>body { font: 14px/1.4 sans-serif } .grid td, .grid th { padding: 6px 10px; white-space: nowrap }
         .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }</style>
-      <body>${BARE_TABLE("bare", BARE_ROWS)}${BARE_TABLE("empty", NO_RESULTS)}
+      <body>${before}${BARE_TABLE("bare", BARE_ROWS)}${BARE_TABLE("empty", NO_RESULTS)}
       <script src="/pleat.min.js"></script></body>` })
   })
   await page.goto("http://pleat.test/")
@@ -574,6 +576,59 @@ test("removing an expanded row takes its details with it", async (t) => {
   })
   assert.equal(await page.locator('#bare [data-slot="pleat-table-details"]').count(), 0)
   assert.equal(await page.locator("#bare > table tbody tr").count(), 1)
+  assert.deepEqual(errors, [])
+})
+
+test("a broken table reports its error without stopping the tables after it", async (t) => {
+  const { page, errors } = await openStandalone(t, BROKEN_TABLE)
+  assert.equal(await page.locator("#bare").getAttribute("data-layout"), "table")
+  assert.equal(await page.evaluate(() => window.Pleat.getPleatTable(document.querySelector("#broken"))), undefined)
+  assert.match(errors.join(), /exactly one title column/)
+  await page.evaluate((html) => document.body.insertAdjacentHTML("beforeend", html), BARE_TABLE("added", BARE_ROWS))
+  await page.waitForFunction(() => document.querySelector("#added").dataset.layout)
+})
+
+test("manual mounts register, destroy releases them and remounting is guarded", async (t) => {
+  const { page, errors } = await openStandalone(t)
+  const result = await page.evaluate(async (html) => {
+    const { Pleat } = window
+    const bare = document.querySelector("#bare")
+    Pleat.getPleatTable(bare).destroy()
+    const releasedOnDestroy = Pleat.getPleatTable(bare) === undefined
+    Pleat.mountPleatTables()
+    const remounted = Pleat.getPleatTable(bare) !== undefined
+    let doubleMount = ""
+    try { Pleat.mountPleatTable(bare) } catch (error) { doubleMount = error.message }
+
+    const manual = document.createElement("div")
+    manual.innerHTML = html
+    document.body.append(manual)
+    const instance = Pleat.mountPleatTable(manual)
+    const found = Pleat.getPleatTable(manual) === instance
+
+    // A page cache stores the enhanced markup, then restores it into a fresh element.
+    const restored = document.createElement("div")
+    restored.innerHTML = manual.innerHTML
+    let cached = ""
+    try { Pleat.mountPleatTable(restored) } catch (error) { cached = error.message }
+    return { releasedOnDestroy, remounted, doubleMount, found, cached }
+  }, `<table><thead><tr><th>Name</th><th>City</th></tr></thead><tbody><tr><td>Ada</td><td>London</td></tr></tbody></table>`)
+  assert.equal(result.releasedOnDestroy, true)
+  assert.equal(result.remounted, true)
+  assert.match(result.doubleMount, /already mounted/)
+  assert.equal(result.found, true)
+  assert.match(result.cached, /already enhanced/)
+  assert.deepEqual(errors, [])
+})
+
+test("tables keep mounting after a navigation replaces the body", async (t) => {
+  const { page, errors } = await openStandalone(t)
+  await page.evaluate((html) => {
+    const body = document.createElement("body")
+    body.innerHTML = html
+    document.body.replaceWith(body)
+  }, BARE_TABLE("next", BARE_ROWS))
+  await page.waitForFunction(() => document.querySelector("#next").dataset.layout)
   assert.deepEqual(errors, [])
 })
 

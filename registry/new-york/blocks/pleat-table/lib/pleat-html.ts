@@ -281,9 +281,26 @@ function itemAt<T>(items: readonly T[], index: number): T {
   return item
 }
 
-export type PleatHtmlTable = ReturnType<typeof mountPleatTable>
+export type PleatHtmlTable = {
+  readonly table: HTMLTableElement
+  readonly layout: PleatLayout
+  refresh(): void
+  resetWidths(): void
+  destroy(): void
+}
+
+const mountedTables = new WeakMap<HTMLElement, PleatHtmlTable>()
+
+export function getPleatTable(container: HTMLElement) {
+  return mountedTables.get(container)
+}
 
 export function mountPleatTable(container: HTMLElement, options: PleatHtmlOptions = {}) {
+  if (mountedTables.has(container)) throw new Error("Pleat: this container is already mounted. Call destroy() first.")
+  // Page caches like Turbo's snapshot keep Pleat's markup, so a restored table looks enhanced but is inert.
+  if (container.querySelector(':scope > [data-slot="pleat-measure"]')) {
+    throw new Error("Pleat: this table was already enhanced, likely restored from a page cache. Call destroy() before the page is cached.")
+  }
   const table = container.querySelector("table")
   const headerRow = table?.tHead?.rows[0]
   if (!table || !headerRow) throw new Error("Pleat: the container needs a <table> with a <thead> row.")
@@ -767,7 +784,7 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
     }
   }
 
-  return {
+  const instance: PleatHtmlTable = {
     table,
     refresh,
     resetWidths() {
@@ -815,6 +832,9 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
       containerStyles.restore()
       delete table!.dataset.layout
       delete container.dataset.layout
+      mountedTables.delete(container)
     },
   }
+  mountedTables.set(container, instance)
+  return instance
 }
