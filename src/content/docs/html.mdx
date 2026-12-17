@@ -1,0 +1,169 @@
+---
+title: Server-rendered HTML
+description: Make a table from ASP.NET, Rails, Django, Laravel or plain HTML responsive with one script. No framework needed.
+---
+
+## Quick start
+
+1. Download [pleat.min.js](/pleat/pleat.min.js) (7 kB gzipped, no dependencies) into your static files.
+2. Load it once, for example in your layout page:
+
+```html
+<script src="/lib/pleat/pleat.min.js" defer></script>
+```
+
+3. Add `data-pleat` to the element around your table:
+
+```html
+<div data-pleat>
+  <table class="table">
+    <thead>
+      <tr>
+        <th><span class="visually-hidden">Select</span></th>
+        <th>Title</th>
+        <th>Status</th>
+        <th>Owner</th>
+        <th>Team</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><input type="checkbox" name="selected" value="1"></td>
+        <td>Checkout fails when the cart holds a gift card</td>
+        <td>Open</td>
+        <td>Aisha</td>
+        <td>Payments</td>
+        <td><button type="button">Edit</button></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+```
+
+That's it. Without other attributes:
+
+- The first column with header text is the title.
+- Other columns with header text fold into row details, rightmost first.
+- Columns without header text, like checkboxes and row actions, stay pinned beside the title.
+
+If no column has header text, mark the title with `data-pleat-role="title"`. Otherwise Pleat throws an error and leaves the table as it is.
+
+Tables added later, for example by htmx, are set up automatically. The container's width is the space the table gets. Without JavaScript, the page still shows a normal table.
+
+### ASP.NET Core
+
+Copy `pleat.min.js` to `wwwroot/lib/pleat/`, then add one line to `Views/Shared/_Layout.cshtml`, before `@await RenderSectionAsync("Scripts", required: false)`:
+
+```html
+<script src="~/lib/pleat/pleat.min.js" asp-append-version="true" defer></script>
+```
+
+Wrap any table in a view with `<div data-pleat>`. Razor Pages and MVC views work the same way.
+
+## Choose what folds
+
+Add attributes to header cells to control the layout. Unmarked columns keep the defaults above.
+
+```html
+<th data-pleat-role="required">Status</th>
+<th data-pleat-priority="1">Owner</th>
+<th data-pleat-priority="2">Team</th>
+```
+
+| Attribute | Description |
+| --- | --- |
+| `data-pleat-role` | `title`, `required`, `optional` or `pinned`. See [column roles](/docs/concepts/#column-roles). |
+| `data-pleat-priority` | For optional columns. Lower numbers fold last. |
+| `data-pleat-side` | For pinned columns: `start` or `end`. |
+| `data-pleat-width` | A fixed width in pixels. Pleat skips measuring the column. |
+| `data-pleat-min-width` | For the title: the narrowest it may get before others fold. |
+| `data-pleat-label` | The label in row details. Defaults to the header's text. |
+| `data-pleat-column` | A column ID, used in `layout.hiddenColumnIds`. Defaults to `column-1`, `column-2` and so on. |
+
+Every body row needs one cell per column. A row with a single cell spanning the table, like "No results", stays as it is.
+
+## Container attributes
+
+| Attribute | Description |
+| --- | --- |
+| `data-pleat-expand-class` | Classes for the expand button, for example `btn btn-sm btn-link`. Without it, the button is a plain chevron. |
+| `data-pleat-show-details` | The expand button's label. Default `Show details`. |
+| `data-pleat-hide-details` | The label while expanded. Default `Hide details`. |
+| `data-pleat-details-label` | The expander column's hidden header. Default `Details`. |
+| `data-pleat-keep-widest` | Set to `false` to let columns shrink when rows change. |
+
+## From JavaScript
+
+The script adds `window.Pleat`:
+
+```js
+const pleat = Pleat.getPleatTable(document.querySelector("#issues"))
+pleat.layout.kind // "table", "collapsed" or "stacked"
+pleat.resetWidths() // after loading a different dataset
+```
+
+To control setup yourself, skip `data-pleat` and call `Pleat.mountPleatTable(container, options)`. With a bundler, import the ES modules instead: download [pleat-html.js](/pleat/pleat-html.js), [pleat-layout.js](/pleat/pleat-layout.js) and [pleat-dom.js](/pleat/pleat-dom.js) into one folder, or install the TypeScript source with shadcn:
+
+<Installation item="table-html" command="installHtml" />
+
+## How cells move
+
+Pleat moves your cell content into row details and stacked rows. It doesn't copy it. Event listeners, form values and focus stay as they are.
+
+To measure natural widths, Pleat renders an invisible copy of the table inside `[data-slot="pleat-measure"]`. The copy keeps classes but has no IDs, names or form fields that submit. Style the table by class or element, not by ID or a selector like `#issues > table`, so the copy measures the same as the table.
+
+Footer rows fold with the table. In stacked rows, only the footer's title and pinned cells stay visible.
+
+## Updating rows
+
+Pleat notices when rows are added, removed or replaced, for example by htmx or a `fetch` that swaps the `<tbody>`.
+
+Columns keep the widest width seen so far, so they don't shift as you page through server-rendered rows. When the rows become a different dataset, for example after a new search, call `resetWidths()` so columns can shrink again.
+
+If you change the content inside existing cells, call `refresh()`:
+
+```js
+const pleat = Pleat.getPleatTable(container)
+// After changing cell content in place:
+pleat.refresh()
+// After loading a different dataset:
+pleat.resetWidths()
+// To undo Pleat's changes. Tables removed from the page are released automatically.
+pleat.destroy()
+```
+
+## Styling
+
+Pleat sets the minimum layout styles inline. Style the rest with these attributes:
+
+| Selector | Element |
+| --- | --- |
+| `[data-layout]` | On the container and table: `table`, `collapsed` or `stacked`. |
+| `[data-slot="pleat-table-expand"]` | The expand button. |
+| `[data-slot="pleat-table-details"]` | The details row. |
+| `[data-slot="pleat-table-row-card"]` | A stacked row's title, facts and actions. |
+| `[data-slot="pleat-table-facts"]` | Required fields under the title in stacked rows. |
+| `[data-slot="pleat-table-row-actions"]` | End-pinned cells and the expand button in stacked rows. |
+
+## API Reference
+
+### mountPleatTable(container, options?)
+
+| Option | Type | Description |
+| --- | --- | --- |
+| `labels` | `{ showDetails?, hideDetails?, details? }` | Text for the expand button and the expander column. |
+| `expandButtonClass` | `string` | Classes for the default expand button. |
+| `createExpandButton` | `() => HTMLButtonElement` | Returns your own expand button. |
+| `keepWidest` | `boolean` | Keep each column's widest width across row changes. Default `true`. |
+| `onLayoutChange` | `(layout: PleatLayout) => void` | Runs after each layout change. |
+
+Returns:
+
+| Member | Type | Description |
+| --- | --- | --- |
+| `table` | `HTMLTableElement` | The enhanced table. |
+| `layout` | `PleatLayout` | The current [layout](/docs/core/#pleatlayout). |
+| `refresh` | `() => void` | Re-reads the rows and measures again. |
+| `resetWidths` | `() => void` | Forgets the widest widths and measures the current rows. |
+| `destroy` | `() => void` | Restores the original markup and stops observing. |

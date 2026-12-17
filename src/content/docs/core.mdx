@@ -81,6 +81,8 @@ observer.disconnect()
 
 `onChange` runs right away if the table is visible, then whenever the layout changes, at most once per animation frame.
 
+If the measurement table only holds the current page, pass `keepWidest: true`. Each column then keeps the widest width seen so far, so columns don't shift between pages. Call `observer.resetWidths()` when the dataset changes, for example after a new search.
+
 ## Other data grids
 
 Keep a list of the columns the user wants. On each resize, pass the whole list to Pleat and show only the IDs in `visible`.

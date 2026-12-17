@@ -51,7 +51,8 @@ To style by layout, use the `data-layout` attribute on the wrapper. See [PleatLa
 
 - Set `meta.width` on columns with a known width. Pleat skips measuring them.
 - Use [`memoRowCell`](/docs/columns/#memoized-cells) for cells that only read the row's data.
-- Pleat sizes columns from every row, not just the current page, so sorting and paging don't move them. For large datasets, set `meta.width` on columns to skip measuring all rows.
+- Pleat measures only the rows on the current page. Each column keeps the widest width seen, so sorting and paging don't shrink it. A column can widen once when a page has a wider value. Widths reset when the data changes.
+- Don't render radio buttons with a `form` attribute in cells. See [the known issue](/docs/react/#known-issue).
 
 ## API Reference
 

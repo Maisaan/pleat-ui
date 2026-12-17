@@ -21,6 +21,7 @@ import { Route as SiteDocsAgentsRouteImport } from './routes/_site.docs.agents'
 import { Route as SiteDocsColumnsRouteImport } from './routes/_site.docs.columns'
 import { Route as SiteDocsConceptsRouteImport } from './routes/_site.docs.concepts'
 import { Route as SiteDocsCoreRouteImport } from './routes/_site.docs.core'
+import { Route as SiteDocsHtmlRouteImport } from './routes/_site.docs.html'
 import { Route as SiteDocsPaginationRouteImport } from './routes/_site.docs.pagination'
 import { Route as SiteDocsReactRouteImport } from './routes/_site.docs.react'
 import { Route as SiteDocsSelectionRouteImport } from './routes/_site.docs.selection'
@@ -86,6 +87,11 @@ const SiteDocsCoreRoute = SiteDocsCoreRouteImport.update({
   path: '/core',
   getParentRoute: () => SiteDocsRoute,
 } as any)
+const SiteDocsHtmlRoute = SiteDocsHtmlRouteImport.update({
+  id: '/html',
+  path: '/html',
+  getParentRoute: () => SiteDocsRoute,
+} as any)
 const SiteDocsPaginationRoute = SiteDocsPaginationRouteImport.update({
   id: '/pagination',
   path: '/pagination',
@@ -123,6 +129,7 @@ export interface FileRoutesByFullPath {
   '/docs/columns': typeof SiteDocsColumnsRoute
   '/docs/concepts': typeof SiteDocsConceptsRoute
   '/docs/core': typeof SiteDocsCoreRoute
+  '/docs/html': typeof SiteDocsHtmlRoute
   '/docs/pagination': typeof SiteDocsPaginationRoute
   '/docs/react': typeof SiteDocsReactRoute
   '/docs/selection': typeof SiteDocsSelectionRoute
@@ -140,6 +147,7 @@ export interface FileRoutesByTo {
   '/docs/columns': typeof SiteDocsColumnsRoute
   '/docs/concepts': typeof SiteDocsConceptsRoute
   '/docs/core': typeof SiteDocsCoreRoute
+  '/docs/html': typeof SiteDocsHtmlRoute
   '/docs/pagination': typeof SiteDocsPaginationRoute
   '/docs/react': typeof SiteDocsReactRoute
   '/docs/selection': typeof SiteDocsSelectionRoute
@@ -160,6 +168,7 @@ export interface FileRoutesById {
   '/_site/docs/columns': typeof SiteDocsColumnsRoute
   '/_site/docs/concepts': typeof SiteDocsConceptsRoute
   '/_site/docs/core': typeof SiteDocsCoreRoute
+  '/_site/docs/html': typeof SiteDocsHtmlRoute
   '/_site/docs/pagination': typeof SiteDocsPaginationRoute
   '/_site/docs/react': typeof SiteDocsReactRoute
   '/_site/docs/selection': typeof SiteDocsSelectionRoute
@@ -180,6 +189,7 @@ export interface FileRouteTypes {
     | '/docs/columns'
     | '/docs/concepts'
     | '/docs/core'
+    | '/docs/html'
     | '/docs/pagination'
     | '/docs/react'
     | '/docs/selection'
@@ -197,6 +207,7 @@ export interface FileRouteTypes {
     | '/docs/columns'
     | '/docs/concepts'
     | '/docs/core'
+    | '/docs/html'
     | '/docs/pagination'
     | '/docs/react'
     | '/docs/selection'
@@ -216,6 +227,7 @@ export interface FileRouteTypes {
     | '/_site/docs/columns'
     | '/_site/docs/concepts'
     | '/_site/docs/core'
+    | '/_site/docs/html'
     | '/_site/docs/pagination'
     | '/_site/docs/react'
     | '/_site/docs/selection'
@@ -318,6 +330,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SiteDocsCoreRouteImport
       parentRoute: typeof SiteDocsRoute
     }
+    '/_site/docs/html': {
+      id: '/_site/docs/html'
+      path: '/html'
+      fullPath: '/docs/html'
+      preLoaderRoute: typeof SiteDocsHtmlRouteImport
+      parentRoute: typeof SiteDocsRoute
+    }
     '/_site/docs/pagination': {
       id: '/_site/docs/pagination'
       path: '/pagination'
@@ -361,6 +380,7 @@ interface SiteDocsRouteChildren {
   SiteDocsColumnsRoute: typeof SiteDocsColumnsRoute
   SiteDocsConceptsRoute: typeof SiteDocsConceptsRoute
   SiteDocsCoreRoute: typeof SiteDocsCoreRoute
+  SiteDocsHtmlRoute: typeof SiteDocsHtmlRoute
   SiteDocsPaginationRoute: typeof SiteDocsPaginationRoute
   SiteDocsReactRoute: typeof SiteDocsReactRoute
   SiteDocsSelectionRoute: typeof SiteDocsSelectionRoute
@@ -374,6 +394,7 @@ const SiteDocsRouteChildren: SiteDocsRouteChildren = {
   SiteDocsColumnsRoute: SiteDocsColumnsRoute,
   SiteDocsConceptsRoute: SiteDocsConceptsRoute,
   SiteDocsCoreRoute: SiteDocsCoreRoute,
+  SiteDocsHtmlRoute: SiteDocsHtmlRoute,
   SiteDocsPaginationRoute: SiteDocsPaginationRoute,
   SiteDocsReactRoute: SiteDocsReactRoute,
   SiteDocsSelectionRoute: SiteDocsSelectionRoute,

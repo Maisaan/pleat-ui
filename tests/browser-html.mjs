@@ -120,8 +120,8 @@ test("layouts fold optional columns by priority and never scroll sideways", asyn
 
 test("details hold the folded cells themselves, keeping listeners, values and focus", async (t) => {
   const { page, errors } = await open(t)
-  await setWidth(page, 520)
-  assert.equal(await page.getAttribute("#container", "data-layout"), "collapsed")
+  await setWidth(page, 440)
+  assert.deepEqual(await page.evaluate(() => window.pleat.layout.hiddenColumnIds), ["owner", "team", "email"])
 
   const button = firstRow(page).getByRole("button", { name: "Show details" })
   const describedBy = await button.getAttribute("aria-describedby")
@@ -147,7 +147,7 @@ test("details hold the folded cells themselves, keeping listeners, values and fo
   await firstRow(page).getByRole("button", { name: "Edit" }).click()
   assert.equal(await page.evaluate(() => window.edits), 1)
 
-  assert.deepEqual(await errors, [])
+  assert.deepEqual(errors, [])
 })
 
 test("empty cells stay out of details and rows without details get no expander", async (t) => {
@@ -177,22 +177,24 @@ test("row clicks toggle details but clicks on controls inside the row don't", as
   assert.equal(await page.locator('[data-slot="pleat-table-details"]').count(), 0)
 })
 
-test("stacked rows show facts with labels and move actions into the row footer", async (t) => {
+test("stacked rows show facts with labels and actions beside the title", async (t) => {
   const { page } = await open(t)
   await setWidth(page, 200)
   assert.deepEqual(await shownHeaders(page), ["select", "title"])
   const titleHeader = page.locator('#container > table th[data-pleat-column="title"]')
-  assert.equal(await titleHeader.getAttribute("colspan"), "1")
+  assert.equal(await titleHeader.getAttribute("colspan"), null)
   assert.equal(await titleHeader.locator('[data-slot="pleat-table-header-actions"]').innerText(), "Actions")
 
-  const footer = firstRow(page).locator('[data-slot="pleat-table-row-footer"]')
-  assert.equal(await footer.locator('[data-slot="pleat-table-facts"]').innerText(), "Status: Open")
-  const actions = footer.locator('[data-slot="pleat-table-row-actions"]')
+  const card = firstRow(page).locator('[data-slot="pleat-table-row-card"]')
+  assert.equal(await card.locator('[data-slot="pleat-table-facts"]').textContent(), "Status: Open")
+  assert.deepEqual(await card.evaluate((card) => [...card.children].map((child) => child.dataset.slot ?? "title")), ["title", "pleat-table-facts", "pleat-table-row-actions"])
+  const actions = card.locator('[data-slot="pleat-table-row-actions"]')
+  const [titleBox, actionsBox] = await Promise.all([card.getByRole("link").boundingBox(), actions.boundingBox()])
+  assert.ok(actionsBox.x > titleBox.x + titleBox.width - 1 && actionsBox.y < titleBox.y + titleBox.height, "actions sit beside the title")
   assert.deepEqual(await actions.getByRole("button").evaluateAll((buttons) => buttons.map((b) => b.getAttribute("aria-label") ?? b.textContent)), ["Edit", "Show details"])
   await actions.getByRole("button", { name: "Show details" }).click()
   const detailsRow = page.locator('[data-slot="pleat-table-details"]')
   assert.deepEqual(await detailsRow.locator("dt").allInnerTexts(), ["Owner", "Team", "Email address"])
-  assert.equal(await detailsRow.locator("td").first().getAttribute("colspan"), "1")
   assert.equal(await detailsRow.locator("td").first().isHidden(), false)
 })
 
@@ -209,11 +211,11 @@ test("the measurement copy never duplicates IDs or submits with the page form", 
 
 test("rows swapped in by the server are picked up and measured", async (t) => {
   const { page, errors } = await open(t)
-  await setWidth(page, 700)
+  await setWidth(page, 760)
   assert.equal(await page.getAttribute("#container", "data-layout"), "table")
   await page.evaluate(() => {
     document.querySelector("tbody").innerHTML = `
-      <tr><td></td><td>Page two</td><td>Open</td><td><input value="Someone with a much much longer name" size="40"></td><td>Infra</td><td>x@example.com</td><td><button type="button" class="edit">Edit</button></td></tr>`
+      <tr><td></td><td>Page two</td><td>Open</td><td><input value="Someone with a much much longer name" size="60"></td><td>Infra</td><td>x@example.com</td><td><button type="button" class="edit">Edit</button></td></tr>`
   })
   await page.evaluate(() => window.settle())
   assert.equal(await page.getAttribute("#container", "data-layout"), "collapsed")
@@ -221,13 +223,145 @@ test("rows swapped in by the server are picked up and measured", async (t) => {
   assert.match(await page.locator('[data-slot="pleat-table-details"]').innerText(), /Infra/)
 
   await page.evaluate(() => {
-    const body = document.querySelector("tbody")
-    body.insertAdjacentHTML("beforeend", body.rows[0].outerHTML.replace("Page two", "Appended"))
+    document.querySelector("tbody").insertAdjacentHTML("beforeend", `
+      <tr><td></td><td>Appended</td><td>Open</td><td>Lee</td><td>Infra</td><td></td><td><button type="button" class="edit">Edit</button></td></tr>`)
   })
   await page.evaluate(() => window.settle())
   const appended = page.locator("#container > table tbody tr", { hasText: "Appended" })
   assert.equal(await appended.getByRole("button", { name: "Show details" }).count(), 1)
   assert.deepEqual(errors, [])
+})
+
+test("columns keep the widest width seen across pages until widths are reset", async (t) => {
+  const { page, errors } = await open(t)
+  await setWidth(page, 760)
+  const ownerWidth = () => page.evaluate(() => window.pleat.layout.columnWidths.owner)
+  const narrow = await ownerWidth()
+  const swap = (owner) => page.evaluate(async (owner) => {
+    document.querySelector("tbody").innerHTML = `
+      <tr><td></td><td>Next page</td><td>Open</td><td>${owner}</td><td>Infra</td><td>x@example.com</td><td></td></tr>`
+    await window.settle()
+  }, owner)
+
+  await swap("Someone with a much, much longer name than the others")
+  const wide = await ownerWidth()
+  assert.ok(wide > narrow + 100, `owner grew from ${narrow} to ${wide}`)
+  assert.equal(await page.getAttribute("#container", "data-layout"), "collapsed")
+
+  await swap("Lee")
+  assert.equal(await ownerWidth(), wide)
+  assert.equal(await page.getAttribute("#container", "data-layout"), "collapsed")
+
+  await page.evaluate(async () => {
+    window.pleat.resetWidths()
+    await window.settle()
+  })
+  assert.ok((await ownerWidth()) < narrow)
+  assert.equal(await page.getAttribute("#container", "data-layout"), "table")
+  assert.deepEqual(errors, [])
+})
+
+test("malformed rows throw a clear error without stopping later updates", async (t) => {
+  const { page, errors } = await open(t)
+  await setWidth(page, 520)
+  await page.evaluate(() => document.querySelector("tbody").insertAdjacentHTML("beforeend", "<tr><td>Too few cells</td></tr>"))
+  await page.evaluate(() => window.settle())
+  assert.match(errors.join("\n"), /every body and footer row needs one cell per column \(7\)/)
+  await page.evaluate(() => {
+    const body = document.querySelector("tbody")
+    body.lastElementChild.remove()
+    body.insertAdjacentHTML("beforeend", `<tr><td></td><td>Fixed</td><td>Open</td><td>Lee</td><td>Infra</td><td>lee@example.com</td><td></td></tr>`)
+  })
+  await page.evaluate(() => window.settle())
+  const fixed = page.locator("#container > table tbody tr", { hasText: "Fixed" })
+  assert.equal(await fixed.getByRole("button", { name: "Show details" }).count(), 1)
+})
+
+test("a bad row never leaves valid rows half enhanced", async (t) => {
+  const { page, errors } = await open(t)
+  await setWidth(page, 520)
+  const good = `<tr><td></td><td>Good</td><td>Open</td><td>Lee</td><td>Infra</td><td>lee@example.com</td><td></td></tr>`
+  await page.evaluate((good) => {
+    document.querySelector("tbody").innerHTML = good + "<tr><td>Bad</td></tr>"
+  }, good)
+  await page.evaluate(() => window.settle())
+  assert.equal(errors.length, 1)
+  await page.evaluate(() => document.querySelector("tbody").lastElementChild.remove())
+  await page.evaluate(() => window.settle())
+  assert.equal(errors.length, 1, errors.join("\n"))
+  const row = page.locator("#container > table tbody tr", { hasText: "Good" })
+  assert.equal(await row.locator("td").count(), 8)
+  assert.equal(await row.getByRole("button", { name: "Show details" }).count(), 1)
+})
+
+test("footers, server colgroups, hidden cells and radios with form= keep working", async (t) => {
+  const { page, errors } = await open(t)
+  const result = await page.evaluate(async () => {
+    window.pleat.destroy()
+    const table = document.querySelector("#container > table")
+    table.insertAdjacentHTML("afterbegin", '<colgroup><col style="width:600px"><col><col><col><col><col><col></colgroup>')
+    table.insertAdjacentHTML("beforeend", '<tfoot><tr><td></td><td>Total</td><td>3</td><td>Owners: 3</td><td>Teams: 3</td><td>Emails: 2</td><td></td></tr></tfoot>')
+    document.querySelector("tbody tr td:nth-child(6)").hidden = true
+    document.querySelector("tbody td:last-child").insertAdjacentHTML("beforeend", '<input type="radio" name="pick" value="a" form="page-form" checked>')
+    const { mountPleatTable } = await import("/pleat-html.js")
+    let calls = 0
+    window.pleat = mountPleatTable(document.querySelector("#container"), { onLayoutChange: () => calls++ })
+    await window.setWidth(330)
+    const container = document.querySelector("#container")
+    const before = calls
+    document.querySelector("tbody").insertAdjacentHTML("beforeend", '<tr><td></td><td>Added</td><td>Open</td><td>Lee</td><td>Infra</td><td></td><td></td></tr>')
+    await window.settle()
+    const visibleFooter = [...table.tFoot.rows[0].cells].filter((cell) => !cell.hidden).map((cell) => cell.textContent)
+    const out = {
+      kind: window.pleat.layout.kind,
+      overflow: table.scrollWidth - container.clientWidth,
+      colgroups: table.querySelectorAll(":scope > colgroup").length,
+      visibleFooter,
+      callsAfterRowChange: calls - before,
+      radio: new FormData(document.querySelector("#page-form")).get("pick"),
+      checkedRadios: document.querySelectorAll('input[name="pick"]:checked').length,
+    }
+    window.pleat.destroy()
+    out.serverHidden = document.querySelector("tbody tr td:nth-child(6)").hidden
+    out.restoredColgroup = table.querySelector(":scope > colgroup col").style.width
+    return out
+  })
+  assert.equal(result.kind, "stacked")
+  assert.ok(result.overflow <= 0, `overflows by ${result.overflow}px`)
+  assert.equal(result.colgroups, 1)
+  assert.deepEqual(result.visibleFooter, ["", "Total"])
+  assert.equal(result.callsAfterRowChange, 0)
+  assert.equal(result.radio, "a")
+  assert.equal(result.checkedRadios, 1)
+  assert.equal(result.serverHidden, true)
+  assert.equal(result.restoredColgroup, "600px")
+  assert.deepEqual(errors, [])
+})
+
+test("arrow keys move between rows and stacked headers keep their own name", async (t) => {
+  const { page } = await open(t)
+  await page.locator("#container > table tbody tr").first().getByRole("button", { name: "Edit" }).focus()
+  await page.keyboard.press("ArrowDown")
+  assert.equal(await page.evaluate(() => document.activeElement.closest("tr").querySelector("a").textContent), "Search ignores diacritics")
+  await page.keyboard.press("End")
+  assert.equal(await page.evaluate(() => document.activeElement.closest("tr").querySelector("a").textContent), "Export to CSV drops the last row")
+  assert.equal(await page.evaluate(() => document.activeElement.textContent), "Edit")
+
+  await setWidth(page, 200)
+  const title = page.locator('#container > table th[data-pleat-column="title"]')
+  assert.equal(await title.getAttribute("aria-label"), "Title")
+  await setWidth(page, 1000)
+  assert.equal(await title.getAttribute("aria-label"), null)
+})
+
+test("right-to-left tables mirror the collapsed chevron", async (t) => {
+  const { page } = await open(t)
+  await page.evaluate(() => document.querySelector("#container").setAttribute("dir", "rtl"))
+  await setWidth(page, 520)
+  const chevron = page.locator('#container > table tbody tr [data-slot="pleat-table-expand"] svg').first()
+  assert.equal(await chevron.evaluate((svg) => svg.style.transform), "scaleX(-1)")
+  await page.locator('#container > table tbody tr [data-slot="pleat-table-expand"]').first().click()
+  assert.equal(await chevron.evaluate((svg) => svg.style.transform), "rotate(90deg)")
 })
 
 test("destroy restores the server markup exactly", async (t) => {
@@ -236,12 +370,11 @@ test("destroy restores the server markup exactly", async (t) => {
   await firstRow(page).getByRole("button", { name: "Show details" }).click()
   await setWidth(page, 520)
   const restored = await page.evaluate(() => {
-    window.pleat.destroy()
     const container = document.querySelector("#container")
-    container.style.width = "1000px"
-    return container.outerHTML === window.original.replace('id="container"', 'id="container" style="width: 1000px;"')
+    window.pleat.destroy()
+    return container.outerHTML
   })
-  assert.equal(restored, true)
+  assert.equal(restored, (await page.evaluate(() => window.original)).replace('id="container"', 'id="container" style="width: 520px;"'))
 })
 
 test("labels and the expand button can be customized", async (t) => {
@@ -265,4 +398,135 @@ test("labels and the expand button can be customized", async (t) => {
   await button.click()
   assert.equal(await firstRow(page).getByRole("button", { name: "Weniger" }).count(), 1)
   assert.equal(await page.locator('th[data-slot="pleat-table-expander"]').innerText(), "Einzelheiten")
+})
+
+const BARE_TABLE = (id, rows) => `
+  <div id="${id}" data-pleat data-pleat-expand-class="more" data-pleat-show-details="Mehr">
+    <table class="grid">
+      <thead><tr><th><span class="sr">Select</span></th><th>Title</th><th>Status</th><th>Owner</th><th>Team</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </div>`
+const BARE_ROWS = `
+  <tr><td><input type="checkbox"></td><td>Checkout fails when the cart holds a gift card</td><td>Open</td><td>Aisha Rasheed</td><td>Payments and Billing</td></tr>
+  <tr><td><input type="checkbox"></td><td>Search ignores diacritics</td><td>Closed</td><td>Ibrahim Naseer</td><td>Discovery</td></tr>`
+const NO_RESULTS = `<tr><td colspan="5">No issues found</td></tr>`
+
+async function openStandalone(t) {
+  const browser = await chromium.launch()
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 1200, height: 900 } })
+  page.setDefaultTimeout(5000)
+  const errors = []
+  page.on("pageerror", (error) => errors.push(error.message))
+  await page.route("http://pleat.test/**", (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path !== "/") return route.fulfill({ path: "public/pleat" + path })
+    return route.fulfill({ contentType: "text/html", body: `<!doctype html>
+      <style>body { font: 14px/1.4 sans-serif } .grid td, .grid th { padding: 6px 10px; white-space: nowrap }
+        .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }</style>
+      <body>${BARE_TABLE("bare", BARE_ROWS)}${BARE_TABLE("empty", NO_RESULTS)}
+      <script src="/pleat.min.js"></script></body>` })
+  })
+  await page.goto("http://pleat.test/")
+  await page.waitForFunction(() => document.querySelector("#bare").dataset.layout)
+  return { page, errors }
+}
+
+const resize = (page, selector, width) => page.evaluate(async ({ selector, width }) => {
+  document.querySelector(selector).style.width = width + "px"
+  for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame)
+}, { selector, width })
+
+test("one script tag mounts unmarked tables with sensible defaults", async (t) => {
+  const { page, errors } = await openStandalone(t)
+  const layout = () => page.evaluate(() => window.Pleat.getPleatTable(document.querySelector("#bare")).layout)
+  assert.equal((await layout()).kind, "table")
+  const folds = []
+  for (let width = 700; width >= 200; width -= 20) {
+    await resize(page, "#bare", width)
+    const { kind, hiddenColumnIds } = await layout()
+    const key = `${kind}:${hiddenColumnIds}`
+    if (folds.at(-1) !== key) folds.push(key)
+  }
+  assert.deepEqual(folds, [
+    "table:",
+    "collapsed:column-5",
+    "collapsed:column-4,column-5",
+    "collapsed:column-3,column-4,column-5",
+    "stacked:column-3,column-4,column-5",
+  ])
+
+  await resize(page, "#bare", 420)
+  const button = page.locator("#bare tbody tr").first().getByRole("button", { name: "Mehr" })
+  assert.equal(await button.getAttribute("class"), "more")
+  await button.click()
+  const labels = { "column-3": "Status", "column-4": "Owner", "column-5": "Team" }
+  const expected = (await layout()).hiddenColumnIds.map((id) => labels[id])
+  assert.ok(expected.length > 0)
+  assert.deepEqual(await page.locator('#bare [data-slot="pleat-table-details"] dt').allInnerTexts(), expected)
+
+  assert.equal(await page.locator("#empty tbody td").innerText(), "No issues found")
+  assert.equal(await page.locator('#empty > table [data-slot="pleat-table-expand"]').count(), 0)
+  assert.deepEqual(errors, [])
+})
+
+test("tables added, replaced or removed later are mounted and released", async (t) => {
+  const { page, errors } = await openStandalone(t)
+  await page.evaluate(async (html) => {
+    document.body.insertAdjacentHTML("beforeend", html)
+    await new Promise(requestAnimationFrame)
+  }, BARE_TABLE("added", BARE_ROWS))
+  await page.waitForFunction(() => document.querySelector("#added").dataset.layout)
+
+  const replaced = await page.evaluate(async (html) => {
+    const container = document.querySelector("#added")
+    const before = window.Pleat.getPleatTable(container)
+    container.innerHTML = html
+    await new Promise((resolve) => setTimeout(resolve))
+    const after = window.Pleat.getPleatTable(container)
+    return after !== before && after.table === container.querySelector("table")
+  }, `<table class="grid"><thead><tr><th>Name</th><th>City</th></tr></thead><tbody><tr><td>Ada</td><td>London</td></tr></tbody></table>`)
+  assert.equal(replaced, true)
+
+  const released = await page.evaluate(async () => {
+    const container = document.querySelector("#added")
+    container.remove()
+    await new Promise((resolve) => setTimeout(resolve))
+    return window.Pleat.getPleatTable(container) === undefined && !container.querySelector('[data-slot="pleat-measure"]')
+  })
+  assert.equal(released, true)
+  assert.deepEqual(errors, [])
+})
+
+test("removing an expanded row takes its details with it", async (t) => {
+  const { page, errors } = await openStandalone(t)
+  await resize(page, "#bare", 420)
+  await page.locator("#bare tbody tr").first().getByRole("button", { name: "Mehr" }).click()
+  assert.equal(await page.locator('#bare [data-slot="pleat-table-details"]').count(), 1)
+  await page.evaluate(async () => {
+    document.querySelector("#bare tbody tr").remove()
+    await new Promise((resolve) => setTimeout(resolve))
+  })
+  assert.equal(await page.locator('#bare [data-slot="pleat-table-details"]').count(), 0)
+  assert.equal(await page.locator("#bare > table tbody tr").count(), 1)
+  assert.deepEqual(errors, [])
+})
+
+test("a table without a title column gets a clear error and stays untouched", async (t) => {
+  const { page } = await openStandalone(t)
+  const result = await page.evaluate(() => {
+    const container = document.createElement("div")
+    container.innerHTML = `<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>a</td><td>b</td></tr></tbody></table>`
+    document.body.append(container)
+    const before = container.innerHTML
+    try {
+      window.Pleat.mountPleatTable(container)
+      return "mounted"
+    } catch (error) {
+      return { message: error.message, untouched: container.innerHTML === before }
+    }
+  })
+  assert.match(result.message, /exactly one title column/)
+  assert.equal(result.untouched, true)
 })

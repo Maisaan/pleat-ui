@@ -86,7 +86,7 @@ function ariaSort(column: PleatColumn, canSort: boolean) {
 
 type PleatTableContainerProps = Omit<
   PleatTableViewProps<PleatRow>,
-  "data" | "measureData" | "columns" | "getRowId" | "selection" | "sortControl"
+  "data" | "measureData" | "widthsKey" | "columns" | "getRowId" | "selection" | "sortControl"
 > & {
   selectionActions?: () => React.ReactNode
 }
@@ -169,8 +169,8 @@ function PleatTableRoot({
     <PleatTableView
       {...props}
       data={table.getRowModel().rows}
-      // Sorting, filtering or paging must not resize columns, so size them from every row.
-      measureData={table.getCoreRowModel().flatRows}
+      // Measure only the shown rows, keeping the widest widths until the data itself changes.
+      widthsKey={table.getCoreRowModel()}
       getRowId={getRowId}
       columns={columns}
       sortControl={canSort && <PleatTableSortControl columns={headers.map((header) => header.column)} />}

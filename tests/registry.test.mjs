@@ -4,9 +4,10 @@ import { posix } from "node:path"
 import { test } from "node:test"
 
 test("standalone registry items keep their dependency boundaries and resolve local imports", () => {
-  for (const name of ["table-core", "use-pleat-layout", "table-react"]) {
+  for (const name of ["table-core", "table-html", "use-pleat-layout", "table-react"]) {
     const item = JSON.parse(readFileSync(`public/r/${name}.json`, "utf8"))
-    const forbidden = name === "table-core" ? /@tanstack|\breact\b/ : /@tanstack/
+    const isFrameworkFree = name === "table-core" || name === "table-html"
+    const forbidden = isFrameworkFree ? /@tanstack|\breact\b/ : /@tanstack/
     assert.doesNotMatch(JSON.stringify(item.dependencies ?? []), forbidden)
     for (const file of item.files) {
       assert.equal(file.content, readFileSync(file.path, "utf8"))

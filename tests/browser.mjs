@@ -153,6 +153,52 @@ test("unchanged rows skip both render passes while shared TanStack state stays l
   assert.equal((await counts()).pure, 102)
 })
 
+test("PleatTable measures only the shown page and keeps the widest width until the data changes", async (t) => {
+  const { build } = await import("vite")
+  const [bundle] = await build({
+    configFile: false,
+    logLevel: "error",
+    resolve: { tsconfigPaths: true },
+    define: { "process.env.NODE_ENV": '"production"' },
+    build: { write: false, lib: { entry: "tests/widths.tsx", formats: ["iife"], name: "fixture" } },
+  })
+  const browser = await chromium.launch()
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 1200, height: 800 } })
+  page.setDefaultTimeout(5000)
+  const errors = []
+  page.on("pageerror", (error) => errors.push(error.message))
+  await page.addScriptTag({ content: bundle.output[0].code })
+  await page.waitForFunction(() => document.querySelector("#paged colgroup"))
+
+  const settle = () => page.evaluate(async () => {
+    for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame)
+  })
+  const ownerWidth = () => page.evaluate(() => parseFloat(document.querySelectorAll("#paged colgroup col")[1].style.width))
+  const measuredRows = () => page.evaluate(() => document.querySelectorAll("#paged form tbody tr").length)
+  const act = async (run) => {
+    await page.evaluate(run)
+    await settle()
+  }
+
+  assert.equal(await measuredRows(), 10)
+  const narrow = await ownerWidth()
+  await act(() => window.table.setPageIndex(4))
+  const wide = await ownerWidth()
+  assert.ok(wide > narrow + 150, `owner grew from ${narrow} to ${wide}`)
+  await act(() => window.table.setPageIndex(5))
+  assert.equal(await ownerWidth(), wide)
+  await act(() => window.table.setSorting([{ id: "title", desc: true }]))
+  assert.equal(await ownerWidth(), wide)
+  await act(() => window.table.getRowModel().rows[0].toggleSelected())
+  assert.equal(await ownerWidth(), wide)
+  assert.equal(await measuredRows(), 10)
+
+  await act(() => window.setData((issues) => issues.map((issue) => ({ ...issue }))))
+  assert.equal(await ownerWidth(), narrow)
+  assert.deepEqual(errors, [])
+})
+
 test("browser core handles rotation, equal-total width swaps and synchronous rendering", async (t) => {
   const browser = await chromium.launch()
   t.after(() => browser.close())

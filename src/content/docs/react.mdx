@@ -33,7 +33,7 @@ export function IssueTable({ issues }: { issues: Issue[] }) {
 
 Each column needs a unique `id` and a [role](/docs/concepts/#column-roles). Exactly one column is the `title`.
 
-You handle filtering, sorting and pagination. Pass the rows to show, in order, as `data`. If `data` is one page or a filtered subset, pass every row as `measureData` so columns keep their widths when the shown rows change.
+You handle filtering, sorting and pagination. Pass the rows to show, in order, as `data`. If `data` is one page or a filtered subset, pass the full dataset as `widthsKey`. Columns then keep the widest width seen as the shown rows change, and reset when `widthsKey` changes.
 
 ## Performance
 
@@ -41,7 +41,11 @@ You handle filtering, sorting and pagination. Pass the rows to show, in order, a
 - When a row changes, replace that object in a new array. Pleat skips unchanged rows.
 - Set `width` on a column to skip measuring it.
 - Keep data fetching out of cells. Pleat also renders them in an invisible copy for measuring.
-- Every row in `measureData` is rendered in that copy. For large datasets, set `width` on columns to skip it.
+- Every row in `measureData` is rendered in that copy. Keep it to the shown rows and use `widthsKey` instead of passing every row.
+
+## Known issue
+
+Radio buttons with a `form` attribute lose their checked state. The measurement copy renders them too, and the browser puts both copies in one radio group. Put the table inside the `<form>` instead of pointing at it with `form`. Radios without a `form` attribute aren't affected.
 
 ## usePleatLayout
 
@@ -64,6 +68,8 @@ Pass `setContainer` and `setMeasureElement` as refs. Set up the measurement tabl
 
 The hook observes resizes and cleans up. You handle row expansion and keyboard input.
 
+If `data` is one page, also pass `widthsKey`, as with [PleatTableView](#pleattableview).
+
 ## API Reference
 
 ### PleatTableView
@@ -72,6 +78,7 @@ The hook observes resizes and cleans up. You handle row expansion and keyboard i
 | --- | --- | --- |
 | `data` | `readonly T[]` | Rows to show, in order. |
 | `measureData` | `readonly T[]` | Rows that set column widths. Default `data`. |
+| `widthsKey` | `unknown` | When set, columns keep the widest width seen until this value changes. Pass the full dataset when `data` is one page. |
 | `columns` | `readonly PleatViewColumn<T>[]` | Column definitions. |
 | `getRowId` | `(row: T) => string` | A stable, unique ID per row. |
 | `selection` | `{ count, isSelected, clear, actions? }` | Selected count, a row predicate, a clear callback and optional bulk action buttons. |

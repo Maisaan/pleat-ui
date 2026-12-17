@@ -11,14 +11,17 @@ export function observePleatLayout({
   container,
   measureElement,
   columns,
+  keepWidest = false,
   onChange,
 }: {
   container: HTMLElement
   measureElement: HTMLElement
   columns: readonly PleatColumn[]
+  keepWidest?: boolean
   onChange: (layout: PleatLayout) => void
 }) {
   let current: PleatLayout | undefined
+  const widest = new Map<string, number>()
   let lastWidth = 0
   let frame: number | undefined
   let needsMeasurement = false
@@ -55,6 +58,15 @@ export function observePleatLayout({
       return Number.isFinite(width) ? Math.ceil(width) : cell.offsetWidth
     }
 
+    // With paged rows, the widest cell seen so far keeps columns from shifting between pages.
+    const measuredWidth = (id: string) => {
+      const width = widthOf(`[data-pleat-column="${CSS.escape(id)}"]`)
+      if (!keepWidest) return width
+      const kept = Math.max(widest.get(id) ?? 0, width)
+      widest.set(id, kept)
+      return kept
+    }
+
     lastWidth = availableWidth
     const layout = computePleatLayout({
       availableWidth,
@@ -65,7 +77,7 @@ export function observePleatLayout({
         ...(column.role === "pinned" ? { role: "pinned", side: column.side } : { role: column.role }),
         priority: column.priority,
         minWidth: column.minWidth,
-        width: column.width ?? widthOf(`[data-pleat-column="${CSS.escape(column.id)}"]`),
+        width: column.width ?? measuredWidth(column.id),
       })),
     }, current)
 
@@ -106,15 +118,27 @@ export function observePleatLayout({
     needsMeasurement ||= entries.some((entry) => entry.target !== container)
     frame ??= requestAnimationFrame(resize)
   })
+  function resetWidths(nextColumns = columns) {
+    widest.clear()
+    update(nextColumns)
+  }
+
+  // Widths kept from a fallback font would otherwise outlive the web font that replaces it.
+  const onFontsLoaded = () => resetWidths()
+  const fonts = keepWidest ? measureElement.ownerDocument?.fonts : undefined
+  fonts?.addEventListener("loadingdone", onFontsLoaded)
+
   update()
   observer.observe(container)
   observer.observe(measureElement)
   return {
     update,
+    resetWidths,
     disconnect() {
       cancelPending()
       observer.disconnect()
       observedCells.clear()
+      fonts?.removeEventListener("loadingdone", onFontsLoaded)
     },
   }
 }

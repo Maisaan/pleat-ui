@@ -32,6 +32,7 @@ export type PleatViewColumn<T> = PleatColumn & {
 export type PleatTableViewProps<T> = Omit<React.ComponentProps<"div">, "children"> & {
   data: readonly T[]
   measureData?: readonly T[]
+  widthsKey?: unknown
   columns: readonly PleatViewColumn<T>[]
   getRowId: (row: T) => string
   onLayoutChange?: (layout: PleatLayout) => void
@@ -131,6 +132,7 @@ export function PleatTableView<T>({
   ref,
   data,
   measureData = data,
+  widthsKey,
   columns,
   getRowId,
   selection,
@@ -146,7 +148,7 @@ export function PleatTableView<T>({
     if (typeof ref === "function") return ref(node)
     if (ref) ref.current = node
   }, [ref])
-  const layout = usePleatLayout({ container, measureElement, columns, data: measureData })
+  const layout = usePleatLayout({ container, measureElement, columns, data: measureData, widthsKey })
   const measuredColumns = React.useMemo(
     () => columns.filter((column) => column.width === undefined),
     [columns]

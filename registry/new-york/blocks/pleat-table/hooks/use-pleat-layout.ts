@@ -13,26 +13,37 @@ export function usePleatLayout({
   measureElement,
   columns,
   data,
+  widthsKey,
 }: {
   container: HTMLElement | null
   measureElement: HTMLElement | null
   columns: readonly PleatColumn[]
   data?: readonly unknown[]
+  widthsKey?: unknown
 }) {
   const [layout, setLayout] = React.useState(INITIAL_LAYOUT)
   const observer = React.useRef<ReturnType<typeof observePleatLayout> | null>(null)
+  const keepWidest = widthsKey !== undefined
+  const measuredWidthsKey = React.useRef(widthsKey)
 
   useIsomorphicLayoutEffect(() => () => {
     observer.current?.disconnect()
     observer.current = null
-  }, [container, measureElement])
+  }, [container, measureElement, keepWidest])
 
   // Data can redistribute column widths without resizing the full measurement table.
   useIsomorphicLayoutEffect(() => {
     if (!container || !measureElement) return
-    if (observer.current) observer.current.update(columns)
-    else observer.current = observePleatLayout({ container, measureElement, columns, onChange: setLayout })
-  }, [container, measureElement, columns, data])
+    const isNewDataset = !Object.is(measuredWidthsKey.current, widthsKey)
+    measuredWidthsKey.current = widthsKey
+    if (!observer.current) {
+      observer.current = observePleatLayout({ container, measureElement, columns, keepWidest, onChange: setLayout })
+    } else if (isNewDataset) {
+      observer.current.resetWidths(columns)
+    } else {
+      observer.current.update(columns)
+    }
+  }, [container, measureElement, columns, data, keepWidest, widthsKey])
 
   return layout
 }

@@ -9,7 +9,7 @@ export default defineConfig({
     outDir: "public/pleat",
     minify: false,
     lib: {
-      entry: [`${lib}/pleat-layout.ts`, `${lib}/pleat-dom.ts`, `${lib}/pleat-html.ts`],
+      entry: [`${lib}/pleat-layout.ts`, `${lib}/pleat-dom.ts`, `${lib}/pleat-html.ts`, `${lib}/pleat-auto.ts`],
       formats: ["es"],
     },
   },

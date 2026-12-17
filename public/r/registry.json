@@ -20,6 +20,30 @@
       ]
     },
     {
+      "name": "table-html",
+      "type": "registry:lib",
+      "title": "Pleat Table for HTML",
+      "description": "Makes a server-rendered HTML table responsive. Works with ASP.NET, Rails, Django, Laravel or any page without a framework.",
+      "files": [
+        {
+          "path": "registry/new-york/blocks/pleat-table/lib/pleat-html.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/new-york/blocks/pleat-table/lib/pleat-auto.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/new-york/blocks/pleat-table/lib/pleat-layout.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/new-york/blocks/pleat-table/lib/pleat-dom.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
       "name": "use-pleat-layout",
       "type": "registry:hook",
       "title": "Pleat Layout for React",

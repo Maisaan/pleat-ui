@@ -19,6 +19,7 @@ Full docs as Markdown: https://maisaan.github.io/pleat-ui/llms.txt
 | --- | --- | --- |
 | TanStack Table v9 (or wants sorting, selection, pagination) | `npx shadcn@latest add https://maisaan.github.io/pleat-ui/r/table.json` | https://maisaan.github.io/pleat-ui/docs/table.md |
 | React without TanStack | `npx shadcn@latest add https://maisaan.github.io/pleat-ui/r/table-react.json` | https://maisaan.github.io/pleat-ui/docs/react.md |
+| Server-rendered HTML (ASP.NET, Rails, Django, Laravel), no framework | Download https://maisaan.github.io/pleat-ui/pleat/pleat.min.js, load it with a `<script>` tag and wrap the table in `<div data-pleat>` | https://maisaan.github.io/pleat-ui/docs/html.md |
 | Another framework, or custom markup | `npx shadcn@latest add https://maisaan.github.io/pleat-ui/r/table-core.json` | https://maisaan.github.io/pleat-ui/docs/core.md |
 
 The shadcn items need a React 19, Tailwind CSS v4 and shadcn/ui project. Check `components.json` first. If it has a `@pleat` registry, use `npx shadcn@latest add @pleat/table` instead of the URL.
@@ -71,7 +72,7 @@ Always spread `pleatTableFeatures` into the features. Add other TanStack feature
 - Set `meta.width` (pixels) on fixed-width columns to skip measurement.
 - Pleat renders one header row. Don't rely on header groups.
 - Don't add horizontal scrolling or `overflow-x-auto` wrappers around a Pleat table. Folding replaces it.
-- Pleat measures auto-sized columns across every row, including other pages, so sorting and paging never shift columns. For large datasets, set `meta.width` to avoid rendering all rows off-screen.
+- Pleat measures auto-sized columns on the current page and keeps each column's widest width until the data changes, so sorting and paging never shrink columns. Set `meta.width` when a column must never widen.
 
 ## Verify
 

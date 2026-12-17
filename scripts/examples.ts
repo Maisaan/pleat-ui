@@ -24,6 +24,7 @@ export function snippets(watch: (path: string) => void) {
 
   return {
     installCore: bash(`npx shadcn@latest add ${REGISTRY_URL}/table-core.json`),
+    installHtml: bash(`npx shadcn@latest add ${REGISTRY_URL}/table-html.json`),
     installHook: bash(`npx shadcn@latest add ${REGISTRY_URL}/use-pleat-layout.json`),
     installReact: bash(`npx shadcn@latest add ${REGISTRY_URL}/table-react.json`),
     installTable: bash(`npx shadcn@latest add ${REGISTRY_URL}/table.json`),
@@ -55,7 +56,7 @@ type RegistryItem = {
   files: { path: string; type: string }[]
 }
 
-const SOURCE_ITEMS = ["table-core", "table-react", "table", "table-pagination"] as const
+const SOURCE_ITEMS = ["table-core", "table-html", "table-react", "table", "table-pagination"] as const
 export type RegistrySourceName = typeof SOURCE_ITEMS[number]
 
 function highlight(code: string, lang: SnippetLang) {

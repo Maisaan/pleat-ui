@@ -6,9 +6,9 @@
   "scripts": {
     "dev": "pnpm build:core && vite dev",
     "build": "pnpm build:core && vite build",
-    "build:core": "vite build --config scripts/vite.core.ts && tsc -p tsconfig.core.json",
+    "build:core": "vite build --config scripts/vite.core.ts && vite build --config scripts/vite.standalone.ts && tsc -p tsconfig.core.json",
     "test": "pnpm build:core && node --test tests/*.test.mjs",
-    "test:browser": "node --test tests/browser.mjs",
+    "test:browser": "node --test tests/browser.mjs tests/browser-html.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
