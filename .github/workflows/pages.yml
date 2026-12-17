@@ -12,7 +12,7 @@ permissions:
 
 concurrency:
   group: pages-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -27,15 +27,75 @@ jobs:
       - id: pages
         if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v6
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm registry:build
-      - run: pnpm typecheck
-      - run: pnpm lint
-      - run: pnpm test
-      - run: pnpm build
+      - id: install
+        run: |
+          pnpm install --frozen-lockfile --prefer-offline
+          echo "playwright=$(node -p 'const b=require("./node_modules/playwright-core/browsers.json").browsers.find(b=>b.name==="chromium-headless-shell");`${b.revision}-${b.browserVersion}`')" >> "$GITHUB_OUTPUT"
+      - id: playwright-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-chromium-shell-${{ steps.install.outputs.playwright }}
+      - name: Build, check, and prepare browser
+        shell: bash
         env:
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
-      - run: pnpm exec playwright-core install --with-deps --only-shell chromium
+          PLAYWRIGHT_CACHED: ${{ steps.playwright-cache.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          logs=$(mktemp -d)
+          trap 'rm -rf "$logs"' EXIT
+          order=()
+
+          start() {
+            local name=$1; shift
+            order+=("$name")
+            "$@" >"$logs/$name.log" 2>&1 &
+            echo $! >"$logs/$name.pid"
+          }
+
+          finish() {
+            local name=$1
+            if [ -f "$logs/$name.rc" ]; then
+              return "$(cat "$logs/$name.rc")"
+            fi
+            local rc=0
+            wait "$(cat "$logs/$name.pid")" || rc=$?
+            echo "$rc" >"$logs/$name.rc"
+            return "$rc"
+          }
+
+          # Independent static checks and Chromium install (on cache miss) run alongside build prerequisites.
+          start typecheck pnpm typecheck
+          start lint pnpm lint
+          if [ "${PLAYWRIGHT_CACHED:-}" != "true" ]; then
+            start playwright pnpm exec playwright-core install --only-shell chromium
+          fi
+          start registry pnpm registry:build
+          start core pnpm build:core
+
+          # Build registry and core once, then run unit tests and site build in parallel.
+          prereq_ok=1
+          finish registry || prereq_ok=0
+          finish core || prereq_ok=0
+          if (( prereq_ok )); then
+            start test node --test tests/*.test.mjs
+            start build pnpm exec vite build
+          fi
+
+          failed=0
+          for name in "${order[@]}"; do
+            if finish "$name"; then
+              echo "::group::$name"
+              cat "$logs/$name.log"
+              echo "::endgroup::"
+            else
+              echo "::error::$name failed (exit $(cat "$logs/$name.rc"))"
+              cat "$logs/$name.log"
+              failed=1
+            fi
+          done
+          exit "$failed"
       - run: pnpm test:browser
         env:
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
