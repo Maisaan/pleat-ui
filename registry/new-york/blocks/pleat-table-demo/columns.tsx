@@ -65,9 +65,9 @@ export const features = tableFeatures({
 const columnHelper = createColumnHelper<typeof features, Issue>()
 
 function PathWithBreaks({ path }: { path: string }) {
-  return path.split("/").map((segment, index) => (
-    // biome-ignore lint/suspicious/noArrayIndexKey: segments can repeat and never reorder
-    <React.Fragment key={index}>
+  const segments = path.split("/")
+  return segments.map((segment, index) => (
+    <React.Fragment key={segments.slice(0, index + 1).join("/")}>
       {index > 0 && (
         <>
           /<wbr />

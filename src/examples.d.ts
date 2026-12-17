@@ -1,6 +1,6 @@
 type HighlightedCode = {
   code: string
-  html: string
+  hast: import("hast").Root
   lang: import("../scripts/examples").SnippetLang
 }
 

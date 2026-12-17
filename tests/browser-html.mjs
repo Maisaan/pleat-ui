@@ -173,6 +173,11 @@ test("row clicks toggle details but clicks on controls inside the row don't", as
   assert.equal(await page.locator('[data-slot="pleat-table-details"]').count(), 1)
   await row.getByRole("checkbox").click()
   await row.getByRole("button", { name: "Edit" }).click()
+  await row
+    .locator("td")
+    .nth(1)
+    .evaluate((cell) => cell.insertAdjacentHTML("beforeend", ' <span role="button" tabindex="0">Custom</span>'))
+  await row.getByRole("button", { name: "Custom" }).click()
   assert.equal(await page.locator('[data-slot="pleat-table-details"]').count(), 1)
   await row.locator("td").nth(2).click()
   assert.equal(await page.locator('[data-slot="pleat-table-details"]').count(), 0)

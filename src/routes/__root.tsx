@@ -1,4 +1,4 @@
-import { createRootRoute, HeadContent, Link, Scripts } from "@tanstack/react-router"
+import { createRootRoute, HeadContent, Link, Scripts, ScriptOnce } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 
 import styles from "../styles.css?url"
@@ -35,8 +35,7 @@ function RootDocument({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: our own theme script, run before paint to avoid a flash */}
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <ScriptOnce>{themeScript}</ScriptOnce>
         <HeadContent />
       </head>
       <body className="antialiased">

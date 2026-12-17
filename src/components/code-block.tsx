@@ -1,4 +1,6 @@
+import { toJsxRuntime } from "hast-util-to-jsx-runtime"
 import * as React from "react"
+import { Fragment, jsx, jsxs } from "react/jsx-runtime"
 import examples from "virtual:examples"
 
 import { cn } from "@/lib/utils"
@@ -66,7 +68,7 @@ export function CodeFrame({
 }
 
 export function CodeView({
-  source: { code, html, lang },
+  source: { code, hast, lang },
   ...props
 }: {
   source: HighlightedCode
@@ -76,8 +78,7 @@ export function CodeView({
 }) {
   return (
     <CodeFrame code={code} lang={lang} {...props}>
-      {/* biome-ignore lint/security/noDangerouslySetInnerHtml: Shiki's escaped output for our own docs code */}
-      <div dangerouslySetInnerHTML={{ __html: html }} />
+      <div>{toJsxRuntime(hast, { Fragment, jsx, jsxs })}</div>
     </CodeFrame>
   )
 }

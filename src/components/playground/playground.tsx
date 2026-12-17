@@ -173,13 +173,16 @@ export function PleatTablePlayground() {
                 ["emptyFields", "Empty fields"],
               ] as const
             ).map(([option, label]) => (
-              <label key={option} className="flex cursor-pointer items-center justify-between gap-3 text-sm">
-                {label}
+              <div key={option} className="flex items-center justify-between gap-3 text-sm">
+                <label htmlFor={`sample-${option}`} className="cursor-pointer">
+                  {label}
+                </label>
                 <Switch
+                  id={`sample-${option}`}
                   checked={sample[option]}
-                  onChange={(event) => loadSample({ ...sample, [option]: event.target.checked })}
+                  onCheckedChange={(checked) => loadSample({ ...sample, [option]: checked })}
                 />
-              </label>
+              </div>
             ))}
           </RailSection>
           <RailSection title="Minimum title width">

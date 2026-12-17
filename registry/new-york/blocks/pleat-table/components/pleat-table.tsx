@@ -48,14 +48,18 @@ export type PleatTableFeatures = TableFeatures &
 
 /** For cells that depend only on the immutable record. Define once alongside the columns. */
 export function memoRowCell<TData>(render: (record: TData) => React.ReactNode) {
-  return React.memo(
-    // biome-ignore lint/correctness/noComponentHookFactories: called once per column at module scope, like createColumnHelper
-    function RowCell({ row }: { row: { original: TData } }) {
-      return render(row.original)
-    },
-    (prev, next) => Object.is(prev.row.original, next.row.original)
-  )
+  return ({ row }: { row: { original: TData } }) => <MemoRecordCell record={row.original} render={render} />
 }
+
+function RecordCell<TData>({ record, render }: { record: TData; render: (record: TData) => React.ReactNode }) {
+  return render(record)
+}
+
+// React.memo erases the generic linking the record to its renderer.
+const MemoRecordCell = React.memo(
+  RecordCell,
+  (prev, next) => prev.render === next.render && Object.is(prev.record, next.record)
+) as typeof RecordCell
 
 type CalledFeatures = typeof pleatTableFeatures & {
   rowExpandingFeature: typeof rowExpandingFeature

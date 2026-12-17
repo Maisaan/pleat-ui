@@ -105,17 +105,6 @@ const stressColumns = [
     meta: { priority: 7 },
     cell: ({ row }) => <PortalMenu issueKey={row.original.key} />,
   }),
-  helper.display({
-    id: "role-button",
-    header: "RoleBtn",
-    meta: { priority: 7 },
-    cell: ({ row }) => (
-      // biome-ignore lint/a11y/useSemanticElements: stress-tests a custom control that isn't a <button>
-      <span role="button" tabIndex={0} data-rolebtn={row.original.key} className="text-xs underline">
-        Custom
-      </span>
-    ),
-  }),
   ...columns.slice(-1),
 ]
 

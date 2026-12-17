@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
-import { codeToHtml } from "shiki"
+import { codeToHast } from "shiki"
 import type { Plugin } from "vite"
 
 import { REGISTRY_URL } from "../src/lib/site.ts"
@@ -64,7 +64,7 @@ const SOURCE_ITEMS = [
 export type RegistrySourceName = (typeof SOURCE_ITEMS)[number]
 
 function highlight(code: string, lang: SnippetLang) {
-  return codeToHtml(code, {
+  return codeToHast(code, {
     lang,
     themes: { light: "github-light", dark: "github-dark" },
     defaultColor: false,
@@ -95,10 +95,10 @@ async function registrySources(watch: (path: string) => void) {
         {
           dependencies: dependencies && {
             code: dependencies,
-            html: await highlight(dependencies, "bash"),
+            hast: await highlight(dependencies, "bash"),
             lang: "bash",
           },
-          components: components && { code: components, html: await highlight(components, "bash"), lang: "bash" },
+          components: components && { code: components, hast: await highlight(components, "bash"), lang: "bash" },
           targets,
         },
       ]
@@ -109,7 +109,7 @@ async function registrySources(watch: (path: string) => void) {
       const path = resolve(file)
       watch(path)
       const code = withInstalledImports(readFileSync(path, "utf8"))
-      return [target, { code, html: await highlight(code, "tsx"), lang: "tsx" }]
+      return [target, { code, hast: await highlight(code, "tsx"), lang: "tsx" }]
     })
   )
   return { items: Object.fromEntries(entries), files: Object.fromEntries(sources) }
@@ -131,7 +131,7 @@ export function docsExamples(): Plugin {
       const entries = await Promise.all(
         Object.entries(snippets(watch)).map(async ([name, { code, lang }]) => [
           name,
-          { code, html: await highlight(code, lang), lang },
+          { code, hast: await highlight(code, lang), lang },
         ])
       )
       return `export default ${JSON.stringify(Object.fromEntries(entries))}`
