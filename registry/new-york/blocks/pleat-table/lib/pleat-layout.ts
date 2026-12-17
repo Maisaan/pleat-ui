@@ -7,7 +7,7 @@ export type PleatColumn = {
   priority?: number
 } & (
   | { role: "pinned"; side?: "start" | "end" }
-  | { role: "title" | "required" | "optional" }
+  | { role: "title" | "required" | "optional" | "details" }
 )
 
 export type MeasuredColumn = PleatColumn & { width: number }
@@ -79,13 +79,18 @@ export function computePleatLayout(
 ): PleatLayout {
   const widths = new Map<string, number>()
   const optional: MeasuredColumn[] = []
+  const ids = new Set<string>()
   let title: MeasuredColumn | undefined
   let alwaysShownWidth = 0
+  let hasDetailsColumn = false
   for (const column of columns) {
-    if (widths.has(column.id) || title?.id === column.id) {
+    if (ids.has(column.id)) {
       throw new Error(`Pleat requires unique column IDs. Duplicate ID "${column.id}".`)
     }
-    if (column.role === "title") {
+    ids.add(column.id)
+    if (column.role === "details") {
+      hasDetailsColumn = true
+    } else if (column.role === "title") {
       if (title) throw new Error("Pleat requires exactly one title column.")
       title = column
       alwaysShownWidth += Math.min(titleMinWidth ?? column.minWidth ?? 180, column.width)
@@ -99,8 +104,11 @@ export function computePleatLayout(
   const columnWidths = Object.fromEntries(widths)
   // Stable sort keeps the caller's order for equal priorities.
   optional.sort((a, b) => (a.priority ?? Infinity) - (b.priority ?? Infinity))
+  // A details column keeps the expander shown even when every optional column fits.
   const fitsAt = (width: number) =>
-    widestLevelThatFits(width, alwaysShownWidth, optional, expanderWidth)
+    hasDetailsColumn
+      ? widestLevelThatFits(width, alwaysShownWidth + expanderWidth, optional, 0)
+      : widestLevelThatFits(width, alwaysShownWidth, optional, expanderWidth)
 
   const currentLevel = levelOf(current, optional)
   const strictLevel = fitsAt(availableWidth)
@@ -154,8 +162,9 @@ export function partitionPleatColumns<C extends PleatColumn>({
   const stacked = layout.kind === "stacked"
   const hidden = new Set(layout.hiddenColumnIds)
   for (const column of columns) {
-    if (column.role === "optional" && (stacked || hidden.has(column.id))) details.push(column)
-    else if (stacked && column.role === "required") facts.push(column)
+    if (column.role === "details" || (column.role === "optional" && (stacked || hidden.has(column.id)))) {
+      details.push(column)
+    } else if (stacked && column.role === "required") facts.push(column)
     else if (column.role === "pinned") {
       if (column.side === "end") endColumns.push(column)
       else startColumns.push(column)

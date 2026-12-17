@@ -34,6 +34,7 @@ export type PleatColumnMeta = {
   width?: number
   minWidth?: number
   align?: "start" | "end"
+  role?: "details"
 }
 
 export const pleatTableFeatures = {
@@ -71,6 +72,10 @@ function explicitColumnLabel({ columnDef: { header, meta } }: LabeledColumn) {
   return typeof header === "string" ? header : undefined
 }
 
+function isDetailsColumn({ columnDef: { meta } }: LabeledColumn) {
+  return meta !== undefined && "role" in meta && meta.role === "details"
+}
+
 function alignsEnd({ columnDef: { meta } }: LabeledColumn) {
   return meta !== undefined && "align" in meta && meta.align === "end"
 }
@@ -80,7 +85,9 @@ function columnLabel(column: LabeledColumn) {
 }
 
 function findTitleColumn(headers: PleatHeader[]) {
-  const unpinned = headers.map((header) => header.column).filter((column) => !column.getIsPinned())
+  const unpinned = headers
+    .map((header) => header.column)
+    .filter((column) => !column.getIsPinned() && !isDetailsColumn(column))
   return unpinned.find((column) => column.accessorFn) ?? unpinned.at(0)
 }
 
@@ -142,7 +149,7 @@ function PleatTableRoot({
   const headers = table.getHeaderGroups().at(-1)?.headers ?? []
   // With every column pinned, keep all fields available by stacking them under the first.
   const unpinnedTitle = findTitleColumn(headers)
-  const titleColumn = unpinnedTitle ?? headers[0]?.column
+  const titleColumn = unpinnedTitle ?? headers.find((header) => !isDetailsColumn(header.column))?.column
   const canSort = "rowSortingFeature" in table._features
   const canSelect = "rowSelectionFeature" in table._features
   const columns = headers.map((header): PleatViewColumn<PleatRow> => {
@@ -150,10 +157,12 @@ function PleatTableRoot({
     const { id, columnDef } = column
     const side = unpinnedTitle && column.getIsPinned()
     const required = !unpinnedTitle || columnDef.enableHiding === false
-    const role = column === titleColumn ? "title" : required ? "required" : "optional"
+    const role = isDetailsColumn(column)
+      ? "details"
+      : column === titleColumn ? "title" : required ? "required" : "optional"
     return {
       id,
-      ...(side ? { role: "pinned", side } : { role }),
+      ...(side && role !== "details" ? { role: "pinned", side } : { role }),
       priority: columnDef.meta?.priority,
       width: columnDef.meta?.width,
       minWidth: columnDef.meta?.minWidth,

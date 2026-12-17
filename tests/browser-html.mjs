@@ -405,6 +405,42 @@ test("fields can show one per line, label at the start and value at the end", as
   assert.equal(await detailsList.evaluate((node) => getComputedStyle(node).flexDirection), "column")
 })
 
+test("a details column always opens below the row at full width, even when every column fits", async (t) => {
+  const { page, errors } = await open(t)
+  await page.evaluate(async () => {
+    window.pleat.destroy()
+    const container = document.querySelector("#container")
+    container.querySelector("thead tr").insertAdjacentHTML("beforeend", '<th data-pleat-column="notes" data-pleat-role="details"></th>')
+    const notes = ["Reproduced on Safari and Chrome with a long explanation that would never fit a column.", "", "Fixed in the last release."]
+    for (const [index, row] of container.querySelectorAll("tbody tr").entries()) row.insertAdjacentHTML("beforeend", `<td>${notes[index]}</td>`)
+    const { mountPleatTable } = await import("/pleat-html.js")
+    window.pleat = mountPleatTable(container)
+    await window.settle()
+  })
+  await setWidth(page, 1100)
+  assert.equal(await page.locator("#container").getAttribute("data-layout"), "table")
+  assert.deepEqual(await shownHeaders(page), ["select", "title", "status", "owner", "team", "email", "actions", "pleat-table-expander"])
+  const rows = page.locator("#container > table tbody tr:not([data-slot])")
+  assert.equal(await rows.nth(1).getByRole("button", { name: "Show details" }).count(), 0)
+
+  await rows.first().getByRole("button", { name: "Show details" }).click()
+  const details = page.locator('[data-slot="pleat-table-details"]')
+  const panel = details.locator('[data-slot="pleat-table-detail"][data-pleat-column="notes"]')
+  assert.match(await panel.textContent(), /^Reproduced on Safari/)
+  assert.equal(await panel.evaluate((node) => node.childElementCount), 1, "an empty header shows no label")
+  assert.equal(await details.locator("dl").count(), 0)
+
+  await setWidth(page, 520)
+  assert.equal(await page.locator("#container").getAttribute("data-layout"), "collapsed")
+  const itemColumns = await details.locator('[data-slot="pleat-table-detail"]').evaluateAll((items) => items.map((item) => item.dataset.pleatColumn))
+  assert.ok(itemColumns.length > 1, "folded fields join the panel")
+  assert.equal(itemColumns.at(-1), "notes")
+  const [listBox, panelBox] = await Promise.all([details.locator("dl").boundingBox(), panel.boundingBox()])
+  assert.ok(panelBox.y > listBox.y, "the panel follows the folded fields")
+  assert.ok(Math.abs(panelBox.width - listBox.width) < 1, "the panel spans the full width")
+  assert.deepEqual(errors, [])
+})
+
 test("labels and the expand button can be customized", async (t) => {
   const { page } = await open(t)
   await page.evaluate(async () => {

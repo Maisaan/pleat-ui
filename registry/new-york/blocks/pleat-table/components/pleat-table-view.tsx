@@ -50,8 +50,14 @@ export type PleatTableViewProps<T> = Omit<React.ComponentProps<"div">, "children
 
 type FieldLayout = NonNullable<PleatTableViewProps<unknown>["fieldLayout"]>
 
-function columnLabel({ id, header, label }: { id: string; header: React.ReactNode; label?: string }) {
-  return label ?? (typeof header === "string" ? header : id)
+type LabeledColumn = { id: string; header: React.ReactNode; label?: string }
+
+function explicitLabel({ header, label }: LabeledColumn) {
+  return label ?? (typeof header === "string" ? header : undefined)
+}
+
+function columnLabel(column: LabeledColumn) {
+  return explicitLabel(column) ?? column.id
 }
 
 const EXPANDER_CELL_CLASS = "px-1 text-center"
@@ -156,7 +162,7 @@ export function PleatTableView<T>({
   }, [ref])
   const layout = usePleatLayout({ container, measureElement, columns, data: measureData, widthsKey })
   const measuredColumns = React.useMemo(
-    () => columns.filter((column) => column.width === undefined),
+    () => columns.filter((column) => column.width === undefined && column.role !== "details"),
     [columns]
   )
 
@@ -419,7 +425,7 @@ function PleatTableBody<T>({
               <>
                 {visible.map((column, index) => {
                   const isCovered = showsSelectionBar && index >= startColumns.length
-                  const label = column.label ?? (typeof column.header === "string" ? column.header : undefined)
+                  const label = explicitLabel(column)
                   return (
                     <TableHead
                       key={column.id}
@@ -727,6 +733,33 @@ function PleatTableExpandButton({
 }
 
 function PleatTableDetails<T>({
+  row,
+  columns,
+  fieldLayout,
+}: {
+  row: T
+  columns: PleatViewColumn<T>[]
+  fieldLayout: FieldLayout
+}) {
+  const fields = columns.filter((column) => column.role !== "details")
+  const panels = columns.filter((column) => column.role === "details")
+  return (
+    <div className="flex flex-col gap-3">
+      {fields.length > 0 && <PleatTableFields row={row} columns={fields} fieldLayout={fieldLayout} />}
+      {panels.map((column) => {
+        const label = explicitLabel(column)
+        return (
+          <div key={column.id} data-slot="pleat-table-detail" data-pleat-column={column.id} className="min-w-0">
+            {label && <div className="text-muted-foreground mb-0.5 text-xs">{label}</div>}
+            <div className="[overflow-wrap:anywhere]">{column.cell(row)}</div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function PleatTableFields<T>({
   row,
   columns,
   fieldLayout,

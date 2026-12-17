@@ -56,6 +56,20 @@ Row details skip accessor columns whose value is an empty string, an empty array
 
 With `PleatTableView`, pass `hasValue` on a column to skip it instead.
 
+## Details panel
+
+Set `meta.role` to `"details"` for content that belongs below the row, not in a column: notes, line items, a chart. The column never takes table width. Rows open to show it in every layout, even when every other column fits.
+
+```tsx
+columnHelper.accessor("notes", {
+  header: "Notes",
+  enableSorting: false,
+  meta: { role: "details" },
+})
+```
+
+It renders after any folded fields and spans the full width. The header text becomes its label; leave the header empty for no label. An empty value is skipped like any other [empty value](#empty-values), so a row with nothing else to show gets no expand button.
+
 ## Row links
 
 Clicking a row opens its details, so a row can't also be a link. Put the link in the title cell instead:
@@ -112,3 +126,4 @@ Pass these in `meta`. The type is `PleatColumnMeta`.
 | `width` | `number` | Fixed width in pixels. Skips measuring. |
 | `minWidth` | `number` | Title only. Pixels to keep before other columns fold. Default `180`. |
 | `align` | `"start" \| "end"` | Text alignment of the header and cells. Ignored on the title. Default `"start"`. |
+| `role` | `"details"` | Shows the column only below the row, at full width. See [Details panel](#details-panel). |

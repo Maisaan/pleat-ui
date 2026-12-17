@@ -49,6 +49,24 @@ test("a short title reserves only its measured width and priority ties keep the 
   assert.deepEqual(layout.hiddenColumnIds, ["b"])
 })
 
+test("a details column never takes table width but keeps the expander in every layout", () => {
+  const withNotes = [...columns, { id: "notes", role: "details", width: 900 }]
+  const input = { columns: withNotes, expanderWidth: 40 }
+  const wide = computePleatLayout({ ...input, availableWidth: 600 })
+  assert.equal(wide.kind, "table")
+  assert.equal(wide.columnWidths.notes, undefined)
+  const tableGroups = partitionPleatColumns({ columns: withNotes, layout: wide })
+  assert.deepEqual(tableGroups.details.map((column) => column.id), ["notes"])
+  assert.equal(tableGroups.hasExpanderColumn, true)
+  assert.equal(tableGroups.visible.some((column) => column.id === "notes"), false)
+
+  // 430 fits every column without an expander, but not with one.
+  const tight = computePleatLayout({ ...input, availableWidth: 430 })
+  assert.deepEqual(tight.hiddenColumnIds, ["team"])
+  const stacked = computePleatLayout({ ...input, availableWidth: 250 })
+  assert.deepEqual(partitionPleatColumns({ columns: withNotes, layout: stacked }).details.map((column) => column.id), ["team", "owner", "notes"])
+})
+
 test("the DOM adapter measures immediately, responds to resize and data changes, and disconnects", (t) => {
   const observed = new Set()
   let notify

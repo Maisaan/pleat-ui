@@ -77,7 +77,7 @@ export function observePleatLayout({
         ...(column.role === "pinned" ? { role: "pinned", side: column.side } : { role: column.role }),
         priority: column.priority,
         minWidth: column.minWidth,
-        width: column.width ?? measuredWidth(column.id),
+        width: column.role === "details" ? 0 : column.width ?? measuredWidth(column.id),
       })),
     }, current)
 

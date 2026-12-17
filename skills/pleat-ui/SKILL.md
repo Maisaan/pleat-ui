@@ -43,6 +43,7 @@ Ask what each column is for before writing columns. Every column gets one role:
 | Required | Fields people must always see, like status. Keep to one or two. | `enableHiding: false` | `role: "required"` |
 | Optional | Everything else. | Default. Order with `meta.priority`. | `role: "optional", priority` |
 | Pinned | Checkboxes and row menus. | `initialState.columnPinning` | `role: "pinned", side` |
+| Details | Long content that belongs below the row, like notes or line items. Opens at full width in every layout. | `meta: { role: "details" }`, usually with `enableSorting: false` | `role: "details"` |
 
 Priority: lower numbers stay visible longer. Columns without a priority fold first. Give the most useful secondary fields priority 1, 2, 3.
 

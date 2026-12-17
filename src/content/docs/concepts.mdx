@@ -25,6 +25,7 @@ Each column has one role.
 | Required | Always visible. Moves under the title when stacked. | `enableHiding: false` | `role: "required"` |
 | Optional | Folds into details when space runs out. | The default. | `role: "optional"` |
 | Pinned | Never folds. For checkboxes and menus. | `initialState.columnPinning` | `role: "pinned"` |
+| Details | Never shown as a column. Opens below the row at full width, in every layout. For notes, line items or a custom panel. | `meta.role: "details"` | `role: "details"` |
 
 ## Fold order
 
@@ -37,7 +38,7 @@ Optional columns fold by `priority`. Lower numbers stay visible longer.
 
 | Group | Contains | Shown |
 | --- | --- | --- |
-| Details | Optional columns that don't fit. | When the row opens. Empty values are skipped (see [Empty values](/docs/columns/#empty-values)). |
+| Details | Optional columns that don't fit, then details columns at full width. | When the row opens. Empty values are skipped (see [Empty values](/docs/columns/#empty-values)). |
 | Facts | Required columns, in stacked rows. | Under the title, each with its label. |
 | Actions | Columns pinned to the end, in stacked rows. | Beside the title, at the end of its first line. |
 

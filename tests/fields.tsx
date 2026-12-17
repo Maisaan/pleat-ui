@@ -14,7 +14,7 @@ import {
   pleatTableFeatures,
 } from "@/registry/new-york/blocks/pleat-table/components/pleat-table"
 
-type Order = { id: string; customer: string; status: string; team: string; total: number }
+type Order = { id: string; customer: string; status: string; team: string; total: number; note: string }
 
 const features = tableFeatures({
   ...pleatTableFeatures,
@@ -31,11 +31,12 @@ const columns = helper.columns([
     header: ({ column }) => <PleatTableSortHeader column={column} />,
     meta: { priority: 2, align: "end", label: "Total" },
   }),
+  helper.accessor("note", { header: "Note", enableSorting: false, meta: { role: "details" } }),
 ])
 
 const orders: Order[] = [
-  { id: "1", customer: "Aisha Rahman", status: "Paid", team: "Payments", total: 1200 },
-  { id: "2", customer: "Ibrahim Nasser", status: "Open", team: "Discovery", total: 80 },
+  { id: "1", customer: "Aisha Rahman", status: "Paid", team: "Payments", total: 1200, note: "Deliver to the side entrance." },
+  { id: "2", customer: "Ibrahim Nasser", status: "Open", team: "Discovery", total: 80, note: "" },
 ]
 
 function Fixture() {

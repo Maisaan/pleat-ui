@@ -224,9 +224,18 @@ test("PleatTable aligns, styles rows and lays out fields as options ask", async 
   const setWidth = (width) => page.evaluate((width) => { document.querySelector("#frame").style.width = width + "px" }, width)
 
   assert.equal(await table.locator("tbody.custom-row").count(), 2)
-  const totalCell = table.locator('tbody [data-slot="table-row"]').first().locator("td").last()
+  const totalCell = table.locator('tbody [data-slot="table-row"]').first().locator('td[data-pleat-column="total"]')
   assert.equal(await totalCell.evaluate((cell) => getComputedStyle(cell).textAlign), "end")
   assert.equal(await table.getByRole("columnheader", { name: "Total" }).evaluate((cell) => getComputedStyle(cell).textAlign), "end")
+
+  assert.equal(await layout(), "table")
+  assert.equal(await table.getByRole("columnheader", { name: "Note" }).count(), 0)
+  assert.equal(await table.getByRole("button", { name: "Show details" }).count(), 1)
+  await table.getByRole("button", { name: "Show details" }).click()
+  const note = table.locator('[data-slot="pleat-table-details"] [data-pleat-column="note"]')
+  assert.equal(await note.innerText(), "Note\nDeliver to the side entrance.")
+  assert.equal(await table.locator('[data-slot="pleat-table-details"] dl').count(), 0)
+  await table.getByRole("button", { name: "Hide details" }).click()
 
   for (let width = 700; width > 200 && (await layout()) !== "collapsed"; width -= 10) {
     await setWidth(width)
@@ -247,6 +256,7 @@ test("PleatTable aligns, styles rows and lays out fields as options ask", async 
   const details = table.locator('[data-slot="pleat-table-details"] dl')
   assert.equal(await details.evaluate((node) => getComputedStyle(node).flexDirection), "column")
   assert.deepEqual(await details.locator("dt").allInnerTexts(), ["Team", "Total"])
+  assert.equal(await note.count(), 1)
   assert.deepEqual(await details.locator('[data-slot="pleat-table-detail"]').evaluateAll((items) => items.map((item) => item.dataset.pleatColumn)), ["team", "total"])
   assert.equal(await facts.locator('[data-slot="pleat-table-fact"]').getAttribute("data-pleat-column"), "status")
   assert.equal(await table.locator('tr[data-expanded]').count(), 1)

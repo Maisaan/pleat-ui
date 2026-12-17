@@ -40,6 +40,7 @@ type Row = FooterRow & {
   detailsRow: HTMLTableRowElement
   detailsSpacer: HTMLTableCellElement
   detailsCell: HTMLTableCellElement
+  detailsBody: HTMLElement
   detailsList: HTMLDListElement
   factSlots: HTMLElement[]
   detailsKey: string
@@ -51,7 +52,7 @@ const DEFAULT_LABELS: PleatHtmlLabels = {
   hideDetails: "Hide details",
   details: "Details",
 }
-const ROLES = new Set(["pinned", "title", "required", "optional"])
+const ROLES = new Set(["pinned", "title", "required", "optional", "details"])
 const VISUALLY_HIDDEN =
   "position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0"
 const INTERACTIVE_SELECTOR = [
@@ -159,13 +160,15 @@ function readColumns(headerCells: HTMLTableCellElement[]): HtmlColumn[] {
     const id = cell.dataset.pleatColumn ?? `column-${index + 1}`
     const role = cell.dataset.pleatRole ?? defaultRole(cell)
     if (!ROLES.has(role)) {
-      throw new Error(`Pleat: column "${id}" has data-pleat-role="${role}". Use pinned, title, required or optional.`)
+      throw new Error(`Pleat: column "${id}" has data-pleat-role="${role}". Use pinned, title, required, optional or details.`)
     }
     if (cell.colSpan !== 1) throw new Error(`Pleat: column "${id}" can't span columns.`)
+    const headerText = cell.dataset.pleatLabel ?? cell.textContent?.trim()
     const shared = {
       id,
       index,
-      label: cell.dataset.pleatLabel ?? (cell.textContent?.trim() || id),
+      // A details panel without header text shows no label.
+      label: role === "details" ? headerText ?? "" : headerText || id,
       width: numberAttribute(cell, "data-pleat-width"),
       minWidth: numberAttribute(cell, "data-pleat-min-width"),
       priority: numberAttribute(cell, "data-pleat-priority") ?? (cell.dataset.pleatRole ? undefined : index),
@@ -174,7 +177,7 @@ function readColumns(headerCells: HTMLTableCellElement[]): HtmlColumn[] {
       const side = cell.dataset.pleatSide ?? (cell.dataset.pleatRole || index < titleIndex ? "start" : "end")
       return { ...shared, role, side: side === "end" ? "end" : "start" }
     }
-    return { ...shared, role: role as "title" | "required" | "optional" }
+    return { ...shared, role: role as "title" | "required" | "optional" | "details" }
   })
 }
 
@@ -417,8 +420,9 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
     detailsRow.id = `${rowId}-details`
     const detailsSpacer = element("td")
     const detailsCell = element("td")
+    const detailsBody = element("div", undefined, "display:flex;flex-direction:column;gap:.75rem")
     const detailsList = element("dl", undefined, `margin:0;${fieldStyle.details}`)
-    detailsCell.append(detailsList)
+    detailsCell.append(detailsBody)
     detailsRow.append(detailsSpacer, detailsCell)
 
     const row: Row = {
@@ -435,6 +439,7 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
       detailsRow,
       detailsSpacer,
       detailsCell,
+      detailsBody,
       detailsList,
       detailsKey: "",
       detailSlots: [],
@@ -547,16 +552,21 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
     if (row.detailsKey !== detailsKey) {
       row.detailsKey = detailsKey
       const items = details.map((column) => {
-        const item = element("div", "pleat-table-detail", fieldStyle.detail.item)
+        const isPanel = column.role === "details"
+        const item = element("div", "pleat-table-detail", isPanel ? "min-width:0" : fieldStyle.detail.item)
         item.dataset.pleatColumn = column.id
-        const term = element("dt", undefined, fieldStyle.detail.label)
+        const term = element(isPanel ? "div" : "dt", undefined, fieldStyle.detail.label)
         term.textContent = column.label
-        const definition = element("dd", undefined, fieldStyle.detail.value)
-        item.append(term, definition)
-        return { item, definition }
+        const definition = element(isPanel ? "div" : "dd", undefined, isPanel ? "overflow-wrap:anywhere" : fieldStyle.detail.value)
+        if (!isPanel || column.label) item.append(term)
+        item.append(definition)
+        return { item, definition, isPanel }
       })
       row.detailSlots = items.map(({ definition }) => definition)
-      row.detailsList.replaceChildren(...items.map(({ item }) => item))
+      const fields = items.filter(({ isPanel }) => !isPanel).map(({ item }) => item)
+      const panels = items.filter(({ isPanel }) => isPanel).map(({ item }) => item)
+      row.detailsList.replaceChildren(...fields)
+      row.detailsBody.replaceChildren(...(fields.length ? [row.detailsList] : []), ...panels)
     }
     details.forEach((column, index) => place(holderOf(row, column), itemAt(row.detailSlots, index)))
     setColSpan(row.detailsSpacer, Math.max(groups.startColumns.length, 1))
