@@ -649,7 +649,7 @@ function enhance({ container, table, head, headerRow, options }: Mount): PleatHt
       row.facts.replaceChildren(...factRows.map(({ fact }) => fact))
     }
     row.facts.hidden = facts.length === 0
-    facts.forEach((column, index) => place(holderOf(row, column), itemAt(row.factSlots, index)))
+    for (const [index, column] of facts.entries()) place(holderOf(row, column), itemAt(row.factSlots, index))
   }
 
   function renderDetails(row: Row, details: HtmlColumn[], groups: Groups) {
@@ -687,7 +687,7 @@ function enhance({ container, table, head, headerRow, options }: Mount): PleatHt
       row.detailsList.replaceChildren(...fields)
       row.detailsBody.replaceChildren(...(fields.length ? [row.detailsList] : []), ...panels)
     }
-    details.forEach((column, index) => place(holderOf(row, column), itemAt(row.detailSlots, index)))
+    for (const [index, column] of details.entries()) place(holderOf(row, column), itemAt(row.detailSlots, index))
     if (groups.startColumns.length) {
       setColSpan(row.detailsSpacer, groups.startColumns.length)
       if (row.detailsRow.firstChild !== row.detailsSpacer) row.detailsRow.prepend(row.detailsSpacer)

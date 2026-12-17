@@ -68,6 +68,7 @@ export function CodeView({
 }) {
   return (
     <CodeFrame code={code} lang={lang} {...props}>
+      {/* biome-ignore lint/security/noDangerouslySetInnerHtml: Shiki's escaped output for our own docs code */}
       <div dangerouslySetInnerHTML={{ __html: html }} />
     </CodeFrame>
   )

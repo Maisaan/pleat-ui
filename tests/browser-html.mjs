@@ -55,7 +55,7 @@ async function open(t) {
   await page.route("http://pleat.test/**", (route) => {
     const path = new URL(route.request().url()).pathname
     if (path === "/") return route.fulfill({ contentType: "text/html", body: PAGE })
-    return route.fulfill({ path: "public/pleat" + path })
+    return route.fulfill({ path: `public/pleat${path}` })
   })
   await page.goto("http://pleat.test/")
   await page.evaluate(async () => {
@@ -70,7 +70,7 @@ async function open(t) {
       for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame)
     }
     window.setWidth = async (width) => {
-      document.querySelector("#container").style.width = width + "px"
+      document.querySelector("#container").style.width = `${width}px`
       await window.settle()
     }
     await window.settle()
@@ -288,7 +288,7 @@ test("a bad row never leaves valid rows half enhanced", async (t) => {
   await setWidth(page, 520)
   const good = `<tr><td></td><td>Good</td><td>Open</td><td>Lee</td><td>Infra</td><td>lee@example.com</td><td></td></tr>`
   await page.evaluate((good) => {
-    document.querySelector("tbody").innerHTML = good + "<tr><td>Bad</td></tr>"
+    document.querySelector("tbody").innerHTML = `${good}<tr><td>Bad</td></tr>`
   }, good)
   await page.evaluate(() => window.settle())
   assert.equal(errors.length, 1)
@@ -584,7 +584,7 @@ async function openStandalone(t, before = "") {
   page.on("pageerror", (error) => errors.push(error.message))
   await page.route("http://pleat.test/**", (route) => {
     const path = new URL(route.request().url()).pathname
-    if (path !== "/") return route.fulfill({ path: "public/pleat" + path })
+    if (path !== "/") return route.fulfill({ path: `public/pleat${path}` })
     return route.fulfill({ contentType: "text/html", body: `<!doctype html>
       <style>body { font: 14px/1.4 sans-serif } .grid td, .grid th { padding: 6px 10px; white-space: nowrap }
         .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }</style>
@@ -597,7 +597,7 @@ async function openStandalone(t, before = "") {
 }
 
 const resize = (page, selector, width) => page.evaluate(async ({ selector, width }) => {
-  document.querySelector(selector).style.width = width + "px"
+  document.querySelector(selector).style.width = `${width}px`
   for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame)
 }, { selector, width })
 
@@ -804,7 +804,7 @@ test("styles that miss the measuring copy get one warning", async (t) => {
 })
 
 const roleOf = (page, id) => page.evaluate((id) => {
-  const { layout } = window.Pleat.getPleatTable(document.querySelector("#" + id))
+  const { layout } = window.Pleat.getPleatTable(document.querySelector(`#${id}`))
   return Object.fromEntries(layout.columns.map((column) => [column.id, column.role]))
 }, id)
 
@@ -1052,7 +1052,7 @@ test("direct cell edits survive immediate removal, reinsertion and destroy", asy
 
 test("a second header row keeps filters aligned and restores their values", async (t) => {
   const filters = '<tr><th></th><th><input aria-label="Title filter"></th><th></th><th></th><th><input aria-label="Team filter"></th></tr>'
-  const { page, errors } = await openStandalone(t, BARE_TABLE("filters", BARE_ROWS).replace("</thead>", filters + "</thead>"))
+  const { page, errors } = await openStandalone(t, BARE_TABLE("filters", BARE_ROWS).replace("</thead>", `${filters}</thead>`))
   const filter = page.getByRole("textbox", { name: "Team filter" })
   await filter.fill("Sales")
   await resize(page, "#filters", 230)
@@ -1106,7 +1106,7 @@ test("appended and prepended nodes survive refresh, removal and immediate teardo
     await settle()
     append(third)
     pleat.destroy()
-    return cells.map((cell, index) => cell.textContent === "(" + original[index] + ")")
+    return cells.map((cell, index) => cell.textContent === `(${original[index]})`)
   })
   assert.deepEqual(result, [true, true, true])
   assert.deepEqual(errors, [])
@@ -1114,7 +1114,7 @@ test("appended and prepended nodes survive refresh, removal and immediate teardo
 
 test("short, full-width, grouped and empty secondary headers survive teardown", async (t) => {
   const filters = '<tr><td colspan="5">Filters</td></tr><tr></tr><tr><th>Short</th></tr><tr hidden=""><th rowspan="2">Group</th></tr><tr><th colspan="2">Item</th><th colspan="3">Details</th></tr>'
-  const { page, errors } = await openStandalone(t, BARE_TABLE("groups", BARE_ROWS).replace("</thead>", filters + "</thead>"))
+  const { page, errors } = await openStandalone(t, BARE_TABLE("groups", BARE_ROWS).replace("</thead>", `${filters}</thead>`))
   const state = await page.locator("#groups").evaluate((root) => {
     const table = Pleat.getPleatTable(root)
     table?.destroy()
@@ -1134,7 +1134,7 @@ test("nested tables mount after swaps and never revive a destroyed parent", asyn
     await new Promise(requestAnimationFrame)
     const inner = document.querySelector("#inner")
     const added = Boolean(Pleat.getPleatTable(inner))
-    outer.innerHTML = '<table><thead><tr><th>Name</th><th>Data</th></tr></thead><tbody><tr><td>x</td><td>' + html + '</td></tr></tbody></table>'
+    outer.innerHTML = `<table><thead><tr><th>Name</th><th>Data</th></tr></thead><tbody><tr><td>x</td><td>${html}</td></tr></tbody></table>`
     await new Promise(requestAnimationFrame)
     const swapped = Boolean(Pleat.getPleatTable(document.querySelector("#inner")))
     const released = !Pleat.getPleatTable(inner)
@@ -1185,14 +1185,14 @@ test("folded cells distinguish appending from replacing and clearing content", a
 
 test("replacement filters fold and a full-width header follows the physical columns", async (t) => {
   const banner = '<tr><th colspan="5">Filters</th></tr>'
-  const { page, errors } = await openStandalone(t, BARE_TABLE("filters", BARE_ROWS).replace("</thead>", banner + "</thead>"))
+  const { page, errors } = await openStandalone(t, BARE_TABLE("filters", BARE_ROWS).replace("</thead>", `${banner}</thead>`))
   await resize(page, "#filters", 230)
   const result = await page.locator("#filters").evaluate((root) => {
     const instance = Pleat.getPleatTable(root)
     const { table } = instance
     const banner = table.tHead.rows[1]
     const spansTable = banner.cells[0].colSpan === table.querySelectorAll("col").length
-    banner.outerHTML = "<tr>" + "<th></th>".repeat(5) + "</tr>"
+    banner.outerHTML = `<tr>${"<th></th>".repeat(5)}</tr>`
     instance.refresh()
     const hidden = [...table.tHead.rows].map((row) => [...row.cells].map((cell) => cell.hidden))
     return { spansTable, restored: banner.cells[0].colSpan, hidden }

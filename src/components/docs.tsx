@@ -43,7 +43,7 @@ function useActiveHeading(ids: string[]) {
       },
       { rootMargin: HEADING_ROOT_MARGIN }
     )
-    headings.forEach((heading) => observer.observe(heading))
+    for (const heading of headings) observer.observe(heading)
     return () => observer.disconnect()
   }, [idList])
 
@@ -138,10 +138,11 @@ export function DocsPage({ slug, content: Content }: { slug: DocsSlug; content: 
 export function DocsNav() {
   const linkClass =
     "text-muted-foreground hover:bg-muted/60 hover:text-foreground aria-[current]:bg-muted aria-[current]:text-foreground block rounded-md px-2.5 py-1.5 aria-[current]:font-medium"
-  const groups = docsPages.reduce<Record<string, typeof docsPages>>((byGroup, page) => {
-    ;(byGroup[page.group] ??= []).push(page)
-    return byGroup
-  }, {})
+  const groups: Record<string, typeof docsPages> = {}
+  for (const page of docsPages) {
+    groups[page.group] ??= []
+    groups[page.group].push(page)
+  }
 
   return (
     <nav aria-label="Docs" className="flex flex-wrap gap-x-8 gap-y-4 text-sm lg:sticky lg:top-24 lg:flex-col">

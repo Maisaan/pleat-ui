@@ -66,6 +66,7 @@ const columnHelper = createColumnHelper<typeof features, Issue>()
 
 function PathWithBreaks({ path }: { path: string }) {
   return path.split("/").map((segment, index) => (
+    // biome-ignore lint/suspicious/noArrayIndexKey: segments can repeat and never reorder
     <React.Fragment key={index}>
       {index > 0 && (
         <>

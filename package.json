@@ -11,7 +11,7 @@
     "test:browser": "node --test tests/browser.mjs tests/browser-html.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.registry.json",
-    "lint": "eslint .",
+    "lint": "biome lint",
     "registry:build": "shadcn build"
   },
   "dependencies": {
@@ -30,11 +30,10 @@
     "tailwind-merge": "^3.3.1"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
+    "@biomejs/biome": "2.6.11",
     "@mdx-js/rollup": "^3.1.1",
     "@shikijs/rehype": "4.6.0",
     "@tailwindcss/vite": "^4.3.5",
-    "@tanstack/eslint-plugin-router": "^1.163.0",
     "@types/hast": "^3.0.5",
     "@types/mdast": "^4.0.4",
     "@types/mdx": "^2.0.14",
@@ -42,8 +41,6 @@
     "@types/react": "19.1.2",
     "@types/react-dom": "19.1.2",
     "@vitejs/plugin-react": "^6.3.1",
-    "eslint": "^10.17.0",
-    "eslint-plugin-react-hooks": "^7.1.1",
     "github-slugger": "^2.0.0",
     "hast-util-to-string": "^3.0.1",
     "mdast-util-mdx-jsx": "^3.2.2",
@@ -59,7 +56,6 @@
     "shiki": "4.6.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.2",
-    "typescript-eslint": "^8.76.0",
     "unified": "^11.0.5",
     "unist-util-visit": "^5.2.0",
     "vite": "^8.4.4",

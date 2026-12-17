@@ -1,6 +1,6 @@
 "use client"
 
-import type * as React from "react"
+import * as React from "react"
 import {
   Subscribe,
   type RowData,
@@ -50,6 +50,7 @@ function PleatTablePaginationBar({
 
   const { pageIndex, pageSize } = table.store.state.pagination
   const pageCount = Math.max(1, table.getPageCount())
+  const pageSizeId = React.useId()
 
   return (
     <nav
@@ -59,9 +60,10 @@ function PleatTablePaginationBar({
       {...props}
     >
       <div className="flex items-center justify-between gap-2">
-        <label className="text-muted-foreground hidden items-center gap-2 text-sm @md:flex">
+        <label htmlFor={pageSizeId} className="text-muted-foreground hidden items-center gap-2 text-sm @md:flex">
           <span className="hidden whitespace-nowrap @lg:inline">Rows per page</span>
           <NativeSelect
+            id={pageSizeId}
             size="sm"
             aria-label="Rows per page"
             value={pageSize}

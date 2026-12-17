@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { test } from "node:test"
 import { chromium } from "playwright-core"
 
-const base = "http://pleat.test" + (process.env.PAGES_BASE_PATH ?? "")
+const base = `http://pleat.test${process.env.PAGES_BASE_PATH ?? ""}`
 
 // Exercise the prerendered Pages build without starting a server.
 async function openPagesBuild(t, pageOptions) {
@@ -18,8 +18,8 @@ async function openPagesBuild(t, pageOptions) {
   })
   await page.route("**/*", (route) => {
     const url = route.request().url()
-    if (!url.startsWith(base + "/")) return route.abort()
-    const path = "dist/client" + url.slice(base.length).split("?")[0].replace(/\/$/, "/index.html")
+    if (!url.startsWith(`${base}/`)) return route.abort()
+    const path = `dist/client${url.slice(base.length).split("?")[0].replace(/\/$/, "/index.html")}`
     return existsSync(path) ? route.fulfill({ path }) : route.abort()
   })
   return { page, errors }
@@ -28,7 +28,7 @@ async function openPagesBuild(t, pageOptions) {
 test("React and TanStack tables stay interactive across layout changes", async (t) => {
   const { page, errors } = await openPagesBuild(t)
 
-  await page.goto(base + "/")
+  await page.goto(`${base}/`)
   const handle = page.getByRole("slider", { name: "Table width" })
   await handle.press("Home")
   await page.locator('[data-slot="pleat-table"][data-layout="stacked"]').waitFor()
@@ -37,13 +37,13 @@ test("React and TanStack tables stay interactive across layout changes", async (
   await page.locator('[data-slot="pleat-table"] colgroup').waitFor({ state: "attached" })
   assert.equal(await handle.getAttribute("aria-valuenow"), await handle.getAttribute("aria-valuemax"))
 
-  await page.goto(base + "/docs/react/")
+  await page.goto(`${base}/docs/react/`)
   const table = page.locator('[data-slot="pleat-table"][data-layout]')
   await table.getByRole("button", { name: "Show details" }).first().click()
   const details = table.locator('[data-slot="pleat-table-details"]')
   assert.match(await details.innerText(), /Payments/)
   for (const [width, kind] of [[180, "stacked"], [720, "table"], [320, "collapsed"]]) {
-    await table.evaluate((element, width) => { element.style.width = width + "px" }, width)
+    await table.evaluate((element, width) => { element.style.width = `${width}px` }, width)
     await page.locator(`[data-slot="pleat-table"][data-layout="${kind}"]`).waitFor()
   }
   assert.match(await details.innerText(), /Payments/)
@@ -51,17 +51,17 @@ test("React and TanStack tables stay interactive across layout changes", async (
   await page.getByRole("tab", { name: "Manual" }).first().click()
   await page.getByText("components/pleat-table-view.tsx", { exact: true }).first().waitFor()
 
-  await page.goto(base + "/docs/concepts/")
+  await page.goto(`${base}/docs/concepts/`)
   const modes = page.locator('[data-slot="pleat-table"][data-layout]')
   await page.locator('[data-slot="pleat-table"][data-layout="stacked"]').waitFor()
   assert.deepEqual(await modes.evaluateAll((tables) => tables.map((t) => t.dataset.layout)), ["table", "collapsed", "stacked"])
 
   for (const file of ["llms.txt", "llms-full.txt", "docs.md", "docs/table.md"]) {
-    assert.ok(existsSync("dist/client/" + file), file + " is generated")
+    assert.ok(existsSync(`dist/client/${file}`), `${file} is generated`)
   }
   assert.match(readFileSync("dist/client/docs/table.md", "utf8"), /^# PleatTable\n/)
 
-  await page.goto(base + "/stress/layout/?s=react&w=240")
+  await page.goto(`${base}/stress/layout/?s=react&w=240`)
   await page.locator('[data-slot="pleat-table"][data-layout="stacked"]').waitFor()
   assert.equal(await table.getByRole("columnheader").first().innerText(), "ID")
   assert.equal(await table.getByRole("cell").first().innerText(), "1")
@@ -69,7 +69,7 @@ test("React and TanStack tables stay interactive across layout changes", async (
   await table.getByRole("button", { name: "Show details" }).click()
   assert.match(await details.innerText(), /ada@example.com/)
 
-  await page.goto(base + "/stress/tanstack/")
+  await page.goto(`${base}/stress/tanstack/`)
   const pinned = page.locator('[data-case="end-pinned-header"][data-width="320"]')
   await pinned.getByRole("button", { name: "Show details" }).first().click()
   assert.match(await pinned.locator('[data-slot="pleat-table-details"]').innerText(), /ada@example.com/)
@@ -92,7 +92,7 @@ test("React and TanStack tables stay interactive across layout changes", async (
   await paging.locator("[data-next-page]").click()
   assert.notEqual(await paging.innerText(), before)
 
-  await page.goto(base + "/stress/a11y/")
+  await page.goto(`${base}/stress/a11y/`)
   await page.locator("#w-320").click()
   await page.locator('[data-slot="pleat-table"][data-layout="stacked"]').waitFor()
   assert.deepEqual(await page.locator("#stress-form").evaluate((form) => [...new FormData(form)]), [])
@@ -101,7 +101,7 @@ test("React and TanStack tables stay interactive across layout changes", async (
 
 test("the phone demo scales the table so every layout is reachable", async (t) => {
   const { page, errors } = await openPagesBuild(t, { viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true })
-  await page.goto(base + "/")
+  await page.goto(`${base}/`)
   const ruler = page.getByRole("slider", { name: "Table width" })
   const table = page.locator('[data-slot="pleat-table"][data-layout]')
   await table.and(page.locator('[data-layout="collapsed"]')).waitFor()
@@ -139,7 +139,7 @@ async function openFixture(t, entry, { viewport, styles = false, beforeMount } =
   await beforeMount?.(page)
   if (styles) {
     const css = readdirSync("dist/client/assets").filter((file) => file.endsWith(".css"))
-    for (const file of css) await page.addStyleTag({ path: "dist/client/assets/" + file })
+    for (const file of css) await page.addStyleTag({ path: `dist/client/assets/${file}` })
   }
   await page.addScriptTag({ content: bundle.output[0].code })
   return { page, errors }
@@ -220,7 +220,7 @@ test("PleatTable aligns, styles rows and lays out fields as options ask", async 
   const table = page.locator("#fields")
   await page.waitForFunction(() => document.querySelector("#fields colgroup"))
   const layout = () => table.getAttribute("data-layout")
-  const setWidth = (width) => page.evaluate((width) => { document.querySelector("#frame").style.width = width + "px" }, width)
+  const setWidth = (width) => page.evaluate((width) => { document.querySelector("#frame").style.width = `${width}px` }, width)
 
   assert.equal(await table.locator("tbody.custom-row").count(), 2)
   const totalCell = table.locator('tbody [data-slot="table-row"]').first().locator('td[data-pleat-column="total"]')
@@ -276,7 +276,7 @@ test("row expansion can be controlled by the view's props or TanStack's expandin
   await page.waitForFunction(() => document.querySelector("#controlled colgroup") && document.querySelector("#tanstack colgroup"))
 
   const controlled = page.locator("#controlled")
-  const openRows = (table) => table.locator('tr[data-slot="table-row"][data-expanded]').evaluateAll((rows) => rows.map((row) => row.innerText.trim()))
+  const openRows = (table) => table.locator('tr[data-slot="table-row"][data-expanded]').evaluateAll((rows) => rows.map((row) => row.textContent.trim()))
   const rowButton = (table, name) => table.locator('tbody [data-slot="table-row"]', { hasText: name }).getByRole("button")
   assert.deepEqual(await openRows(controlled), ["Grace"])
   await rowButton(controlled, "Ada").click()
@@ -312,7 +312,7 @@ test("browser core handles rotation, equal-total width swaps and synchronous ren
   const page = await browser.newPage()
   await page.route("http://pleat.test/**", (route) => {
     const path = new URL(route.request().url()).pathname
-    if (path !== "/") return route.fulfill({ path: "public/pleat" + path })
+    if (path !== "/") return route.fulfill({ path: `public/pleat${path}` })
     return route.fulfill({ contentType: "text/html", body: `
       <div style="transform:rotate(90deg)">
         <div id="container" style="width:350px"></div>
@@ -364,17 +364,17 @@ test("published docs links reach the right pages, sections and downloads", async
   const index = readFileSync("dist/client/llms.txt", "utf8")
   const full = readFileSync("dist/client/llms-full.txt", "utf8")
   for (const file of readdirSync("src/content/docs").filter((name) => name.endsWith(".mdx"))) {
-    const slug = file === "index.mdx" ? "/docs" : "/docs/" + file.slice(0, -4)
+    const slug = file === "index.mdx" ? "/docs" : `/docs/${file.slice(0, -4)}`
     const markdown = readFileSync(`dist/client${slug}.md`, "utf8")
-    assert.ok(index.includes(slug + ".md)"), file)
+    assert.ok(index.includes(`${slug}.md)`), file)
     assert.ok(full.includes(markdown.trim()), file)
     assert.doesNotMatch(markdown, /@\/registry\/|<ComponentPreview|<Installation /)
-    await page.goto(base + slug + "/")
+    await page.goto(`${base + slug}/`)
     const links = await page.locator("article a").evaluateAll((anchors) => anchors.map((a) => a.href))
     for (const link of links) {
-      if (!link.startsWith(base + "/")) continue
+      if (!link.startsWith(`${base}/`)) continue
       const [path, hash] = link.slice(base.length).split("#")
-      const target = "dist/client" + path.replace(/\/$/, "/index.html")
+      const target = `dist/client${path.replace(/\/$/, "/index.html")}`
       assert.ok(existsSync(target), `${file} links to missing ${link}`)
       if (hash) assert.ok(readFileSync(target, "utf8").includes(`id="${hash}"`), `${file} links to missing ${link}`)
     }

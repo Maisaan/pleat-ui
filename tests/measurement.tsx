@@ -21,7 +21,7 @@ function Fixture() {
   const [suspended, setSuspended] = useState(false)
   return (
     <>
-      <button onClick={() => setSuspended(!suspended)}>Toggle</button>
+      <button type="button" onClick={() => setSuspended(!suspended)}>Toggle</button>
       <Suspense fallback="Loading">
         <Table suspended={suspended} />
       </Suspense>

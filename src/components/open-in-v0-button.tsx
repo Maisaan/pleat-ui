@@ -11,6 +11,8 @@ export function OpenInV0Button({ name }: { name: string }) {
       >
         Open in{" "}
         <svg
+          role="img"
+          aria-label="v0"
           viewBox="0 0 40 20"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"

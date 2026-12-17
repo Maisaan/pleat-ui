@@ -233,11 +233,11 @@ function MutatingTable() {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap gap-2 text-xs">
-        <button id="remove-first" className="rounded border px-2" onClick={() => setRows((current) => current.slice(1))}>remove first</button>
-        <button id="reverse" className="rounded border px-2" onClick={() => setRows((current) => [...current].reverse())}>reverse</button>
-        <button id="reset" className="rounded border px-2" onClick={() => setRows(makeRows(6, basicRow))}>reset</button>
-        <button id="swap-long" className="rounded border px-2" onClick={() => setRows(makeRows(3, (index) => ({ ...basicRow(index), owner: LONG_ID, name: LONG_URL })))}>long data</button>
-        <button id="clear" className="rounded border px-2" onClick={() => setRows([])}>clear</button>
+        <button type="button" id="remove-first" className="rounded border px-2" onClick={() => setRows((current) => current.slice(1))}>remove first</button>
+        <button type="button" id="reverse" className="rounded border px-2" onClick={() => setRows((current) => [...current].reverse())}>reverse</button>
+        <button type="button" id="reset" className="rounded border px-2" onClick={() => setRows(makeRows(6, basicRow))}>reset</button>
+        <button type="button" id="swap-long" className="rounded border px-2" onClick={() => setRows(makeRows(3, (index) => ({ ...basicRow(index), owner: LONG_ID, name: LONG_URL })))}>long data</button>
+        <button type="button" id="clear" className="rounded border px-2" onClick={() => setRows([])}>clear</button>
       </div>
       <PleatTable table={table} className="rounded-md border" />
     </div>
@@ -279,7 +279,7 @@ function VisibilityTable() {
   })
   return (
     <div className="flex flex-col gap-2">
-      <button id="toggle-owner" className="w-fit rounded border px-2 text-xs" onClick={() => setHideOwner((hidden) => !hidden)}>toggle owner</button>
+      <button type="button" id="toggle-owner" className="w-fit rounded border px-2 text-xs" onClick={() => setHideOwner((hidden) => !hidden)}>toggle owner</button>
       <PleatTable table={table} className="rounded-md border" />
     </div>
   )

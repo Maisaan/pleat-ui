@@ -49,6 +49,7 @@ export type PleatTableFeatures = TableFeatures &
 /** For cells that depend only on the immutable record. Define once alongside the columns. */
 export function memoRowCell<TData>(render: (record: TData) => React.ReactNode) {
   return React.memo(
+    // biome-ignore lint/correctness/noComponentHookFactories: called once per column at module scope, like createColumnHelper
     function RowCell({ row }: { row: { original: TData } }) {
       return render(row.original)
     },

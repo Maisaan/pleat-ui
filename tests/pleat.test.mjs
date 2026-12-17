@@ -93,7 +93,7 @@ test("the DOM adapter measures immediately, responds to resize and data changes,
     unobserve(element) { observed.delete(element) }
     disconnect() { observed.clear() }
   }
-  globalThis.getComputedStyle = (element) => ({ width: element.width + "px", boxSizing: "border-box" })
+  globalThis.getComputedStyle = (element) => ({ width: `${element.width}px`, boxSizing: "border-box" })
   globalThis.CSS = { escape: (id) => id }
   t.after(() => {
     delete globalThis.ResizeObserver

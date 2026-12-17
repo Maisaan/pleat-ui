@@ -85,6 +85,7 @@ const stressColumns = [
     id: "role-button",
     header: "RoleBtn",
     meta: { priority: 7 },
+    // biome-ignore lint/a11y/useSemanticElements: stress-tests a custom control that isn't a <button>
     cell: ({ row }) => <span role="button" tabIndex={0} data-rolebtn={row.original.key} className="text-xs underline">Custom</span>,
   }),
   ...columns.slice(-1),
@@ -115,13 +116,13 @@ function StressA11y() {
     <div className={dark ? "dark bg-background text-foreground min-h-svh p-4" : "bg-background text-foreground min-h-svh p-4"}>
       <div className="mb-3 flex flex-wrap gap-2 text-sm">
         {[1000, 700, 560, 420, 320].map((w) => (
-          <button key={w} id={`w-${w}`} className="rounded border px-2" onClick={() => setWidth(w)}>
+          <button type="button" key={w} id={`w-${w}`} className="rounded border px-2" onClick={() => setWidth(w)}>
             {w}
           </button>
         ))}
-        <button id="w-full" className="rounded border px-2" onClick={() => setWidth(null)}>full</button>
-        <button id="toggle-dir" className="rounded border px-2" onClick={() => setDir((d) => (d === "ltr" ? "rtl" : "ltr"))}>dir: {dir}</button>
-        <button id="toggle-dark" className="rounded border px-2" onClick={() => setDark((d) => !d)}>dark: {String(dark)}</button>
+        <button type="button" id="w-full" className="rounded border px-2" onClick={() => setWidth(null)}>full</button>
+        <button type="button" id="toggle-dir" className="rounded border px-2" onClick={() => setDir((d) => (d === "ltr" ? "rtl" : "ltr"))}>dir: {dir}</button>
+        <button type="button" id="toggle-dark" className="rounded border px-2" onClick={() => setDark((d) => !d)}>dark: {String(dark)}</button>
       </div>
       <form
         id="stress-form"

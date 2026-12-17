@@ -49,10 +49,10 @@ function Fixture() {
   const table = useTable({ features, columns: tableColumns, data: rows, getRowId }, () => ({}))
   return (
     <>
-      <button onClick={() => setCount(count + 1)}>Parent {count}</button>
-      <button onClick={() => setRows([{ ...rows[0], name: "Grace" }, ...rows.slice(1)])}>Edit</button>
-      <button onClick={() => table.getRowModel().rows[0].toggleSelected()}>Select</button>
-      <button onClick={() => setRows([...rows].reverse())}>Reverse</button>
+      <button type="button" onClick={() => setCount(count + 1)}>Parent {count}</button>
+      <button type="button" onClick={() => setRows([{ ...rows[0], name: "Grace" }, ...rows.slice(1)])}>Edit</button>
+      <button type="button" onClick={() => table.getRowModel().rows[0].toggleSelected()}>Select</button>
+      <button type="button" onClick={() => setRows([...rows].reverse())}>Reverse</button>
       <PleatTableView id="plain" data={rows} columns={columns} getRowId={(person) => person.id} />
       <PleatTable id="tanstack" table={table} />
     </>

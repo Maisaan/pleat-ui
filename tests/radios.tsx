@@ -53,11 +53,11 @@ function Orders() {
   return (
     <Owner value={owner}>
       <form id="second" />
-      <button onClick={() => setOwner("second")}>Move</button>
+      <button type="button" onClick={() => setOwner("second")}>Move</button>
       <form id="order">
         {folded && <input type="radio" name="extra" value="external" defaultChecked />}
       </form>
-      <button id="refresh" onClick={() => setUpdated(true)}>Refresh</button>
+      <button type="button" id="refresh" onClick={() => setUpdated(true)}>Refresh</button>
       <PleatTableView
         className="orders"
         data-density="compact"
@@ -73,8 +73,8 @@ function Fixture({ children }: { children: React.ReactNode }) {
   const [suffix, setSuffix] = useState("")
   return (
     <Suffix value={suffix}>
-      <button onClick={() => setSuffix(" with additional details")}>Show more</button>
-      <button onClick={() => {
+      <button type="button" onClick={() => setSuffix(" with additional details")}>Show more</button>
+      <button type="button" onClick={() => {
         flushSync(() => setSuffix(" more"))
         flushSync(() => document.getElementById("refresh")?.click())
       }}>Show and refresh</button>

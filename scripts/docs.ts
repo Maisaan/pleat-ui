@@ -3,7 +3,7 @@ import { resolve } from "node:path"
 import GithubSlugger from "github-slugger"
 import type { Code, Paragraph, Root, RootContent } from "mdast"
 import type { MdxJsxAttribute, MdxJsxFlowElement } from "mdast-util-mdx-jsx"
-import { toString } from "mdast-util-to-string"
+import { toString as mdastToString } from "mdast-util-to-string"
 import remarkFrontmatter from "remark-frontmatter"
 import remarkGfm from "remark-gfm"
 import remarkMdx from "remark-mdx"
@@ -50,7 +50,7 @@ function parsePage(slug: string, group: string): ParsedPage {
   const headingIds = new Set<string>()
   const toc: DocsPageMeta["toc"] = []
   visit(tree, "heading", (heading) => {
-    const title = toString(heading)
+    const title = mdastToString(heading)
     const id = slugger.slug(title)
     headingIds.add(id)
     if (heading.depth === 2) toc.push({ id, title })
