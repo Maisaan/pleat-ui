@@ -724,6 +724,7 @@ test("captions stay first and row clicks a page handles itself don't toggle", as
     row.removeEventListener("click", handled)
     row.cells[0].click()
     const toggled = row.dataset.expanded !== undefined
+    row.cells[0].click()
     pleat.destroy()
     return { captionFirst, toggledWhenHandled, toggled, restored: container.innerHTML === original }
   })
