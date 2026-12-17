@@ -85,6 +85,7 @@ A row in the state opens when it has details to show. A row with nothing folded 
 <PleatTable table={table} rowClassName="[&>tr:last-child>td]:border-b-0 border-t-2 border-background" />
 ```
 
+- Pad the table's edges with `[&_tr>*:first-child]:ps-6`, not the title column's ID. The details row's cell is a first child too, so open rows line up with the title.
 - Each row is its own `<tbody>`, so stripe rows with `[&_tbody:nth-of-type(even)]:bg-muted/30` on `className`, not `tr:nth-child`.
 - Columns keep their widest width until the data changes. After a change that makes cells narrower, like a density switch, give `PleatTable` a new `key` so it measures again.
 - `fieldLayout="rows"` shows facts and details one per line, label at the start and value at the end, like a compact card. By default, facts wrap side by side and details form a grid of up to two columns.

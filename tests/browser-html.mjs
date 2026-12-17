@@ -201,7 +201,7 @@ test("stacked rows show facts with labels and actions beside the title", async (
   assert.deepEqual(await detailsRow.locator("dt").allInnerTexts(), ["Owner", "Team", "Email address"])
   assert.deepEqual(await detailsRow.locator('[data-slot="pleat-table-detail"]').evaluateAll((items) => items.map((item) => item.dataset.pleatColumn)), ["owner", "team", "email"])
   assert.equal(await page.locator('#container > table tr[data-expanded]').count(), 1)
-  assert.equal(await detailsRow.locator("td").first().isHidden(), false)
+  assert.equal(await detailsRow.locator("td").count(), 2, "a spacer sits under the start-pinned select column")
 })
 
 test("the measurement copy never duplicates IDs or submits with the page form", async (t) => {
@@ -440,6 +440,7 @@ test("a details column always opens below the row at full width, even when every
 
   await setWidth(page, 520)
   assert.equal(await page.locator("#container").getAttribute("data-layout"), "collapsed")
+  assert.equal(await details.locator("td").count(), 2, "a spacer sits under the start-pinned select column")
   assert.ok(await details.locator('dl [data-slot="pleat-table-detail"]').count() > 0, "folded fields join the panel")
   await panel.evaluate((node) => node.insertAdjacentHTML("beforeend", '<div style="width: 2000px">Wide line items</div>'))
   assert.ok(await panel.evaluate((node) => node.scrollWidth > node.clientWidth), "wide content scrolls inside the panel")
@@ -447,6 +448,29 @@ test("a details column always opens below the row at full width, even when every
   const [listBox, panelBox] = await Promise.all([details.locator("dl").boundingBox(), panel.boundingBox()])
   assert.ok(panelBox.y > listBox.y, "the panel follows the folded fields")
   assert.ok(Math.abs(panelBox.width - listBox.width) < 1, "the panel spans the full width")
+  assert.deepEqual(errors, [])
+})
+
+test("without start columns, first-child padding lines the details up with the title", async (t) => {
+  const { page, errors } = await open(t)
+  await page.evaluate(async () => {
+    window.pleat.destroy()
+    const container = document.querySelector("#container")
+    for (const cell of container.querySelectorAll("tr > :first-child")) cell.remove()
+    document.head.insertAdjacentHTML("beforeend", "<style>#container tr > :first-child { padding-inline-start: 32px }</style>")
+    const { mountPleatTable } = await import("/pleat-html.js")
+    window.pleat = mountPleatTable(container)
+    await window.settle()
+  })
+  await setWidth(page, 520)
+  await firstRow(page).getByRole("button", { name: "Show details" }).click()
+  const details = page.locator('[data-slot="pleat-table-details"]')
+  assert.equal(await details.locator("td").count(), 1)
+  const [title, term] = await Promise.all([
+    firstRow(page).locator('td[data-pleat-column="title"]').evaluate((cell) => cell.getBoundingClientRect().left + parseFloat(getComputedStyle(cell).paddingLeft)),
+    details.locator("dt").first().evaluate((node) => node.getBoundingClientRect().left),
+  ])
+  assert.ok(Math.abs(title - term) < 1, `details start at ${term}, title text at ${title}`)
   assert.deepEqual(errors, [])
 })
 

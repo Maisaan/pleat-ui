@@ -521,7 +521,7 @@ function enhance({ container, table, head, headerRow, options }: Mount): PleatHt
     const detailsBody = element("div", undefined, "display:flex;flex-direction:column;gap:.75rem")
     const detailsList = element("dl", undefined, `margin:0;${fieldStyle.details}`)
     detailsCell.append(detailsBody)
-    detailsRow.append(detailsSpacer, detailsCell)
+    detailsRow.append(detailsCell)
 
     const serverExpanded = tr.getAttribute("data-expanded")
     if (serverExpanded !== null) expanded.add(tr)
@@ -688,8 +688,12 @@ function enhance({ container, table, head, headerRow, options }: Mount): PleatHt
       row.detailsBody.replaceChildren(...(fields.length ? [row.detailsList] : []), ...panels)
     }
     details.forEach((column, index) => place(holderOf(row, column), itemAt(row.detailSlots, index)))
-    setColSpan(row.detailsSpacer, Math.max(groups.startColumns.length, 1))
-    row.detailsSpacer.hidden = groups.startColumns.length === 0
+    if (groups.startColumns.length) {
+      setColSpan(row.detailsSpacer, groups.startColumns.length)
+      if (row.detailsRow.firstChild !== row.detailsSpacer) row.detailsRow.prepend(row.detailsSpacer)
+    } else {
+      row.detailsSpacer.remove()
+    }
     setColSpan(row.detailsCell, restColumnCount(groups))
     if (row.detailsRow.previousElementSibling !== row.element) row.element.after(row.detailsRow)
   }

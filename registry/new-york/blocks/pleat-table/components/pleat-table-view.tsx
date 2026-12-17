@@ -740,13 +740,13 @@ function PleatTableDetails<T>({
       {panels.map((column, index) => {
         const label = explicitLabel(column)
         const labelId = `${panelIdBase}-${index}`
+        const groupProps = label ? { role: "group", "aria-labelledby": labelId } : {}
         return (
           <div
             key={column.id}
             data-slot="pleat-table-panel"
             data-pleat-column={column.id}
-            role={label ? "group" : undefined}
-            aria-labelledby={label ? labelId : undefined}
+            {...groupProps}
             // Wide content like a nested table scrolls inside the panel, not the page.
             className="min-w-0 overflow-x-auto"
           >
