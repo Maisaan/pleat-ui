@@ -8,8 +8,8 @@
     "lucide-react"
   ],
   "registryDependencies": [
-    "https://maisaan.github.io/pleat-ui/r/table.json",
-    "https://maisaan.github.io/pleat-ui/r/table-pagination.json",
+    "https://pleat-ui.maisaan.dev/r/table.json",
+    "https://pleat-ui.maisaan.dev/r/table-pagination.json",
     "button",
     "checkbox"
   ],

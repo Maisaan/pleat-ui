@@ -1,7 +1,7 @@
 {
   "$schema": "https://ui.shadcn.com/schema/registry.json",
   "name": "pleat",
-  "homepage": "https://maisaan.github.io/pleat-ui",
+  "homepage": "https://pleat-ui.maisaan.dev",
   "items": [
     {
       "name": "table-core",
@@ -160,8 +160,8 @@
       "description": "An issue tracker built with Pleat Table: sorting, row selection with bulk actions, and pagination. Resize the window to watch columns fold into rows.",
       "dependencies": ["@tanstack/react-table@^9.3.1", "lucide-react"],
       "registryDependencies": [
-        "https://maisaan.github.io/pleat-ui/r/table.json",
-        "https://maisaan.github.io/pleat-ui/r/table-pagination.json",
+        "https://pleat-ui.maisaan.dev/r/table.json",
+        "https://pleat-ui.maisaan.dev/r/table-pagination.json",
         "button",
         "checkbox"
       ],

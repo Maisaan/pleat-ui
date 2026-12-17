@@ -2,23 +2,23 @@
 
 Pleat keeps tables usable in narrow containers. Optional columns fold into expandable row details. When the remaining columns stop fitting, required fields move under the row title.
 
-[Resize the demo](https://maisaan.github.io/pleat-ui/) · [Read the docs](https://maisaan.github.io/pleat-ui/docs/) · [Markdown docs](https://maisaan.github.io/pleat-ui/llms-full.txt)
+[Resize the demo](https://pleat-ui.maisaan.dev/) · [Read the docs](https://pleat-ui.maisaan.dev/docs/) · [Markdown docs](https://pleat-ui.maisaan.dev/llms-full.txt)
 
 ## Choose a starting point
 
 | You have                     | Start here                                                                                                                                                                         |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| An existing HTML table       | [Download the script](https://maisaan.github.io/pleat-ui/pleat/pleat.min.js) and wrap the table in `<div data-pleat>`. [HTML guide](https://maisaan.github.io/pleat-ui/docs/html/) |
-| Plain React rows             | [PleatTableView](https://maisaan.github.io/pleat-ui/docs/react/) takes data and column definitions.                                                                                |
-| A TanStack Table v9 instance | [PleatTable](https://maisaan.github.io/pleat-ui/docs/table/) uses its sorting, selection, visibility, pinning and expansion state.                                                 |
-| Your own renderer            | Use the [React hook](https://maisaan.github.io/pleat-ui/docs/react/#usepleatlayout) or [framework-independent layout engine](https://maisaan.github.io/pleat-ui/docs/core/).       |
+| An existing HTML table       | [Download the script](https://pleat-ui.maisaan.dev/pleat/pleat.min.js) and wrap the table in `<div data-pleat>`. [HTML guide](https://pleat-ui.maisaan.dev/docs/html/) |
+| Plain React rows             | [PleatTableView](https://pleat-ui.maisaan.dev/docs/react/) takes data and column definitions.                                                                                |
+| A TanStack Table v9 instance | [PleatTable](https://pleat-ui.maisaan.dev/docs/table/) uses its sorting, selection, visibility, pinning and expansion state.                                                 |
+| Your own renderer            | Use the [React hook](https://pleat-ui.maisaan.dev/docs/react/#usepleatlayout) or [framework-independent layout engine](https://pleat-ui.maisaan.dev/docs/core/).       |
 
 The React components use React 19, Tailwind CSS 4.1 or later and shadcn/ui. Run the command for your setup in the folder containing `components.json`. The registry copies source into your project.
 
 ### Plain React
 
 ```sh
-npx shadcn@latest add https://maisaan.github.io/pleat-ui/r/table-react.json
+npx shadcn@latest add https://pleat-ui.maisaan.dev/r/table-react.json
 ```
 
 ```tsx
@@ -39,15 +39,15 @@ export function Issues({ issues }: { issues: Issue[] }) {
 }
 ```
 
-Use stable, unique IDs. Pass `getRowId` if your rows use another key. Give each table one title. Lower priority numbers stay visible longer. See [column roles](https://maisaan.github.io/pleat-ui/docs/concepts/#column-roles) for pinned controls and full-width detail panels.
+Use stable, unique IDs. Pass `getRowId` if your rows use another key. Give each table one title. Lower priority numbers stay visible longer. See [column roles](https://pleat-ui.maisaan.dev/docs/concepts/#column-roles) for pinned controls and full-width detail panels.
 
 ### TanStack Table
 
 ```sh
-npx shadcn@latest add https://maisaan.github.io/pleat-ui/r/table.json
+npx shadcn@latest add https://pleat-ui.maisaan.dev/r/table.json
 ```
 
-Use `features: pleatTableFeatures` with `useTable` and render `<PleatTable table={table} />`. See the [complete example](https://maisaan.github.io/pleat-ui/docs/#add-a-table) and the guides for [sorting](https://maisaan.github.io/pleat-ui/docs/sorting/), [selection](https://maisaan.github.io/pleat-ui/docs/selection/) and [pagination](https://maisaan.github.io/pleat-ui/docs/pagination/).
+Use `features: pleatTableFeatures` with `useTable` and render `<PleatTable table={table} />`. See the [complete example](https://pleat-ui.maisaan.dev/docs/#add-a-table) and the guides for [sorting](https://pleat-ui.maisaan.dev/docs/sorting/), [selection](https://pleat-ui.maisaan.dev/docs/selection/) and [pagination](https://pleat-ui.maisaan.dev/docs/pagination/).
 
 ## Develop locally
 

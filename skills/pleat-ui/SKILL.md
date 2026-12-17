@@ -12,16 +12,16 @@ Pleat measures a table's columns and picks a layout for the available width:
 - `collapsed`: optional columns that don't fit move into row details, opened per row.
 - `stacked`: required columns sit under the title; all optional columns move into details.
 
-Full docs as Markdown: https://maisaan.github.io/pleat-ui/llms-full.txt
+Full docs as Markdown: https://pleat-ui.maisaan.dev/llms-full.txt
 
 ## 1. Pick the package
 
 | The project uses                                                     | Install                                                                                                                                | Docs                                             |
 | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| TanStack Table v9 (or wants sorting, selection, pagination)          | `npx shadcn@latest add https://maisaan.github.io/pleat-ui/r/table.json`                                                                | https://maisaan.github.io/pleat-ui/docs/table.md |
-| React without TanStack                                               | `npx shadcn@latest add https://maisaan.github.io/pleat-ui/r/table-react.json`                                                          | https://maisaan.github.io/pleat-ui/docs/react.md |
-| Server-rendered HTML (ASP.NET, Rails, Django, Laravel), no framework | Download https://maisaan.github.io/pleat-ui/pleat/pleat.min.js, load it with a `<script>` tag and wrap the table in `<div data-pleat>` | https://maisaan.github.io/pleat-ui/docs/html.md  |
-| Another framework, or custom markup                                  | `npx shadcn@latest add https://maisaan.github.io/pleat-ui/r/table-core.json`                                                           | https://maisaan.github.io/pleat-ui/docs/core.md  |
+| TanStack Table v9 (or wants sorting, selection, pagination)          | `npx shadcn@latest add https://pleat-ui.maisaan.dev/r/table.json`                                                                | https://pleat-ui.maisaan.dev/docs/table.md |
+| React without TanStack                                               | `npx shadcn@latest add https://pleat-ui.maisaan.dev/r/table-react.json`                                                          | https://pleat-ui.maisaan.dev/docs/react.md |
+| Server-rendered HTML (ASP.NET, Rails, Django, Laravel), no framework | Download https://pleat-ui.maisaan.dev/pleat/pleat.min.js, load it with a `<script>` tag and wrap the table in `<div data-pleat>` | https://pleat-ui.maisaan.dev/docs/html.md  |
+| Another framework, or custom markup                                  | `npx shadcn@latest add https://pleat-ui.maisaan.dev/r/table-core.json`                                                           | https://pleat-ui.maisaan.dev/docs/core.md  |
 
 The React components need React 19, Tailwind CSS 4.1 or later and shadcn/ui. The hook only needs React. The core and HTML modules have no runtime dependencies. Check `components.json` first. If it has a `@pleat` registry, use `npx shadcn@latest add @pleat/table` instead of the URL.
 
@@ -101,7 +101,7 @@ Pass `pleatTableFeatures` directly for basic tables. For extra features, spread 
 - Style the table by class or element, never by `#id > table`: the hidden measuring copy must match.
 - `Pleat.getPleatTable(container)` returns `layout`, `refresh()`, `resetWidths()`, `isExpanded(tr)`, `setExpanded(tr, open)` and `destroy()`. Rows fire a cancelable `pleat:toggle` event.
 - With htmx history, destroy tables on `htmx:beforeHistorySave` and finish the handler with `queueMicrotask(() => Pleat.mountPleatTables())` so partial swaps keep tables interactive.
-- Full reference: https://maisaan.github.io/pleat-ui/docs/html.md, including the common patterns (stripes, filters, sorting).
+- Full reference: https://pleat-ui.maisaan.dev/docs/html.md, including the common patterns (stripes, filters, sorting).
 
 ## Verify
 
