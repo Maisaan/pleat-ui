@@ -49,6 +49,15 @@ test("a short title reserves only its measured width and priority ties keep the 
   assert.deepEqual(layout.hiddenColumnIds, ["b"])
 })
 
+test("separated borders add a gap per shown column plus one at the end", () => {
+  const input = { columns, expanderWidth: 40, columnGap: 8 }
+  // 430 of columns + 7 gaps for 6 columns.
+  assert.equal(computePleatLayout({ ...input, availableWidth: 486 }).kind, "table")
+  const folded = computePleatLayout({ ...input, availableWidth: 485 })
+  assert.deepEqual(folded.hiddenColumnIds, ["team"])
+  assert.deepEqual(folded.columnWidths, computePleatLayout({ columns, expanderWidth: 40, availableWidth: 1000 }).columnWidths)
+})
+
 test("a details column never takes table width but keeps the expander in every layout", () => {
   const withNotes = [...columns, { id: "notes", role: "details", width: 900 }]
   const input = { columns: withNotes, expanderWidth: 40 }
@@ -189,7 +198,11 @@ test("DOM updates report changed placement without retaining render callbacks", 
     observe() {}
     disconnect() {}
   }
-  t.after(() => { delete globalThis.ResizeObserver })
+  globalThis.getComputedStyle = () => ({ borderCollapse: "collapse" })
+  t.after(() => {
+    delete globalThis.ResizeObserver
+    delete globalThis.getComputedStyle
+  })
   const title = { id: "name", role: "title", width: 180, cell: () => "Ada" }
   const pin = { id: "menu", role: "pinned", width: 36, side: "start" }
   const layouts = []

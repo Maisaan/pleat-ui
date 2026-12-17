@@ -659,6 +659,28 @@ test("captions stay first and row clicks a page handles itself don't toggle", as
   assert.deepEqual(errors, [])
 })
 
+test("border spacing counts toward the width, so separated cells never overflow", async (t) => {
+  const { page, errors } = await open(t)
+  await page.evaluate(async () => {
+    window.pleat.destroy()
+    document.querySelector(".grid").style.cssText = "border-collapse: separate; border-spacing: 8px"
+    const { mountPleatTable } = await import("/pleat-html.js")
+    window.pleat = mountPleatTable(document.querySelector("#container"))
+    await window.settle()
+  })
+  const overflows = []
+  for (let width = 900; width >= 300; width -= 16) {
+    await setWidth(page, width)
+    const overflow = await page.evaluate(() => {
+      const container = document.querySelector("#container")
+      return container.querySelector(":scope > table").getBoundingClientRect().width - container.clientWidth
+    })
+    if (overflow > 0.5) overflows.push(`${width}: ${overflow}`)
+  }
+  assert.deepEqual(overflows, [])
+  assert.deepEqual(errors, [])
+})
+
 const roleOf = (page, id) => page.evaluate((id) => {
   const { layout } = window.Pleat.getPleatTable(document.querySelector("#" + id))
   return Object.fromEntries(layout.columns.map((column) => [column.id, column.role]))

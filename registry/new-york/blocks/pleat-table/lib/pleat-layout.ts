@@ -27,6 +27,7 @@ export type PleatLayoutInput = {
   columns: readonly MeasuredColumn[]
   titleMinWidth?: number
   expanderWidth: number
+  columnGap?: number
 }
 
 export const INITIAL_LAYOUT: PleatLayout = {
@@ -74,7 +75,7 @@ function levelOf(layout: PleatLayout, optional: MeasuredColumn[]) {
 }
 
 export function computePleatLayout(
-  { availableWidth, columns, titleMinWidth, expanderWidth }: PleatLayoutInput,
+  { availableWidth, columns, titleMinWidth, expanderWidth, columnGap = 0 }: PleatLayoutInput,
   current: PleatLayout = INITIAL_LAYOUT
 ): PleatLayout {
   const widths = new Map<string, number>()
@@ -93,22 +94,24 @@ export function computePleatLayout(
     } else if (column.role === "title") {
       if (title) throw new Error("Pleat requires exactly one title column.")
       title = column
-      alwaysShownWidth += Math.min(titleMinWidth ?? column.minWidth ?? 180, column.width)
+      alwaysShownWidth += Math.min(titleMinWidth ?? column.minWidth ?? 180, column.width) + columnGap
     } else {
       widths.set(column.id, column.width)
-      if (column.role === "optional") optional.push(column)
-      else alwaysShownWidth += column.width
+      if (column.role === "optional") optional.push({ ...column, width: column.width + columnGap })
+      else alwaysShownWidth += column.width + columnGap
     }
   }
   if (!title && columns.length) throw new Error("Pleat requires exactly one title column.")
   const columnWidths = Object.fromEntries(widths)
   // Stable sort keeps the caller's order for equal priorities.
   optional.sort((a, b) => (a.priority ?? Infinity) - (b.priority ?? Infinity))
+  // Separated borders add a gap before every column and one after the last.
+  const spacedExpanderWidth = expanderWidth + columnGap
   // A details column keeps the expander shown even when every optional column fits.
   const fitsAt = (width: number) =>
     hasDetailsColumn
-      ? widestLevelThatFits(width, alwaysShownWidth + expanderWidth, optional, 0)
-      : widestLevelThatFits(width, alwaysShownWidth, optional, expanderWidth)
+      ? widestLevelThatFits(width - columnGap, alwaysShownWidth + spacedExpanderWidth, optional, 0)
+      : widestLevelThatFits(width - columnGap, alwaysShownWidth, optional, spacedExpanderWidth)
 
   const currentLevel = levelOf(current, optional)
   const strictLevel = fitsAt(availableWidth)

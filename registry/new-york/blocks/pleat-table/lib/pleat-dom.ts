@@ -23,6 +23,7 @@ export function observePleatLayout({
   let current: PleatLayout | undefined
   const widest = new Map<string, number>()
   let lastWidth = 0
+  let columnGap = 0
   let frame: number | undefined
   let needsMeasurement = false
   let observedCells = new Set<HTMLElement>()
@@ -68,8 +69,11 @@ export function observePleatLayout({
     }
 
     lastWidth = availableWidth
+    const tableStyle = getComputedStyle(measureElement)
+    columnGap = tableStyle.borderCollapse === "separate" ? parseFloat(tableStyle.borderSpacing) || 0 : 0
     const layout = computePleatLayout({
       availableWidth,
+      columnGap,
       expanderWidth: widthOf("[data-pleat-expander]"),
       // Keep renderer callbacks and framework objects out of the layout snapshot.
       columns: columns.map((column): MeasuredColumn => ({
@@ -110,7 +114,7 @@ export function observePleatLayout({
     lastWidth = availableWidth
     if (!availableWidth) return
     const { columns, expanderWidth } = current
-    applyLayout(computePleatLayout({ availableWidth, columns, expanderWidth }, current))
+    applyLayout(computePleatLayout({ availableWidth, columns, expanderWidth, columnGap }, current))
   }
 
   const observer = new ResizeObserver((entries) => {
