@@ -11,37 +11,49 @@ export function minFrameWidth(maxWidth: number) {
   return Math.min(MIN_FRAME_WIDTH, maxWidth)
 }
 
-export function useElementWidth<T extends HTMLElement>() {
+export function useElementSize<T extends HTMLElement>() {
   const ref = React.useRef<T>(null)
-  const [width, setWidth] = React.useState(0)
+  const [size, setSize] = React.useState({ width: 0, height: 0 })
   React.useEffect(() => {
     const element = ref.current
     if (!element) return
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.floor(entry.contentRect.width)))
+    const observer = new ResizeObserver(([entry]) =>
+      setSize({ width: Math.floor(entry.contentRect.width), height: Math.ceil(entry.contentRect.height) })
+    )
     observer.observe(element)
     return () => observer.disconnect()
   }, [])
+  return [ref, size] as const
+}
+
+export function useElementWidth<T extends HTMLElement>() {
+  const [ref, { width }] = useElementSize<T>()
   return [ref, width] as const
 }
 
-export function ResizeHandle({
+type PointerToWidth = (clientX: number) => number
+
+export function WidthSlider({
   width,
   maxWidth,
-  frameRef,
   onWidthChange,
+  startDrag,
+  className,
+  children,
 }: {
   width: number
   maxWidth: number
-  frameRef: React.RefObject<HTMLDivElement | null>
-  onWidthChange: (width: number | null) => void
+  onWidthChange: (width: number) => void
+  startDrag: (element: HTMLElement, clientX: number) => PointerToWidth | null
+  className?: string
+  children?: (dragging: boolean) => React.ReactNode
 }) {
   const [dragging, setDragging] = React.useState(false)
-  const grabOffsetRef = React.useRef(0)
+  const pointerToWidthRef = React.useRef<PointerToWidth | null>(null)
   const minWidth = minFrameWidth(maxWidth)
 
   function setClamped(next: number) {
-    const clamped = Math.round(Math.max(minWidth, Math.min(maxWidth, next)))
-    onWidthChange(clamped >= maxWidth ? null : clamped)
+    onWidthChange(Math.round(Math.max(minWidth, Math.min(maxWidth, next))))
   }
 
   return (
@@ -54,7 +66,7 @@ export function ResizeHandle({
       aria-valuemax={maxWidth}
       aria-valuenow={width}
       aria-valuetext={`${width} pixels`}
-      className="group focus-visible:ring-ring/50 absolute inset-y-0 -end-5 flex w-5 cursor-ew-resize touch-none items-start justify-center rounded-md outline-none focus-visible:ring-[3px]"
+      className={cn("group focus-visible:ring-ring/50 cursor-ew-resize rounded-md outline-none focus-visible:ring-[3px]", className)}
       onKeyDown={(event) => {
         const step = event.shiftKey ? KEY_STEP_LARGE : KEY_STEP
         const next = {
@@ -70,25 +82,56 @@ export function ResizeHandle({
         setClamped(next)
       }}
       onPointerDown={(event) => {
-        const frame = frameRef.current
-        if (!frame) return
+        const pointerToWidth = startDrag(event.currentTarget, event.clientX)
+        if (!pointerToWidth) return
         event.currentTarget.setPointerCapture(event.pointerId)
-        grabOffsetRef.current = event.clientX - frame.getBoundingClientRect().right
+        pointerToWidthRef.current = pointerToWidth
         setDragging(true)
+        setClamped(pointerToWidth(event.clientX))
       }}
       onPointerMove={(event) => {
-        const frame = frameRef.current
-        if (dragging && frame) setClamped(event.clientX - frame.getBoundingClientRect().left - grabOffsetRef.current)
+        if (dragging && pointerToWidthRef.current) setClamped(pointerToWidthRef.current(event.clientX))
       }}
       onPointerUp={() => setDragging(false)}
       onPointerCancel={() => setDragging(false)}
     >
-      <span
-        className={cn(
-          "bg-foreground/30 group-hover:bg-foreground mt-20 h-14 w-1.5 rounded-full transition-colors",
-          dragging && "bg-foreground"
-        )}
-      />
+      {children?.(dragging)}
     </div>
+  )
+}
+
+export function ResizeHandle({
+  width,
+  maxWidth,
+  frameRef,
+  onWidthChange,
+}: {
+  width: number
+  maxWidth: number
+  frameRef: React.RefObject<HTMLDivElement | null>
+  onWidthChange: (width: number | null) => void
+}) {
+  return (
+    <WidthSlider
+      width={width}
+      maxWidth={maxWidth}
+      onWidthChange={(next) => onWidthChange(next >= maxWidth ? null : next)}
+      className="absolute inset-y-0 -end-5 flex w-5 touch-none items-start justify-center"
+      startDrag={(_, clientX) => {
+        const frame = frameRef.current
+        if (!frame) return null
+        const grabOffset = clientX - frame.getBoundingClientRect().right
+        return (x) => x - frame.getBoundingClientRect().left - grabOffset
+      }}
+    >
+      {(dragging) => (
+        <span
+          className={cn(
+            "bg-foreground/30 group-hover:bg-foreground mt-20 h-14 w-1.5 rounded-full transition-colors",
+            dragging && "bg-foreground"
+          )}
+        />
+      )}
+    </WidthSlider>
   )
 }

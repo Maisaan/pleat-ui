@@ -3,25 +3,30 @@ import { existsSync, readFileSync } from "node:fs"
 import { test } from "node:test"
 import { chromium } from "playwright-core"
 
+const base = "http://pleat.test" + (process.env.PAGES_BASE_PATH ?? "")
+
 // Exercise the prerendered Pages build without starting a server.
-test("React and TanStack tables stay interactive across layout changes", async (t) => {
+async function openPagesBuild(t, pageOptions) {
   const browser = await chromium.launch()
   t.after(() => browser.close())
-  const page = await browser.newPage()
+  const page = await browser.newPage(pageOptions)
   page.setDefaultTimeout(10000)
   const errors = []
   page.on("pageerror", (error) => errors.push(error.message))
   page.on("console", (msg) => {
     if (msg.type() === "error") errors.push(msg.text())
   })
-
-  const base = "http://pleat.test" + (process.env.PAGES_BASE_PATH ?? "")
   await page.route("**/*", (route) => {
     const url = route.request().url()
     if (!url.startsWith(base + "/")) return route.abort()
     const path = "dist/client" + url.slice(base.length).split("?")[0].replace(/\/$/, "/index.html")
     return existsSync(path) ? route.fulfill({ path }) : route.abort()
   })
+  return { page, errors }
+}
+
+test("React and TanStack tables stay interactive across layout changes", async (t) => {
+  const { page, errors } = await openPagesBuild(t)
 
   await page.goto(base + "/")
   const handle = page.getByRole("slider", { name: "Table width" })
@@ -90,6 +95,23 @@ test("React and TanStack tables stay interactive across layout changes", async (
   await page.locator("#w-320").click()
   await page.locator('[data-slot="pleat-table"][data-layout="stacked"]').waitFor()
   assert.deepEqual(await page.locator("#stress-form").evaluate((form) => [...new FormData(form)]), [])
+  assert.deepEqual(errors, [])
+})
+
+test("the phone demo scales the table so every layout is reachable", async (t) => {
+  const { page, errors } = await openPagesBuild(t, { viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true })
+  await page.goto(base + "/")
+  const ruler = page.getByRole("slider", { name: "Table width" })
+  const table = page.locator('[data-slot="pleat-table"]')
+  await table.and(page.locator('[data-layout="collapsed"]')).waitFor()
+  await ruler.press("End")
+  await table.and(page.locator('[data-layout="table"]')).waitFor()
+  assert.ok(Number(await ruler.getAttribute("aria-valuemax")) > 375)
+  await page.getByRole("button", { name: "View at 100%" }).click()
+  await page.getByRole("button", { name: "Fit to screen" }).waitFor()
+  await ruler.press("Home")
+  await table.and(page.locator('[data-layout="stacked"]')).waitFor()
+  assert.deepEqual(await page.evaluate(() => document.documentElement.scrollWidth), 375)
   assert.deepEqual(errors, [])
 })
 

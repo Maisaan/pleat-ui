@@ -142,7 +142,7 @@ export function PleatTablePlayground() {
         <div className="flex flex-col gap-3 p-5">
           <h1 className="text-xl font-semibold tracking-tight">Pleat Table</h1>
           <p className="text-muted-foreground text-sm">
-            Drag the handle beside the table. Columns move into row details as it narrows.
+            Resize the table and watch columns move into row details as it narrows.
           </p>
           <div className="flex flex-wrap gap-2">
             <Button asChild size="sm">
@@ -213,6 +213,16 @@ export function PleatTablePlayground() {
       </aside>
       <DemoCanvas
         key={canvasRevision}
+        footer={
+          issues.length > 0 ? (
+            <PleatTablePagination table={table} pageSizes={PAGE_SIZES} />
+          ) : (
+            <div className="flex flex-wrap items-center justify-center gap-3 py-6 text-sm">
+              No issues left.
+              <Button variant="outline" onClick={() => loadSample(sample)}>Restore issues</Button>
+            </div>
+          )
+        }
         toolbarEnd={<CopyButton label="Copy column config" value={columnConfigSnippet(foldOrder, modes, titleWidth)} />}
         status={(layout, layoutEvents) =>
           issues.length > 0 && layout ? (
@@ -229,39 +239,29 @@ export function PleatTablePlayground() {
         }
       >
         {(handleLayoutChange) => (
-          <>
-            <PleatTable
-              key={revision}
-              table={table}
-              className="bg-background rounded-lg border shadow-xs"
-              onLayoutChange={handleLayoutChange}
-              selectionActions={() => (
-                <>
-                  <Button variant="ghost" size="icon" aria-label="Mark done" title="Mark done" onClick={() => updateSelected("done")}>
-                    <CircleCheck />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="text-destructive hover:text-destructive"
-                    aria-label="Delete"
-                    title="Delete"
-                    onClick={() => updateSelected("delete")}
-                  >
-                    <Trash2 />
-                  </Button>
-                </>
-              )}
-            />
-            {issues.length > 0 ? (
-              <PleatTablePagination table={table} pageSizes={PAGE_SIZES} />
-            ) : (
-              <div className="flex flex-wrap items-center justify-center gap-3 py-6 text-sm">
-                No issues left.
-                <Button variant="outline" onClick={() => loadSample(sample)}>Restore issues</Button>
-              </div>
+          <PleatTable
+            key={revision}
+            table={table}
+            className="bg-background rounded-lg border shadow-xs"
+            onLayoutChange={handleLayoutChange}
+            selectionActions={() => (
+              <>
+                <Button variant="ghost" size="icon" aria-label="Mark done" title="Mark done" onClick={() => updateSelected("done")}>
+                  <CircleCheck />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="text-destructive hover:text-destructive"
+                  aria-label="Delete"
+                  title="Delete"
+                  onClick={() => updateSelected("delete")}
+                >
+                  <Trash2 />
+                </Button>
+              </>
             )}
-          </>
+          />
         )}
       </DemoCanvas>
     </div>

@@ -2,19 +2,51 @@ import * as React from "react"
 import { Monitor, Smartphone, Tablet } from "lucide-react"
 
 import { cn } from "@/lib/utils"
-import { HANDLE_ROOM, ResizeHandle, minFrameWidth, useElementWidth } from "@/components/resize-handle"
+import {
+  HANDLE_ROOM,
+  ResizeHandle,
+  WidthSlider,
+  minFrameWidth,
+  useElementSize,
+  useElementWidth,
+} from "@/components/resize-handle"
 import { SegmentedControl } from "@/components/segmented-control"
-import { layoutBands, type LayoutBand } from "@/components/playground/layout-bands"
+import { fullTableWidth, layoutBands, type LayoutBand } from "@/components/playground/layout-bands"
 import type { PleatLayout, PleatLayoutKind } from "@/registry/new-york/blocks/pleat-table/lib/pleat-layout"
+import { Button } from "@/registry/new-york/ui/button"
 
 const FULL_WIDTH = "full"
 const LABEL_FLIP_RATIO = 0.85
+// Below this stage width there is too little room to show more than one layout,
+// so the table is laid out at a chosen width and scaled down to fit.
+const ZOOM_BELOW = 640
+const ZOOM_DEFAULT_WIDTH = 768
+const ZOOM_FALLBACK_MAX_WIDTH = 1200
+const ZOOM_WIDTH_LIMIT = 4000
+const ZOOM_TABLE_ROOM = 100
 
-const WIDTH_PRESETS = [
-  { value: FULL_WIDTH, width: Infinity, label: <><Monitor /><span className="max-sm:sr-only">Full width</span></> },
-  { value: 640, width: 640, label: <><Tablet /><span className="max-sm:sr-only">Tablet</span></> },
-  { value: 320, width: 320, label: <><Smartphone /><span className="max-sm:sr-only">Phone</span></> },
-] as const
+// Leave some room past the point where every column fits, so the table band shows on the ruler.
+function zoomMaxWidth(layout: PleatLayout | null) {
+  if (!layout?.columns.length) return ZOOM_FALLBACK_MAX_WIDTH
+  const tableFrom = fullTableWidth(layout, ZOOM_WIDTH_LIMIT)
+  return Math.ceil((tableFrom + ZOOM_TABLE_ROOM) / 100) * 100
+}
+
+type WidthPreset = { value: number | typeof FULL_WIDTH; label: React.ReactNode }
+
+const presetLabel = (Icon: typeof Monitor, text: string) => <><Icon /><span className="max-sm:sr-only">{text}</span></>
+
+const WIDTH_PRESETS: WidthPreset[] = [
+  { value: FULL_WIDTH, label: presetLabel(Monitor, "Full width") },
+  { value: 640, label: presetLabel(Tablet, "Tablet") },
+  { value: 320, label: presetLabel(Smartphone, "Phone") },
+]
+
+const zoomPresets = (maxWidth: number): WidthPreset[] => [
+  { value: 375, label: presetLabel(Smartphone, "Phone") },
+  { value: ZOOM_DEFAULT_WIDTH, label: presetLabel(Tablet, "Tablet") },
+  { value: maxWidth, label: presetLabel(Monitor, "Desktop") },
+]
 
 export const KIND_STYLE: Record<PleatLayoutKind, string> = {
   stacked: "bg-violet-500/20 dark:bg-violet-400/25",
@@ -46,21 +78,25 @@ function WidthRuler({
   bands,
   maxWidth,
   minWidth,
+  pixelWidth,
   width,
   onWidthSelect,
+  scrubber,
 }: {
   bands: LayoutBand[] | null
   maxWidth: number
   minWidth: number
+  pixelWidth: number
   width: number
   onWidthSelect: (width: number) => void
+  scrubber?: React.ReactNode
 }) {
   const percent = (value: number) => `${(value / maxWidth) * 100}%`
   const step = tickStep(maxWidth)
   const ticks = Array.from({ length: Math.floor(maxWidth / step) + 1 }, (_, index) => index * step)
 
   return (
-    <div className="relative h-12 select-none" style={{ width: maxWidth }}>
+    <div className="relative h-12 select-none" style={{ width: pixelWidth }}>
       <div
         role="img"
         aria-label={bands ? `Layouts by table width: ${describeBands(bands)}` : "Measuring layouts"}
@@ -80,7 +116,7 @@ function WidthRuler({
           <span key={band.from} className="bg-background absolute inset-y-0 w-0.5" style={{ left: percent(band.from) }} />
         ))}
       </div>
-      {bands?.map((band) => {
+      {scrubber ?? bands?.map((band) => {
         if (band.to < minWidth) return null
         const folded = band.hiddenColumnIds.join(", ") || "none"
         return (
@@ -126,10 +162,12 @@ function WidthRuler({
 export function DemoCanvas({
   toolbarEnd,
   status,
+  footer,
   children,
 }: {
   toolbarEnd: React.ReactNode
   status: (layout: PleatLayout | null, events: number) => React.ReactNode
+  footer: React.ReactNode
   children: (onLayoutChange: (layout: PleatLayout) => void) => React.ReactNode
 }) {
   // Updating the ruler and status should never feed another render back into the table.
@@ -140,15 +178,25 @@ export function DemoCanvas({
     setEvents((count) => count + 1)
   }), [children])
   const [width, setWidth] = React.useState<number | null>(null)
+  const [actualSize, setActualSize] = React.useState(false)
   const [stageRef, stageWidth] = useElementWidth<HTMLDivElement>()
-  const frameRef = React.useRef<HTMLDivElement>(null)
-  const maxWidth = Math.max(0, stageWidth - HANDLE_ROOM)
-  const frameWidth = Math.min(width ?? maxWidth, maxWidth)
+  const [frameRef, frameSize] = useElementSize<HTMLDivElement>()
+  const zoomed = stageWidth > 0 && stageWidth < ZOOM_BELOW
+  const zoomMax = React.useMemo(() => zoomMaxWidth(layout), [layout])
+  const maxWidth = zoomed ? zoomMax : Math.max(0, stageWidth - HANDLE_ROOM)
+  const frameWidth = Math.min(width ?? (zoomed ? ZOOM_DEFAULT_WIDTH : maxWidth), maxWidth)
+  const scale = zoomed && !actualSize ? Math.min(1, stageWidth / frameWidth) : 1
   const bands = React.useMemo(
     () => layout?.columns.length && maxWidth > 0 ? layoutBands(layout, maxWidth) : null,
     [layout, maxWidth]
   )
-  const presets = WIDTH_PRESETS.filter((preset) => preset.width < maxWidth || preset.value === FULL_WIDTH)
+  const presets = zoomed
+    ? zoomPresets(maxWidth)
+    : WIDTH_PRESETS.filter((preset) => preset.value === FULL_WIDTH || preset.value < maxWidth)
+
+  function selectWidth(next: number) {
+    setWidth(!zoomed && next >= maxWidth ? null : next)
+  }
 
   return (
     <section
@@ -158,7 +206,7 @@ export function DemoCanvas({
       <div className="flex flex-wrap items-center gap-3 px-4 pt-4 sm:px-7">
         <SegmentedControl
           label="Width presets"
-          value={width === null ? FULL_WIDTH : width}
+          value={zoomed || width !== null ? frameWidth : FULL_WIDTH}
           options={presets}
           onChange={(value) => setWidth(value === FULL_WIDTH ? null : value)}
         />
@@ -171,19 +219,51 @@ export function DemoCanvas({
               bands={bands}
               maxWidth={maxWidth}
               minWidth={minFrameWidth(maxWidth)}
+              pixelWidth={zoomed ? stageWidth : maxWidth}
               width={frameWidth}
-              onWidthSelect={(next) => setWidth(next >= maxWidth ? null : next)}
+              onWidthSelect={selectWidth}
+              scrubber={zoomed && (
+                <WidthSlider
+                  width={frameWidth}
+                  maxWidth={maxWidth}
+                  onWidthChange={selectWidth}
+                  className="absolute inset-x-0 -top-1 bottom-0 touch-pan-y"
+                  startDrag={(ruler) => {
+                    const { left, width: rulerWidth } = ruler.getBoundingClientRect()
+                    return (clientX) => ((clientX - left) / rulerWidth) * maxWidth
+                  }}
+                />
+              )}
             />
           )}
         </div>
-        <div ref={frameRef} className="relative flex flex-col gap-4" style={{ width: frameWidth || "100%" }}>
-          {content}
-          {maxWidth > 0 && (
-            <ResizeHandle width={frameWidth} maxWidth={maxWidth} frameRef={frameRef} onWidthChange={setWidth} />
-          )}
+        {zoomed && frameWidth > stageWidth && (
+          <div className="flex items-center justify-end gap-2">
+            <span className="text-muted-foreground font-mono text-xs tabular-nums">zoom {Math.round(scale * 100)}%</span>
+            <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => setActualSize(!actualSize)}>
+              {actualSize ? "Fit to screen" : "View at 100%"}
+            </Button>
+          </div>
+        )}
+        <div
+          className={cn(zoomed && (actualSize ? "overflow-x-auto" : "overflow-hidden"))}
+          style={zoomed ? { height: Math.ceil(frameSize.height * scale) } : undefined}
+        >
+          <div
+            ref={frameRef}
+            className="relative flex origin-top-left flex-col gap-4"
+            style={{ width: frameWidth || "100%", transform: scale < 1 ? `scale(${scale})` : undefined }}
+          >
+            {content}
+            {!zoomed && footer}
+            {!zoomed && maxWidth > 0 && (
+              <ResizeHandle width={frameWidth} maxWidth={maxWidth} frameRef={frameRef} onWidthChange={setWidth} />
+            )}
+          </div>
         </div>
+        {zoomed && footer}
       </div>
-      <div className="bg-background flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 border-t px-4 py-2 text-sm sm:px-5">
+      <div className="bg-background flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2 text-sm max-lg:sticky max-lg:top-16 max-lg:z-10 max-lg:order-first sm:px-5 lg:border-t lg:border-b-0">
         {status(layout, events)}
       </div>
     </section>

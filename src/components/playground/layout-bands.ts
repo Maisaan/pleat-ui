@@ -11,10 +11,24 @@ export type LayoutBand = {
   hiddenColumnIds: string[]
 }
 
-export function layoutBands({ columns, expanderWidth }: PleatLayout, maxWidth: number) {
+const layoutAtWidth = ({ columns, expanderWidth }: PleatLayout) => (availableWidth: number) =>
+  computePleatLayout({ columns, expanderWidth, availableWidth })
+
+export function fullTableWidth(layout: PleatLayout, upperBound: number) {
+  const layoutAt = layoutAtWidth(layout)
+  let low = 0
+  let high = upperBound
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2)
+    if (layoutAt(mid).kind === "table") high = mid
+    else low = mid + 1
+  }
+  return low
+}
+
+export function layoutBands(layout: PleatLayout, maxWidth: number) {
   const bands: LayoutBand[] = []
-  const layoutAt = (availableWidth: number) =>
-    computePleatLayout({ columns, expanderWidth, availableWidth })
+  const layoutAt = layoutAtWidth(layout)
 
   let from = 0
   while (from <= maxWidth) {
