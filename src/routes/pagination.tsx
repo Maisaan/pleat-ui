@@ -8,8 +8,8 @@ export const Route = createFileRoute("/pagination")({
 function PaginationRedirect() {
   return (
     <>
-      <Navigate to="/docs/" hash="pagination" replace />
-      <Link to="/docs/" hash="pagination">Go to the pagination docs</Link>
+      <Navigate to="/docs/pagination/" replace />
+      <Link to="/docs/pagination/">Go to the pagination docs</Link>
     </>
   )
 }

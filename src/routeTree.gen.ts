@@ -16,6 +16,12 @@ import { Route as SiteDocsRouteImport } from './routes/_site.docs'
 import { Route as StressA11yRouteImport } from './routes/stress.a11y'
 import { Route as StressLayoutRouteImport } from './routes/stress.layout'
 import { Route as StressTanstackRouteImport } from './routes/stress.tanstack'
+import { Route as SiteDocsIndexRouteImport } from './routes/_site.docs.index'
+import { Route as SiteDocsColumnsRouteImport } from './routes/_site.docs.columns'
+import { Route as SiteDocsPaginationRouteImport } from './routes/_site.docs.pagination'
+import { Route as SiteDocsSelectionRouteImport } from './routes/_site.docs.selection'
+import { Route as SiteDocsSortingRouteImport } from './routes/_site.docs.sorting'
+import { Route as SiteDocsTableRouteImport } from './routes/_site.docs.table'
 
 const SiteRoute = SiteRouteImport.update({
   id: '/_site',
@@ -51,32 +57,79 @@ const StressTanstackRoute = StressTanstackRouteImport.update({
   path: '/stress/tanstack',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SiteDocsIndexRoute = SiteDocsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SiteDocsRoute,
+} as any)
+const SiteDocsColumnsRoute = SiteDocsColumnsRouteImport.update({
+  id: '/columns',
+  path: '/columns',
+  getParentRoute: () => SiteDocsRoute,
+} as any)
+const SiteDocsPaginationRoute = SiteDocsPaginationRouteImport.update({
+  id: '/pagination',
+  path: '/pagination',
+  getParentRoute: () => SiteDocsRoute,
+} as any)
+const SiteDocsSelectionRoute = SiteDocsSelectionRouteImport.update({
+  id: '/selection',
+  path: '/selection',
+  getParentRoute: () => SiteDocsRoute,
+} as any)
+const SiteDocsSortingRoute = SiteDocsSortingRouteImport.update({
+  id: '/sorting',
+  path: '/sorting',
+  getParentRoute: () => SiteDocsRoute,
+} as any)
+const SiteDocsTableRoute = SiteDocsTableRouteImport.update({
+  id: '/table',
+  path: '/table',
+  getParentRoute: () => SiteDocsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof SiteIndexRoute
   '/pagination': typeof PaginationRoute
-  '/docs': typeof SiteDocsRoute
+  '/docs': typeof SiteDocsRouteWithChildren
   '/stress/a11y': typeof StressA11yRoute
   '/stress/layout': typeof StressLayoutRoute
   '/stress/tanstack': typeof StressTanstackRoute
+  '/docs/columns': typeof SiteDocsColumnsRoute
+  '/docs/pagination': typeof SiteDocsPaginationRoute
+  '/docs/selection': typeof SiteDocsSelectionRoute
+  '/docs/sorting': typeof SiteDocsSortingRoute
+  '/docs/table': typeof SiteDocsTableRoute
+  '/docs/': typeof SiteDocsIndexRoute
 }
 export interface FileRoutesByTo {
   '/pagination': typeof PaginationRoute
-  '/docs': typeof SiteDocsRoute
   '/stress/a11y': typeof StressA11yRoute
   '/stress/layout': typeof StressLayoutRoute
   '/stress/tanstack': typeof StressTanstackRoute
   '/': typeof SiteIndexRoute
+  '/docs/columns': typeof SiteDocsColumnsRoute
+  '/docs/pagination': typeof SiteDocsPaginationRoute
+  '/docs/selection': typeof SiteDocsSelectionRoute
+  '/docs/sorting': typeof SiteDocsSortingRoute
+  '/docs/table': typeof SiteDocsTableRoute
+  '/docs': typeof SiteDocsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_site': typeof SiteRouteWithChildren
   '/pagination': typeof PaginationRoute
-  '/_site/docs': typeof SiteDocsRoute
+  '/_site/docs': typeof SiteDocsRouteWithChildren
   '/stress/a11y': typeof StressA11yRoute
   '/stress/layout': typeof StressLayoutRoute
   '/stress/tanstack': typeof StressTanstackRoute
   '/_site/': typeof SiteIndexRoute
+  '/_site/docs/columns': typeof SiteDocsColumnsRoute
+  '/_site/docs/pagination': typeof SiteDocsPaginationRoute
+  '/_site/docs/selection': typeof SiteDocsSelectionRoute
+  '/_site/docs/sorting': typeof SiteDocsSortingRoute
+  '/_site/docs/table': typeof SiteDocsTableRoute
+  '/_site/docs/': typeof SiteDocsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -87,14 +140,25 @@ export interface FileRouteTypes {
     | '/stress/a11y'
     | '/stress/layout'
     | '/stress/tanstack'
+    | '/docs/columns'
+    | '/docs/pagination'
+    | '/docs/selection'
+    | '/docs/sorting'
+    | '/docs/table'
+    | '/docs/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/pagination'
-    | '/docs'
     | '/stress/a11y'
     | '/stress/layout'
     | '/stress/tanstack'
     | '/'
+    | '/docs/columns'
+    | '/docs/pagination'
+    | '/docs/selection'
+    | '/docs/sorting'
+    | '/docs/table'
+    | '/docs'
   id:
     | '__root__'
     | '/_site'
@@ -104,6 +168,12 @@ export interface FileRouteTypes {
     | '/stress/layout'
     | '/stress/tanstack'
     | '/_site/'
+    | '/_site/docs/columns'
+    | '/_site/docs/pagination'
+    | '/_site/docs/selection'
+    | '/_site/docs/sorting'
+    | '/_site/docs/table'
+    | '/_site/docs/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -165,16 +235,80 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StressTanstackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_site/docs/': {
+      id: '/_site/docs/'
+      path: '/'
+      fullPath: '/docs/'
+      preLoaderRoute: typeof SiteDocsIndexRouteImport
+      parentRoute: typeof SiteDocsRoute
+    }
+    '/_site/docs/columns': {
+      id: '/_site/docs/columns'
+      path: '/columns'
+      fullPath: '/docs/columns'
+      preLoaderRoute: typeof SiteDocsColumnsRouteImport
+      parentRoute: typeof SiteDocsRoute
+    }
+    '/_site/docs/pagination': {
+      id: '/_site/docs/pagination'
+      path: '/pagination'
+      fullPath: '/docs/pagination'
+      preLoaderRoute: typeof SiteDocsPaginationRouteImport
+      parentRoute: typeof SiteDocsRoute
+    }
+    '/_site/docs/selection': {
+      id: '/_site/docs/selection'
+      path: '/selection'
+      fullPath: '/docs/selection'
+      preLoaderRoute: typeof SiteDocsSelectionRouteImport
+      parentRoute: typeof SiteDocsRoute
+    }
+    '/_site/docs/sorting': {
+      id: '/_site/docs/sorting'
+      path: '/sorting'
+      fullPath: '/docs/sorting'
+      preLoaderRoute: typeof SiteDocsSortingRouteImport
+      parentRoute: typeof SiteDocsRoute
+    }
+    '/_site/docs/table': {
+      id: '/_site/docs/table'
+      path: '/table'
+      fullPath: '/docs/table'
+      preLoaderRoute: typeof SiteDocsTableRouteImport
+      parentRoute: typeof SiteDocsRoute
+    }
   }
 }
 
+interface SiteDocsRouteChildren {
+  SiteDocsColumnsRoute: typeof SiteDocsColumnsRoute
+  SiteDocsPaginationRoute: typeof SiteDocsPaginationRoute
+  SiteDocsSelectionRoute: typeof SiteDocsSelectionRoute
+  SiteDocsSortingRoute: typeof SiteDocsSortingRoute
+  SiteDocsTableRoute: typeof SiteDocsTableRoute
+  SiteDocsIndexRoute: typeof SiteDocsIndexRoute
+}
+
+const SiteDocsRouteChildren: SiteDocsRouteChildren = {
+  SiteDocsColumnsRoute: SiteDocsColumnsRoute,
+  SiteDocsPaginationRoute: SiteDocsPaginationRoute,
+  SiteDocsSelectionRoute: SiteDocsSelectionRoute,
+  SiteDocsSortingRoute: SiteDocsSortingRoute,
+  SiteDocsTableRoute: SiteDocsTableRoute,
+  SiteDocsIndexRoute: SiteDocsIndexRoute,
+}
+
+const SiteDocsRouteWithChildren = SiteDocsRoute._addFileChildren(
+  SiteDocsRouteChildren,
+)
+
 interface SiteRouteChildren {
-  SiteDocsRoute: typeof SiteDocsRoute
+  SiteDocsRoute: typeof SiteDocsRouteWithChildren
   SiteIndexRoute: typeof SiteIndexRoute
 }
 
 const SiteRouteChildren: SiteRouteChildren = {
-  SiteDocsRoute: SiteDocsRoute,
+  SiteDocsRoute: SiteDocsRouteWithChildren,
   SiteIndexRoute: SiteIndexRoute,
 }
 

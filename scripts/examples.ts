@@ -16,6 +16,7 @@ function snippets(watch: (path: string) => void) {
   return {
     installTable: `npx shadcn@latest add ${REGISTRY_URL}/table.json`,
     issueTable: example("issue-table.tsx"),
+    teamIssueTable: example("team-issue-table.tsx"),
     renderTable: `import { IssueTable } from "@/components/issue-table"
 
 export default function Page() {
