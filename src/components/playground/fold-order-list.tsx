@@ -62,7 +62,17 @@ export function FoldOrderList({
 
   return (
     <>
-      <ol ref={listRef} aria-label="Fold order" className="flex flex-col">
+      <ol
+        ref={listRef}
+        aria-label="Fold order"
+        className="flex flex-col"
+        onPointerMove={(event) => {
+          if (draggingId) move(draggingId, indexAtPointer(event.clientY))
+        }}
+        onPointerUp={() => setDraggingId(null)}
+        onPointerCancel={() => setDraggingId(null)}
+        onLostPointerCapture={() => setDraggingId(null)}
+      >
         {order.map((id, index) => (
           <li
             key={id}
@@ -85,14 +95,10 @@ export function FoldOrderList({
                 move(id, index + step)
               }}
               onPointerDown={(event) => {
-                event.currentTarget.setPointerCapture(event.pointerId)
+                // Capture on the list: React moves the grip's row while reordering, and a moved node loses capture.
+                listRef.current?.setPointerCapture(event.pointerId)
                 setDraggingId(id)
               }}
-              onPointerMove={(event) => {
-                if (draggingId === id) move(id, indexAtPointer(event.clientY))
-              }}
-              onPointerUp={() => setDraggingId(null)}
-              onPointerCancel={() => setDraggingId(null)}
             >
               <GripVertical className="size-4" />
             </button>

@@ -2,7 +2,7 @@ import * as React from "react"
 import { Monitor, Smartphone, Tablet } from "lucide-react"
 
 import { cn } from "@/lib/utils"
-import { HANDLE_ROOM, ResizeHandle, useElementWidth } from "@/components/resize-handle"
+import { HANDLE_ROOM, ResizeHandle, minFrameWidth, useElementWidth } from "@/components/resize-handle"
 import { SegmentedControl } from "@/components/segmented-control"
 import type { LayoutBand } from "@/components/playground/layout-bands"
 import type { PleatLayoutKind } from "@/registry/new-york/blocks/pleat-table/lib/pleat-layout"
@@ -42,18 +42,30 @@ function describeBands(bands: LayoutBand[]) {
     .join(", ")
 }
 
-function WidthRuler({ bands, maxWidth, width }: { bands: LayoutBand[] | null; maxWidth: number; width: number }) {
+function WidthRuler({
+  bands,
+  maxWidth,
+  minWidth,
+  width,
+  onWidthSelect,
+}: {
+  bands: LayoutBand[] | null
+  maxWidth: number
+  minWidth: number
+  width: number
+  onWidthSelect: (width: number) => void
+}) {
   const percent = (value: number) => `${(value / maxWidth) * 100}%`
   const step = tickStep(maxWidth)
   const ticks = Array.from({ length: Math.floor(maxWidth / step) + 1 }, (_, index) => index * step)
 
   return (
-    <div
-      role="img"
-      aria-label={bands ? `Layouts by table width: ${describeBands(bands)}` : "Measuring layouts"}
-      className="relative h-12 select-none"
-    >
-      <div className="bg-muted relative h-6 overflow-hidden rounded-md">
+    <div className="relative h-12 select-none" style={{ width: maxWidth }}>
+      <div
+        role="img"
+        aria-label={bands ? `Layouts by table width: ${describeBands(bands)}` : "Measuring layouts"}
+        className="bg-muted relative h-6 overflow-hidden rounded-md"
+      >
         {bands &&
           mergeByKind(bands).map((group) => (
             <div
@@ -64,25 +76,40 @@ function WidthRuler({ bands, maxWidth, width }: { bands: LayoutBand[] | null; ma
               <span className="truncate">{group.kind}</span>
             </div>
           ))}
-        {bands?.slice(1).map((band, index) => (
-          <span
-            key={band.from}
-            title={`Below ${band.from} px: ${bands[index].hiddenColumnIds.join(", ") || "none"} in row details`}
-            className="bg-background absolute inset-y-0 w-0.5"
-            style={{ left: percent(band.from) }}
-          />
+        {bands?.slice(1).map((band) => (
+          <span key={band.from} className="bg-background absolute inset-y-0 w-0.5" style={{ left: percent(band.from) }} />
         ))}
       </div>
+      {bands?.map((band) => {
+        if (band.to < minWidth) return null
+        const folded = band.hiddenColumnIds.join(", ") || "none"
+        return (
+          <button
+            key={band.from}
+            type="button"
+            title={`${band.kind}, ${band.from}–${band.to} px. In row details: ${folded}`}
+            aria-label={`Set table width to ${band.to} pixels, ${band.kind} layout with ${folded} in row details`}
+            className="hover:bg-foreground/10 focus-visible:ring-ring/50 absolute top-0 h-6 cursor-pointer rounded-sm outline-none transition-colors focus-visible:ring-[3px]"
+            style={{ left: percent(band.from), width: percent(band.to - band.from + 1) }}
+            onClick={() => onWidthSelect(band.to)}
+          />
+        )
+      })}
       {ticks.map((tick) => (
         <span
           key={tick}
+          aria-hidden="true"
           className="text-muted-foreground absolute top-7 -translate-x-1/2 font-mono text-[10px] tabular-nums first:translate-x-0"
           style={{ left: percent(tick) }}
         >
           {tick}
         </span>
       ))}
-      <span className="absolute -top-1 bottom-5 w-0 border-l-2 border-dashed border-foreground/60" style={{ left: percent(width) }}>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-1 bottom-5 w-0 border-l-2 border-dashed border-foreground/60"
+        style={{ left: percent(width) }}
+      >
         <span
           className={cn(
             "bg-foreground text-background absolute -top-0.5 rounded px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums",
@@ -133,7 +160,15 @@ export function DemoCanvas({
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-5 pb-8 sm:px-7">
         <div ref={stageRef}>
-          {maxWidth > 0 && <WidthRuler bands={bands(maxWidth)} maxWidth={maxWidth} width={frameWidth} />}
+          {maxWidth > 0 && (
+            <WidthRuler
+              bands={bands(maxWidth)}
+              maxWidth={maxWidth}
+              minWidth={minFrameWidth(maxWidth)}
+              width={frameWidth}
+              onWidthSelect={(next) => onWidthChange(next >= maxWidth ? null : next)}
+            />
+          )}
         </div>
         <div ref={frameRef} className="relative flex flex-col gap-4" style={{ width: frameWidth || "100%" }}>
           {children}
