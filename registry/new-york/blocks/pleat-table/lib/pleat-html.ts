@@ -278,6 +278,12 @@ function shallowCopy<T extends HTMLElement>(node: T) {
   return anonymous(node.cloneNode(false) as T)
 }
 
+// A caption must stay the table's first child.
+function insertColumnGroups(table: HTMLTableElement, ...groups: HTMLTableColElement[]) {
+  if (table.caption) table.caption.after(...groups)
+  else table.prepend(...groups)
+}
+
 function isRendered(node: Element) {
   return node.getClientRects().length > 0
 }
@@ -527,6 +533,7 @@ function enhance(
   }
 
   function onRowClick(event: MouseEvent) {
+    if (event.defaultPrevented) return
     const target = event.target
     if (!(target instanceof Element)) return
     const row = rows.find((candidate) => candidate.element.contains(target))
@@ -717,7 +724,9 @@ function enhance(
       col.style.width = `${layout.expanderWidth}px`
       colgroup.append(col)
     }
-    if (table.firstElementChild !== colgroup) table.prepend(colgroup)
+    if (colgroup.parentElement !== table || colgroup.previousElementSibling !== table.caption) {
+      insertColumnGroups(table, colgroup)
+    }
     tableStyles.apply({ "table-layout": "fixed" })
   }
 
@@ -882,7 +891,7 @@ function enhance(
       else titleHeader.setAttribute("aria-label", titleHeaderLabel)
       expanderHeader.remove()
       colgroup.remove()
-      table.prepend(...serverColgroups)
+      insertColumnGroups(table, ...serverColgroups)
       measureHost.remove()
       tableStyles.restore()
       containerStyles.restore()

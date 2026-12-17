@@ -102,6 +102,7 @@ const INTERACTIVE_SELECTOR = [
 
 function isRowToggleClick(event: React.MouseEvent<HTMLElement>) {
   const { target, currentTarget } = event
+  if (event.defaultPrevented) return false
   // React bubbles portal events (menus, dialogs) through the row even though they render elsewhere.
   if (!(target instanceof Element) || !currentTarget.contains(target)) return false
   const interactive = target.closest(INTERACTIVE_SELECTOR)

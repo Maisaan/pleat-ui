@@ -632,6 +632,33 @@ test("tables keep mounting after a navigation replaces the body", async (t) => {
   assert.deepEqual(errors, [])
 })
 
+test("captions stay first and row clicks a page handles itself don't toggle", async (t) => {
+  const { page, errors } = await openStandalone(t)
+  const result = await page.evaluate(async () => {
+    const container = document.createElement("div")
+    container.innerHTML = `<table><caption>Issues</caption><colgroup><col style="width: 50%"><col></colgroup><thead><tr><th>Name</th><th>City</th></tr></thead><tbody><tr><td>Ada</td><td>London</td></tr></tbody></table>`
+    document.body.append(container)
+    const original = container.innerHTML
+    const pleat = window.Pleat.mountPleatTable(container)
+    container.style.width = "40px"
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame)
+    const table = container.querySelector("table")
+    const captionFirst = table.firstElementChild.tagName === "CAPTION"
+    const row = table.tBodies[0].rows[0]
+    const handled = (event) => event.preventDefault()
+    row.addEventListener("click", handled)
+    row.cells[0].click()
+    const toggledWhenHandled = row.dataset.expanded !== undefined
+    row.removeEventListener("click", handled)
+    row.cells[0].click()
+    const toggled = row.dataset.expanded !== undefined
+    pleat.destroy()
+    return { captionFirst, toggledWhenHandled, toggled, restored: container.innerHTML === original }
+  })
+  assert.deepEqual(result, { captionFirst: true, toggledWhenHandled: false, toggled: true, restored: true })
+  assert.deepEqual(errors, [])
+})
+
 const roleOf = (page, id) => page.evaluate((id) => {
   const { layout } = window.Pleat.getPleatTable(document.querySelector("#" + id))
   return Object.fromEntries(layout.columns.map((column) => [column.id, column.role]))
