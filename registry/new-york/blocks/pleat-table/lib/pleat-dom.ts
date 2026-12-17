@@ -6,6 +6,36 @@ import {
   type PleatLayout,
 } from "./pleat-layout"
 
+const WIDTH_STYLES = [
+  "font-family",
+  "font-size",
+  "font-weight",
+  "letter-spacing",
+  "padding-left",
+  "padding-right",
+  "border-left-width",
+  "border-right-width",
+] as const
+
+// A selector that only matches the visible table, like `.wrap > table td`, makes the copy measure
+// different widths, so cells overflow with no other sign.
+function warnIfCopyStyledDifferently(container: HTMLElement, measureElement: HTMLElement) {
+  const copy = measureElement.querySelector<HTMLElement>("[data-pleat-column]")
+  const id = copy?.dataset.pleatColumn
+  if (!copy || id === undefined) return
+  const visible = [...container.querySelectorAll<HTMLElement>(`[data-pleat-column="${CSS.escape(id)}"]`)]
+    .find((cell) => cell.tagName === copy.tagName && !measureElement.contains(cell))
+  if (!visible) return
+  const visibleStyle = getComputedStyle(visible)
+  const copyStyle = getComputedStyle(copy)
+  const differing = WIDTH_STYLES.filter((name) => visibleStyle.getPropertyValue(name) !== copyStyle.getPropertyValue(name))
+  if (!differing.length) return
+  console.warn(
+    `Pleat: column "${id}" is styled differently in the hidden copy Pleat measures (${differing.join(", ")}), ` +
+      "so its cells may overflow. Style the table by class or element, not by a selector that only matches the visible table."
+  )
+}
+
 // Measure an unconstrained copy so folding a column never changes its natural width.
 export function observePleatLayout({
   container,
@@ -24,6 +54,7 @@ export function observePleatLayout({
   const widest = new Map<string, number>()
   let lastWidth = 0
   let columnGap = 0
+  let checkedCopyStyles = false
   let frame: number | undefined
   let needsMeasurement = false
   let observedCells = new Set<HTMLElement>()
@@ -69,6 +100,10 @@ export function observePleatLayout({
     }
 
     lastWidth = availableWidth
+    if (!checkedCopyStyles) {
+      checkedCopyStyles = true
+      warnIfCopyStyledDifferently(container, measureElement)
+    }
     const tableStyle = getComputedStyle(measureElement)
     columnGap = tableStyle.borderCollapse === "separate" ? parseFloat(tableStyle.borderSpacing) || 0 : 0
     const layout = computePleatLayout({

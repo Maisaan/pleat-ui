@@ -109,6 +109,8 @@ test("the DOM adapter measures immediately, responds to resize and data changes,
   const measureElement = {
     offsetWidth: 200,
     querySelector(selector) {
+      // The one-time style check finds no copy cell here and skips.
+      if (selector === "[data-pleat-column]") return null
       reads++
       assert.ok(selector in widths)
       return { width: widths[selector], offsetWidth: Math.round(widths[selector]) }

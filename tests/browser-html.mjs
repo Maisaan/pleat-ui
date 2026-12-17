@@ -726,6 +726,25 @@ test("border spacing counts toward the width, so separated cells never overflow"
   assert.deepEqual(errors, [])
 })
 
+test("styles that miss the measuring copy get one warning", async (t) => {
+  const { page, errors } = await open(t)
+  const warnings = []
+  page.on("console", (message) => message.type() === "warning" && warnings.push(message.text()))
+  const remount = (css) => page.evaluate(async (css) => {
+    window.pleat.destroy()
+    document.head.insertAdjacentHTML("beforeend", `<style>${css}</style>`)
+    const { mountPleatTable } = await import("/pleat-html.js")
+    window.pleat = mountPleatTable(document.querySelector("#container"))
+    await window.settle()
+  }, css)
+  await remount("")
+  assert.deepEqual(warnings, [])
+  await remount("#container > table th { padding-left: 40px }")
+  assert.equal(warnings.length, 1)
+  assert.match(warnings[0], /column "select".*padding-left/)
+  assert.deepEqual(errors, [])
+})
+
 const roleOf = (page, id) => page.evaluate((id) => {
   const { layout } = window.Pleat.getPleatTable(document.querySelector("#" + id))
   return Object.fromEntries(layout.columns.map((column) => [column.id, column.role]))

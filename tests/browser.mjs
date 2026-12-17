@@ -214,6 +214,7 @@ test("PleatTable aligns, styles rows and lays out fields as options ask", async 
   page.setDefaultTimeout(5000)
   const errors = []
   page.on("pageerror", (error) => errors.push(error.message))
+  page.on("console", (message) => message.type() === "warning" && message.text().startsWith("Pleat") && errors.push(message.text()))
   // The fixture has no stylesheet of its own; the site build includes every registry class.
   const css = readdirSync("dist/client/assets").filter((file) => file.endsWith(".css"))
   for (const file of css) await page.addStyleTag({ path: "dist/client/assets/" + file })
