@@ -30,17 +30,17 @@ export function CodeFrame({
   return (
     <figure className={cn("bg-muted/50 relative min-w-0 overflow-hidden rounded-lg border", className)}>
       {title && (
-        <figcaption className="text-muted-foreground border-b px-4 py-3 pe-12 font-mono text-xs [overflow-wrap:anywhere]">
+        <figcaption className="text-muted-foreground border-b px-4 py-3 pe-12 font-mono text-xs wrap-anywhere">
           {title}
         </figcaption>
       )}
-      <CopyButton value={code} className="bg-muted hover:bg-accent absolute end-2 top-2 z-10" />
+      <CopyButton value={code} className="bg-muted hover:bg-accent absolute inset-e-2 top-2 z-10" />
       <div
         id={bodyId}
         className={cn(
           "[&_pre]:overflow-x-auto [&_pre]:py-3.5 [&_pre]:ps-4 [&_pre]:pe-12 [&_pre]:text-[13px] [&_pre]:leading-relaxed",
-          lang === "bash" && "[&_pre]:whitespace-pre-wrap [&_pre]:[overflow-wrap:anywhere]",
-          collapsible && (expanded ? "max-h-[36rem] overflow-y-auto" : "max-h-64 overflow-hidden")
+          lang === "bash" && "[&_pre]:whitespace-pre-wrap [&_pre]:wrap-anywhere",
+          collapsible && (expanded ? "max-h-144 overflow-y-auto" : "max-h-64 overflow-hidden")
         )}
       >
         {children}
@@ -49,7 +49,7 @@ export function CodeFrame({
         <div
           className={cn(
             "flex justify-center p-2",
-            !expanded && "from-muted absolute inset-x-0 bottom-0 bg-gradient-to-t to-transparent pt-16"
+            !expanded && "from-muted absolute inset-x-0 bottom-0 bg-linear-to-t to-transparent pt-16"
           )}
         >
           <Button

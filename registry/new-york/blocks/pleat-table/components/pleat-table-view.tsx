@@ -609,7 +609,7 @@ function PleatTableRow<T>({
               data-pleat-column={column.id}
               {...edgeAttributes(index, cellCount)}
               {...{ [CONTROL_GROUP_ATTRIBUTE]: column.id }}
-              className={cn("overflow-hidden whitespace-normal [overflow-wrap:anywhere]", isStacked && "align-top")}
+              className={cn("overflow-hidden whitespace-normal wrap-anywhere", isStacked && "align-top")}
             >
               {/* Always the same element, so switching layouts doesn't remount the title and drop focus. */}
               <div
@@ -791,7 +791,7 @@ function PleatTableDetails<T>({
                 {label}
               </div>
             )}
-            <div className="[overflow-wrap:anywhere]">{column.cell(row)}</div>
+            <div className="wrap-anywhere">{column.cell(row)}</div>
           </div>
         )
       })}
@@ -825,7 +825,7 @@ function PleatTableFields<T>({
           className={rows ? FIELD_ROW_CLASS : "min-w-0"}
         >
           <dt className={cn("text-muted-foreground", rows ? "shrink-0" : "text-xs")}>{columnLabel(column)}</dt>
-          <dd className={cn("[overflow-wrap:anywhere]", rows ? "min-w-0 text-end" : "mt-0.5")}>{column.cell(row)}</dd>
+          <dd className={cn("wrap-anywhere", rows ? "min-w-0 text-end" : "mt-0.5")}>{column.cell(row)}</dd>
         </div>
       ))}
     </dl>

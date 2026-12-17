@@ -89,13 +89,13 @@ export const columns = columnHelper.columns([
     meta: { label: "Issue" },
     cell: memoRowCell((issue) => (
       <div className="min-w-0">
-        <div className="line-clamp-2 font-medium [overflow-wrap:anywhere] group-data-[layout=stacked]/pleat-table:line-clamp-none">
+        <div className="line-clamp-2 font-medium wrap-anywhere group-data-[layout=stacked]/pleat-table:line-clamp-none">
           <span className="text-muted-foreground mr-1.5 font-mono text-xs font-normal group-data-[layout=stacked]/pleat-table:block">
             {issue.key}
           </span>
           {issue.title}
         </div>
-        <div className="text-muted-foreground truncate text-xs [overflow-wrap:anywhere] group-data-[layout=stacked]/pleat-table:whitespace-normal">
+        <div className="text-muted-foreground truncate text-xs wrap-anywhere group-data-[layout=stacked]/pleat-table:whitespace-normal">
           <PathWithBreaks path={issue.repo} />
         </div>
       </div>

@@ -119,7 +119,7 @@ export function ResizeHandle({
       width={width}
       maxWidth={maxWidth}
       onWidthChange={(next) => onWidthChange(next >= maxWidth ? null : next)}
-      className="absolute inset-y-0 -end-5 flex w-5 touch-none items-start justify-center"
+      className="absolute inset-y-0 -inset-e-5 flex w-5 touch-none items-start justify-center"
       startDrag={(_, clientX) => {
         const frame = frameRef.current
         if (!frame) return null
