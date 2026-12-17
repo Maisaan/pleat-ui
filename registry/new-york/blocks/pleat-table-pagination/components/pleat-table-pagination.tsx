@@ -1,8 +1,6 @@
 "use client"
-// TanStack Table updates its instance in place, so React Compiler memoization would render stale state.
-"use no memo"
 
-import * as React from "react"
+import type * as React from "react"
 import {
   Subscribe,
   type RowData,
@@ -30,6 +28,9 @@ function PleatTablePagination<TFeatures extends PaginatedFeatures, TData extends
   table,
   ...props
 }: PaginationNavProps & { table: Table<TFeatures, TData> }) {
+  // TanStack updates the table in place. Memoizing its reads can leave stale state.
+  "use no memo"
+
   // Feature methods don't resolve on a generic TFeatures, so narrow to the one feature this bar uses.
   const paginationTable = table as unknown as PaginationInstance
   return (
@@ -45,6 +46,8 @@ function PleatTablePaginationBar({
   className,
   ...props
 }: PaginationNavProps & { table: PaginationInstance }) {
+  "use no memo"
+
   const { pageIndex, pageSize } = table.store.state.pagination
   const pageCount = Math.max(1, table.getPageCount())
 

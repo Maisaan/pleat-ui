@@ -1,29 +1,25 @@
 #!/usr/bin/env bash
-# Installs the pleat registry items into a fresh shadcn Next.js app and builds it.
+# Installs the pleat registry items into a fresh shadcn TanStack Start app and builds it.
 # Usage: scripts/consumer-install-check.sh <empty-work-dir> [table-item-url] [radix|base]
 # radix copies the site demo (it uses the Radix Checkbox); base checks the items alone on shadcn's default Base UI style.
 set -euo pipefail
 
 work_dir=$1
-item_url=${2:-http://localhost:3104/r/table.json}
+item_url=${2:-http://127.0.0.1:3104/r/table.json}
 component_base=${3:-radix}
 repo_dir=$(cd "$(dirname "$0")/.." && pwd)
 demo_dir=$repo_dir/registry/new-york/blocks/pleat-table-demo
 
 mkdir -p "$work_dir"
 cd "$work_dir"
-if [ "$component_base" = radix ]; then
-  CI=1 pnpm dlx shadcn@latest init -t next -b radix -p nova -n next-app --no-monorepo -y </dev/null
-else
-  CI=1 pnpm dlx shadcn@latest init -d -n next-app --no-monorepo </dev/null
-fi
-cd next-app
+CI=1 pnpm dlx shadcn@latest init -t start -b "$component_base" -p nova -n start-app --no-monorepo -y </dev/null
+cd start-app
 CI=1 pnpm dlx shadcn@latest add "$item_url" -y </dev/null
 CI=1 pnpm dlx shadcn@latest add "${item_url%table.json}table-pagination.json" -y </dev/null
 
 if [ "$component_base" = radix ]; then
   CI=1 pnpm dlx shadcn@latest add checkbox -y </dev/null
-  mkdir -p components/demo
+  mkdir -p src/components/demo
   rewrite_imports() {
     sed -e 's#@/registry/new-york/ui/#@/components/ui/#' \
         -e 's#@/registry/new-york/blocks/pleat-table/components/pleat-table#@/components/pleat-table#' \
@@ -31,14 +27,17 @@ if [ "$component_base" = radix ]; then
         -e 's#@/registry/new-york/blocks/pleat-table-demo/#@/components/demo/#' "$1"
   }
   for file in columns.tsx pleat-table-demo.tsx selection-cells.tsx sample-issues.ts; do
-    rewrite_imports "$demo_dir/$file" > "components/demo/$file"
+    rewrite_imports "$demo_dir/$file" > "src/components/demo/$file"
   done
 
-  cat > app/page.tsx <<'PAGE'
+  cat > src/routes/index.tsx <<'PAGE'
+import { createFileRoute } from "@tanstack/react-router"
 import { PleatTableDemo } from "@/components/demo/pleat-table-demo"
 import { longIssues, shortIssues } from "@/components/demo/sample-issues"
 
-export default function Page() {
+export const Route = createFileRoute("/")({ component: Page })
+
+function Page() {
   return (
     <main className="mx-auto flex max-w-5xl flex-col gap-6 p-4">
       <PleatTableDemo initialIssues={shortIssues} />
@@ -48,9 +47,8 @@ export default function Page() {
 }
 PAGE
 else
-  cat > app/page.tsx <<'PAGE'
-"use client"
-
+  cat > src/routes/index.tsx <<'PAGE'
+import { createFileRoute } from "@tanstack/react-router"
 import {
   createColumnHelper,
   createPaginatedRowModel,
@@ -58,6 +56,8 @@ import {
   rowPaginationFeature,
   rowSelectionFeature,
   rowSortingFeature,
+  sortFn_alphanumeric,
+  sortFn_text,
   tableFeatures,
   useTable,
 } from "@tanstack/react-table"
@@ -73,6 +73,7 @@ const features = tableFeatures({
   rowSortingFeature,
   rowPaginationFeature,
   sortedRowModel: createSortedRowModel(),
+  sortFns: { alphanumeric: sortFn_alphanumeric, text: sortFn_text },
   paginatedRowModel: createPaginatedRowModel(),
 })
 const columnHelper = createColumnHelper<typeof features, Person>()
@@ -86,7 +87,9 @@ const people: Person[] = [
   { name: "Grace Hopper", role: "Admiral", city: "New York" },
 ]
 
-export default function Page() {
+export const Route = createFileRoute("/")({ component: Page })
+
+function Page() {
   const table = useTable({ features, columns, data: people })
   return (
     <main className="mx-auto flex max-w-5xl flex-col gap-3 p-4">
@@ -98,7 +101,9 @@ export default function Page() {
 PAGE
 fi
 
+pnpm generate-routes
 pnpm typecheck
-pnpm lint
+# Check Pleat and the app route, leaving shadcn's generated UI files to the template.
+pnpm lint --ignore-pattern 'src/components/ui/**'
 pnpm build
-echo "Built. Run: (cd $work_dir/next-app && pnpm start -p 3114)"
+echo "Built. Run: (cd $work_dir/start-app && pnpm preview --port 3114)"

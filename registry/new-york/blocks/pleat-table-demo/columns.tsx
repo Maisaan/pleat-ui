@@ -8,6 +8,8 @@ import {
   rowPaginationFeature,
   rowSelectionFeature,
   rowSortingFeature,
+  sortFn_alphanumeric,
+  sortFn_text,
   tableFeatures,
 } from "@tanstack/react-table"
 import { MoreHorizontal } from "lucide-react"
@@ -55,6 +57,7 @@ export const features = tableFeatures({
   rowSortingFeature,
   rowPaginationFeature,
   sortedRowModel: createSortedRowModel(),
+  sortFns: { alphanumeric: sortFn_alphanumeric, text: sortFn_text },
   paginatedRowModel: createPaginatedRowModel(),
 })
 

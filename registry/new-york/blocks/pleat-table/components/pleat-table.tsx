@@ -1,6 +1,4 @@
 "use client"
-// TanStack Table updates its instance in place, so React Compiler memoization would render stale state.
-"use no memo"
 
 import * as React from "react"
 import { createPortal } from "react-dom"
@@ -125,7 +123,7 @@ function columnRole(column: PleatColumn, titleColumn: PleatColumn | undefined): 
 
 function findTitleColumn(headers: PleatHeader[]) {
   const unpinned = headers.map((header) => header.column).filter((column) => !column.getIsPinned())
-  return unpinned.find((column) => column.accessorFn) ?? unpinned[0]
+  return unpinned.find((column) => column.accessorFn) ?? unpinned.at(0)
 }
 
 function hasValue(cell: PleatCell) {
@@ -159,8 +157,8 @@ function controlInTargetRow(event: React.KeyboardEvent<HTMLElement>) {
   const rowIndex = rows.indexOf(row)
   const targetRowIndex =
     key === "Home" ? 0 : key === "End" ? rows.length - 1 : rowIndex + (key === "ArrowDown" ? 1 : -1)
+  if (targetRowIndex < 0 || targetRowIndex >= rows.length || targetRowIndex === rowIndex) return undefined
   const targetRow = rows[targetRowIndex]
-  if (!targetRow || targetRow === row) return undefined
 
   const group = target.closest(`[${CONTROL_GROUP_ATTRIBUTE}]`)
   const groupKey = group?.getAttribute(CONTROL_GROUP_ATTRIBUTE)
@@ -186,6 +184,9 @@ function PleatTable<TFeatures extends PleatTableFeatures, TData extends RowData>
   table,
   ...props
 }: PleatTableContainerProps & { table: TanStackTable<TFeatures, TData> }) {
+  // TanStack updates the table in place. Memoizing its reads can leave stale state.
+  "use no memo"
+
   // Feature methods don't resolve on a generic TFeatures; sorting and selection may be unregistered.
   const pleatTable = table as unknown as PleatTableInstance
   // Subscribe here so PleatTable re-renders even when useTable was given a narrow selector.
@@ -201,6 +202,8 @@ function PleatTableRoot({
   onLayoutChange,
   ...props
 }: PleatTableContainerProps & { table: PleatTableInstance }) {
+  "use no memo"
+
   const containerRef = React.useRef<HTMLDivElement>(null)
   const [measureTable, setMeasureTable] = React.useState<HTMLTableElement | null>(null)
 
@@ -265,6 +268,8 @@ function PleatTableMeasure({
   table: PleatTableInstance
   headers: PleatHeader[]
 }) {
+  "use no memo"
+
   const [ownForm, setOwnForm] = React.useState<HTMLFormElement | null>(null)
   // Radio groups and form submission are scoped by form owner, so the copy's fields get a form of their own.
   // It's created by hand because React warns about a <form> inside the page's <form>.
@@ -331,6 +336,8 @@ function PleatTableView({
   titleColumn: PleatColumn | undefined
   selectionActions?: () => React.ReactNode
 }) {
+  "use no memo"
+
   const [expandedRowIds, setExpandedRowIds] = React.useState<ReadonlySet<string>>(new Set())
   const rowIdPrefix = React.useId()
   const headerRef = React.useRef<HTMLTableSectionElement>(null)
@@ -700,6 +707,8 @@ function PleatTableDetails({
   cells: PleatCell[]
   columnWidths: PleatLayout["columnWidths"]
 }) {
+  "use no memo"
+
   return (
     <dl className="flex flex-wrap gap-y-3" style={{ columnGap: DETAIL_COLUMN_GAP }}>
       {cells.map((cell) => (
@@ -719,6 +728,8 @@ function PleatTableDetails({
 }
 
 function PleatTableSortControl({ columns }: { columns: PleatColumn[] }) {
+  "use no memo"
+
   const sortable = columns.filter((column) => column.getCanSort())
   const primary = sortable.find((column) => column.getSortIndex() === 0)
   const direction = primary?.getIsSorted()
@@ -763,6 +774,8 @@ function PleatTableSortHeader({
 }: {
   column: LabeledColumn & Pick<PleatColumn, "getIsSorted" | "getToggleSortingHandler">
 }) {
+  "use no memo"
+
   const sorted = column.getIsSorted()
   const Icon = sorted === "asc" ? ArrowUp : sorted === "desc" ? ArrowDown : ArrowUpDown
   return (
