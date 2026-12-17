@@ -65,7 +65,7 @@ test("React and TanStack tables stay interactive across layout changes", async (
   await page.locator('[data-slot="pleat-table"][data-layout="stacked"]').waitFor()
   assert.equal(await table.getByRole("columnheader").first().innerText(), "ID")
   assert.equal(await table.getByRole("cell").first().innerText(), "1")
-  assert.equal(await table.locator("[data-pleat-column]").count(), 1)
+  assert.equal(await table.locator('[data-slot="pleat-measure"] th[data-pleat-column]').count(), 1)
   await table.getByRole("button", { name: "Show details" }).click()
   assert.match(await details.innerText(), /ada@example.com/)
 
@@ -244,6 +244,10 @@ test("PleatTable aligns, styles rows and lays out fields as options ask", async 
   const details = table.locator('[data-slot="pleat-table-details"] dl')
   assert.equal(await details.evaluate((node) => getComputedStyle(node).flexDirection), "column")
   assert.deepEqual(await details.locator("dt").allInnerTexts(), ["Team", "Total"])
+  assert.deepEqual(await details.locator('[data-slot="pleat-table-detail"]').evaluateAll((items) => items.map((item) => item.dataset.pleatColumn)), ["team", "total"])
+  assert.equal(await facts.locator('[data-slot="pleat-table-fact"]').getAttribute("data-pleat-column"), "status")
+  assert.equal(await table.locator('tr[data-expanded]').count(), 1)
+  assert.equal(await table.locator('tbody [data-slot="table-row"] td[data-pleat-column="customer"]').count(), 2)
   assert.deepEqual(errors, [])
 })
 

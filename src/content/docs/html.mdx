@@ -141,12 +141,23 @@ Pleat sets the minimum layout styles inline. Style the rest with these attribute
 | Selector | Element |
 | --- | --- |
 | `[data-layout]` | On the container and table: `table`, `collapsed` or `stacked`. |
-| `[data-slot="pleat-table-expand"]` | The expand button. |
+| `[data-pleat-column="<id>"]` | A column's header, cells, fact and detail item. |
+| `tr[data-expanded]` | A row whose details are open. |
+| `[data-slot="pleat-table-expand"]` | The expand button. `aria-expanded` holds its state. |
 | `[data-slot="pleat-table-details"]` | The details row. |
+| `[data-slot="pleat-table-detail"]` | One item in the details. |
 | `[data-slot="pleat-table-row-card"]` | A stacked row's title, facts and actions. |
 | `[data-slot="pleat-table-facts"]` | Required fields under the title in stacked rows. |
+| `[data-slot="pleat-table-fact"]` | One fact. |
 | `[data-slot="pleat-table-fact-label"]` | A fact's label. |
 | `[data-slot="pleat-table-row-actions"]` | End-pinned cells and the expand button in stacked rows. |
+
+Pleat adds `data-pleat-column` to cells that don't have it, using the header's column ID, and removes it on `destroy()`.
+
+```css
+[data-pleat] [data-pleat-column="status"] { font-weight: 600; }
+[data-pleat] tr[data-expanded] { background: #f6f6f6; }
+```
 
 ## API Reference
 

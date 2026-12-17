@@ -188,6 +188,8 @@ test("stacked rows show facts with labels and actions beside the title", async (
   const card = firstRow(page).locator('[data-slot="pleat-table-row-card"]')
   assert.equal(await card.locator('[data-slot="pleat-table-facts"]').textContent(), "Status: Open")
   assert.equal(await card.locator('[data-slot="pleat-table-fact-label"]').isVisible(), true)
+  assert.equal(await card.locator('[data-slot="pleat-table-fact"]').getAttribute("data-pleat-column"), "status")
+  assert.equal(await firstRow(page).locator('td[data-pleat-column="title"]').count(), 1)
   assert.deepEqual(await card.evaluate((card) => [...card.children].map((child) => child.dataset.slot ?? "title")), ["title", "pleat-table-facts", "pleat-table-row-actions"])
   const actions = card.locator('[data-slot="pleat-table-row-actions"]')
   const [titleBox, actionsBox] = await Promise.all([card.getByRole("link").boundingBox(), actions.boundingBox()])
@@ -196,6 +198,8 @@ test("stacked rows show facts with labels and actions beside the title", async (
   await actions.getByRole("button", { name: "Show details" }).click()
   const detailsRow = page.locator('[data-slot="pleat-table-details"]')
   assert.deepEqual(await detailsRow.locator("dt").allInnerTexts(), ["Owner", "Team", "Email address"])
+  assert.deepEqual(await detailsRow.locator('[data-slot="pleat-table-detail"]').evaluateAll((items) => items.map((item) => item.dataset.pleatColumn)), ["owner", "team", "email"])
+  assert.equal(await page.locator('#container > table tr[data-expanded]').count(), 1)
   assert.equal(await detailsRow.locator("td").first().isHidden(), false)
 })
 

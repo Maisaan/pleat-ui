@@ -324,6 +324,20 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
     if (serverHidden.has(cell)) cell.hidden = serverHidden.get(cell)!
   }
 
+  // Only cells Pleat labeled lose the attribute on destroy; the page's own values stay.
+  const stampedCells = new WeakSet<HTMLTableCellElement>()
+  const labelColumnCells = (cells: HTMLTableCellElement[]) => {
+    for (const column of columns) {
+      const cell = itemAt(cells, column.index)
+      if (cell.hasAttribute("data-pleat-column")) continue
+      cell.dataset.pleatColumn = column.id
+      stampedCells.add(cell)
+    }
+  }
+  const unlabelColumnCells = (cells: HTMLTableCellElement[]) => {
+    for (const cell of cells) if (stampedCells.has(cell)) delete cell.dataset.pleatColumn
+  }
+  labelColumnCells(headerCells)
   const headerHolders = headerCells.map(wrapContents)
   const stackedHeader = element("div", "pleat-table-stacked-header", "display:flex;align-items:center;justify-content:space-between;gap:.5rem")
   const headerActions = element("div", "pleat-table-header-actions", "display:flex;min-width:0;align-items:center;gap:.25rem")
@@ -371,7 +385,9 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
     const expandCell = element("td", "pleat-table-expander")
     expandCell.hidden = true
     tr.append(expandCell)
-    return { element: tr, cells: [...tr.cells].slice(0, columns.length), expandCell }
+    const cells = [...tr.cells].slice(0, columns.length)
+    labelColumnCells(cells)
+    return { element: tr, cells, expandCell }
   }
 
   function readRow(tr: HTMLTableRowElement): Row {
@@ -512,7 +528,8 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
         separator.textContent = ": "
         label.append(column.label, separator)
         const value = element("div", undefined, fieldStyle.fact.value)
-        const fact = element("div", undefined, fieldStyle.fact.item)
+        const fact = element("div", "pleat-table-fact", fieldStyle.fact.item)
+        fact.dataset.pleatColumn = column.id
         fact.append(label, value)
         return { fact, value }
       })
@@ -528,7 +545,8 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
     if (row.detailsKey !== detailsKey) {
       row.detailsKey = detailsKey
       const items = details.map((column) => {
-        const item = element("div", undefined, fieldStyle.detail.item)
+        const item = element("div", "pleat-table-detail", fieldStyle.detail.item)
+        item.dataset.pleatColumn = column.id
         const term = element("dt", undefined, fieldStyle.detail.label)
         term.textContent = column.label
         const definition = element("dd", undefined, fieldStyle.detail.value)
@@ -550,6 +568,8 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
     const details = groups.details.filter((column) => !isEmpty(holderOf(row, column)))
     const isExpanded = details.length > 0 && expanded.has(row.element)
     renderCells(row, groups)
+    if (isExpanded) row.element.dataset.expanded = "true"
+    else delete row.element.dataset.expanded
 
     row.expandButton.setAttribute("aria-expanded", String(isExpanded))
     row.expandButton.setAttribute("aria-label", isExpanded ? labels.hideDetails : labels.showDetails)
@@ -741,15 +761,18 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
         row.detailsRow.remove()
         for (const holder of row.holders) unwrap(holder)
         row.cursor.restore()
+        delete row.element.dataset.expanded
       }
       for (const row of [...rows, ...footers]) {
         row.expandCell.remove()
+        unlabelColumnCells(row.cells)
         for (const cell of row.cells) {
           restoreVisibility(cell)
           setColSpan(cell, 1)
         }
       }
       stackedHeader.remove()
+      unlabelColumnCells(headerCells)
       for (const holder of headerHolders) {
         unwrap(holder)
         restoreVisibility(holder.home)

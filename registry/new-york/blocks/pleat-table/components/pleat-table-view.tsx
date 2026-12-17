@@ -267,7 +267,7 @@ function PleatTableMeasureRow<T>({ row, columns }: {
   return (
     <tr>
       {columns.map((column) => (
-        <TableCell key={column.id}>{column.cell(row)}</TableCell>
+        <TableCell key={column.id} data-pleat-column={column.id}>{column.cell(row)}</TableCell>
       ))}
     </tr>
   )
@@ -397,11 +397,11 @@ function PleatTableBody<T>({
             {isStacked ? (
               <>
                 {startColumns.map((column) => (
-                  <TableHead key={column.id}>
+                  <TableHead key={column.id} data-pleat-column={column.id}>
                     {column.header}
                   </TableHead>
                 ))}
-                <TableHead colSpan={restColumnCount} aria-label={titleLabel}>
+                <TableHead colSpan={restColumnCount} aria-label={titleLabel} data-pleat-column={titleColumn?.id}>
                   {selectionBar || (
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate">{titleLabel}</span>
@@ -423,6 +423,7 @@ function PleatTableBody<T>({
                   return (
                     <TableHead
                       key={column.id}
+                      data-pleat-column={column.id}
                       aria-sort={column.ariaSort}
                       aria-label={isCovered ? label : undefined}
                       className={cn(
@@ -550,6 +551,7 @@ function PleatTableRow<T>({
     >
       <tr
         data-slot="table-row"
+        data-expanded={isExpanded || undefined}
         className={cn(hasDetails && "cursor-pointer")}
         onClick={
           hasDetails
@@ -563,6 +565,7 @@ function PleatTableRow<T>({
           column.role === "title" ? (
             <TableCell
               key={column.id}
+              data-pleat-column={column.id}
               {...{ [CONTROL_GROUP_ATTRIBUTE]: column.id }}
               className={cn(
                 "overflow-hidden whitespace-normal [overflow-wrap:anywhere]",
@@ -592,6 +595,8 @@ function PleatTableRow<T>({
                     {facts.map((fact) => (
                       <div
                         key={fact.id}
+                        data-slot="pleat-table-fact"
+                        data-pleat-column={fact.id}
                         {...{ [CONTROL_GROUP_ATTRIBUTE]: fact.id }}
                         className={fieldLayout === "rows" ? FIELD_ROW_CLASS : "flex min-w-0 items-center"}
                       >
@@ -632,6 +637,7 @@ function PleatTableRow<T>({
           ) : (
             <TableCell
               key={column.id}
+              data-pleat-column={column.id}
               {...{ [CONTROL_GROUP_ATTRIBUTE]: column.id }}
               className={cn("overflow-hidden", isStacked && "align-top", column.align === "end" && "text-end")}
             >
@@ -732,7 +738,7 @@ function PleatTableDetails<T>({
     return (
       <dl className="flex max-w-md flex-col gap-1">
         {columns.map((column) => (
-          <div key={column.id} className={FIELD_ROW_CLASS}>
+          <div key={column.id} data-slot="pleat-table-detail" data-pleat-column={column.id} className={FIELD_ROW_CLASS}>
             <dt className="text-muted-foreground shrink-0">{columnLabel(column)}</dt>
             <dd className="min-w-0 text-end [overflow-wrap:anywhere]">{column.cell(row)}</dd>
           </div>
@@ -744,7 +750,7 @@ function PleatTableDetails<T>({
     // At most two columns, so a few details read as a tidy grid instead of a ragged wrap.
     <dl className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(9rem,calc(50%-0.5rem))),1fr))] gap-x-4 gap-y-3">
       {columns.map((column) => (
-        <div key={column.id} className="min-w-0">
+        <div key={column.id} data-slot="pleat-table-detail" data-pleat-column={column.id} className="min-w-0">
           <dt className="text-muted-foreground text-xs">{columnLabel(column)}</dt>
           <dd className="mt-0.5 [overflow-wrap:anywhere]">
             {column.cell(row)}

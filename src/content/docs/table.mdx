@@ -62,7 +62,40 @@ To style by layout, use the `data-layout` attribute on the wrapper. See [PleatLa
 <PleatTable table={table} fieldLayout="rows" />
 ```
 
-Each part has a `data-slot`: `pleat-table-row-group`, `pleat-table-row-card`, `pleat-table-facts`, `pleat-table-fact-label`, `pleat-table-row-actions`, `pleat-table-details` and `pleat-table-expand`.
+To target a column, a state or a part, use these attributes:
+
+| Selector | Element |
+| --- | --- |
+| `[data-layout]` | On the wrapper and table: `table`, `collapsed` or `stacked`. |
+| `[data-pleat-column="<id>"]` | A column's header, cells, fact and detail item. |
+| `tr[data-expanded]` | A row whose details are open. |
+| `[data-slot="pleat-table-expand"]` | The expand button. `aria-expanded` holds its state. |
+| `[data-slot="pleat-table-details"]` | The details row. |
+| `[data-slot="pleat-table-detail"]` | One item in the details. |
+| `[data-slot="pleat-table-row-card"]` | A stacked row's title, facts and actions. |
+| `[data-slot="pleat-table-facts"]` | Required fields under the title in stacked rows. |
+| `[data-slot="pleat-table-fact"]` | One fact. |
+| `[data-slot="pleat-table-fact-label"]` | A fact's label. |
+| `[data-slot="pleat-table-row-actions"]` | End-pinned cells and the expand button in stacked rows. |
+| `[data-slot="pleat-table-row-group"]` | The `<tbody>` that holds a row and its details. Has `data-expanded` and `data-state="selected"`. |
+| `[data-slot="pleat-table-selection-bar"]` | The bulk actions bar over the headers. |
+
+With Tailwind, put the selectors in arbitrary variants:
+
+```tsx
+<PleatTable
+  table={table}
+  className="[&_td[data-pleat-column=total]]:tabular-nums"
+  rowClassName="data-expanded:bg-muted/40"
+/>
+```
+
+Or in CSS:
+
+```css
+[data-slot="pleat-table"] [data-pleat-column="total"] { font-variant-numeric: tabular-nums; }
+[data-slot="pleat-table"] tr[data-expanded] { background: var(--muted); }
+```
 
 ## Testing
 
