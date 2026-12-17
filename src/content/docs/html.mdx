@@ -180,6 +180,45 @@ Pleat adds `data-pleat-column` to cells that don't have it, using the header's c
 [data-pleat] tr[data-expanded] { background: #f6f6f6; }
 ```
 
+## Common patterns
+
+**Starter styles.** Pleat sets only layout styles. A base to adjust:
+
+```css
+[data-pleat] tr[data-expanded],
+[data-pleat] [data-slot="pleat-table-details"] { background: #f6f6f6; }
+[data-pleat] [data-slot="pleat-table-details"] dt,
+[data-pleat] [data-slot="pleat-table-fact-label"],
+[data-pleat] [data-slot="pleat-table-panel-label"] { color: #666; font-size: 0.875em; }
+[data-pleat] [data-slot="pleat-table-expand"] svg { transition: transform 0.15s; }
+```
+
+**Zebra stripes.** Skip details rows when counting: `tbody > tr:nth-child(even of :not([data-slot="pleat-table-details"]))`.
+
+**Filters.** Hide an open row's details with the row: `tr[hidden] + [data-slot="pleat-table-details"] { display: none; }`. A folded cell's text lives in the details row while the row is open, so filter on data attributes, not the row's text.
+
+**Sorting.** Sort rows by data attributes and move only rows without `data-slot`. Pleat puts each details row back after its row. Drop-in sorters that read cell text, like DataTables, don't work with Pleat.
+
+**Row number or icon columns.** The first column with header text becomes the title. If that's a `#` column, mark the real title with `data-pleat-role="title"`. A header with only an icon is pinned; give it a role, and Pleat uses its `aria-label` as the label.
+
+**Long text.** Cells are measured on one line. Give a notes column `data-pleat-width` so it wraps, or `data-pleat-role="details"`.
+
+**Density switches.** After a change that makes cells narrower, call `resetWidths()`.
+
+**Supported shapes.** One header row, and one cell per column in every body and footer row. A single cell spanning the table, like "No results", is kept. Tables with `rowspan`, column groups in the header, `colspan` totals rows or no `<thead>` report an error and stay as they are; other tables still mount. The container must be a block, not `display: contents`.
+
+**htmx history.** htmx saves the enhanced markup. Release tables before it does:
+
+```js
+document.addEventListener("htmx:beforeHistorySave", () => {
+  for (const container of document.querySelectorAll("[data-pleat]")) Pleat.getPleatTable(container)?.destroy()
+})
+```
+
+Restored tables are mounted again automatically. Turbo Drive works without this. If you mount tables yourself, do the same on `turbo:before-cache`.
+
+**Checking the result.** `Pleat.getPleatTable(container).layout.columns` lists each column's role and measured width. If a style reaches the table but not the hidden measuring copy, Pleat warns once in the console.
+
 ## API Reference
 
 ### mountPleatTable(container, options?)
@@ -201,4 +240,6 @@ Returns:
 | `layout` | `PleatLayout` | The current [layout](/docs/core/#pleatlayout). |
 | `refresh` | `() => void` | Re-reads the rows and measures again. |
 | `resetWidths` | `() => void` | Forgets the widest widths and measures the current rows. |
+| `isExpanded` | `(row: HTMLTableRowElement) => boolean` | Whether a body row is open. See [Open rows](#open-rows). |
+| `setExpanded` | `(row: HTMLTableRowElement, open: boolean) => void` | Opens or closes a body row. |
 | `destroy` | `() => void` | Restores the original markup and stops observing. |

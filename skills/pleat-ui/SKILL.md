@@ -87,6 +87,16 @@ Always spread `pleatTableFeatures` into the features. Add other TanStack feature
 - Don't add horizontal scrolling or `overflow-x-auto` wrappers around a Pleat table. Folding replaces it.
 - Pleat measures auto-sized columns on the current page and keeps each column's widest width until the data changes, so sorting and paging never shrink columns. Set `meta.width` when a column must never widen.
 
+## Server-rendered HTML
+
+- Load `pleat.min.js` once and wrap each table in `<div data-pleat>`. Tables added later (htmx, fetch) mount automatically.
+- Roles come from headers: the first column with header text is the title, other text headers are optional, empty headers are pinned. Override with `data-pleat-role` (`title`, `required`, `optional`, `pinned`, `details`) and order folding with `data-pleat-priority`.
+- Every body and footer row needs one cell per column. No `rowspan`, header groups or `colspan` totals rows.
+- Style the table by class or element, never by `#id > table`: the hidden measuring copy must match.
+- `Pleat.getPleatTable(container)` returns `layout`, `refresh()`, `resetWidths()`, `isExpanded(tr)`, `setExpanded(tr, open)` and `destroy()`. Rows fire a cancelable `pleat:toggle` event.
+- With htmx history, destroy tables on `htmx:beforeHistorySave`.
+- Full reference: https://maisaan.github.io/pleat-ui/docs/html.md, including the common patterns (stripes, filters, sorting).
+
 ## Verify
 
-Render the table and narrow its container. Optional columns should fold in priority order, then required columns should move under the title. Open a row to check folded fields appear in details.
+Render the table and narrow its container. Optional columns should fold in priority order, then required columns should move under the title. Open a row to check folded fields appear in details. Check that no cell overflows and the console has no Pleat warning. For HTML, `Pleat.getPleatTable(container).layout.columns` shows each column's role and width.

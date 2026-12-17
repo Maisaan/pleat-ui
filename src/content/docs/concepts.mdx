@@ -33,6 +33,7 @@ Optional columns fold by `priority`. Lower numbers stay visible longer.
 
 - Columns without a priority fold first.
 - On a tie, the earlier column stays longer.
+- Folding is strict. When a column doesn't fit, every column after it in that order folds too, even narrower ones. This keeps the order predictable as the width changes. Give a wide column a later priority, a fixed width, or the `details` role.
 
 ## Where folded columns go
 
@@ -47,6 +48,7 @@ Columns pinned to the start stay beside the title.
 ## Widths
 
 - Pleat measures each column's header and cells in an invisible copy of the table.
+- Cells are measured on one line, so a column of long text measures its full length. Give it a fixed width so it wraps, or the `details` role.
 - `PleatTable` measures the current page and keeps each column's widest width until the data changes. Sorting, filtering and paging never shrink a column. A wider value on a new page can widen it.
 - Set a fixed `width` in pixels to skip measuring a column.
 - The title keeps up to `minWidth` pixels (180 by default) before other columns fold.
