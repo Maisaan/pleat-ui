@@ -16,8 +16,8 @@ Full docs as Markdown: https://pleat-ui.maisaan.dev/llms-full.txt
 
 ## 1. Pick the package
 
-| The project uses                                                     | Install                                                                                                                                | Docs                                             |
-| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| The project uses                                                     | Install                                                                                                                          | Docs                                       |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
 | TanStack Table v9 (or wants sorting, selection, pagination)          | `npx shadcn@latest add https://pleat-ui.maisaan.dev/r/table.json`                                                                | https://pleat-ui.maisaan.dev/docs/table.md |
 | React without TanStack                                               | `npx shadcn@latest add https://pleat-ui.maisaan.dev/r/table-react.json`                                                          | https://pleat-ui.maisaan.dev/docs/react.md |
 | Server-rendered HTML (ASP.NET, Rails, Django, Laravel), no framework | Download https://pleat-ui.maisaan.dev/pleat/pleat.min.js, load it with a `<script>` tag and wrap the table in `<div data-pleat>` | https://pleat-ui.maisaan.dev/docs/html.md  |

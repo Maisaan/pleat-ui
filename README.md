@@ -6,11 +6,11 @@ Pleat keeps tables usable in narrow containers. Optional columns fold into expan
 
 ## Choose a starting point
 
-| You have                     | Start here                                                                                                                                                                         |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| You have                     | Start here                                                                                                                                                             |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | An existing HTML table       | [Download the script](https://pleat-ui.maisaan.dev/pleat/pleat.min.js) and wrap the table in `<div data-pleat>`. [HTML guide](https://pleat-ui.maisaan.dev/docs/html/) |
-| Plain React rows             | [PleatTableView](https://pleat-ui.maisaan.dev/docs/react/) takes data and column definitions.                                                                                |
-| A TanStack Table v9 instance | [PleatTable](https://pleat-ui.maisaan.dev/docs/table/) uses its sorting, selection, visibility, pinning and expansion state.                                                 |
+| Plain React rows             | [PleatTableView](https://pleat-ui.maisaan.dev/docs/react/) takes data and column definitions.                                                                          |
+| A TanStack Table v9 instance | [PleatTable](https://pleat-ui.maisaan.dev/docs/table/) uses its sorting, selection, visibility, pinning and expansion state.                                           |
 | Your own renderer            | Use the [React hook](https://pleat-ui.maisaan.dev/docs/react/#usepleatlayout) or [framework-independent layout engine](https://pleat-ui.maisaan.dev/docs/core/).       |
 
 The React components use React 19, Tailwind CSS 4.1 or later and shadcn/ui. Run the command for your setup in the folder containing `components.json`. The registry copies source into your project.
