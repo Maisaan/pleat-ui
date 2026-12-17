@@ -13,7 +13,7 @@ Pleat keeps tables usable in narrow containers. Optional columns fold into expan
 | A TanStack Table v9 instance | [PleatTable](https://maisaan.github.io/pleat-ui/docs/table/) uses its sorting, selection, visibility, pinning and expansion state.                                                 |
 | Your own renderer            | Use the [React hook](https://maisaan.github.io/pleat-ui/docs/react/#usepleatlayout) or [framework-independent layout engine](https://maisaan.github.io/pleat-ui/docs/core/).       |
 
-The React components use React 19, Tailwind CSS v4 and shadcn/ui. Run the command for your setup in the folder containing `components.json`. The registry copies source into your project.
+The React components use React 19, Tailwind CSS 4.1 or later and shadcn/ui. Run the command for your setup in the folder containing `components.json`. The registry copies source into your project.
 
 ### Plain React
 

@@ -23,7 +23,9 @@ Full docs as Markdown: https://maisaan.github.io/pleat-ui/llms-full.txt
 | Server-rendered HTML (ASP.NET, Rails, Django, Laravel), no framework | Download https://maisaan.github.io/pleat-ui/pleat/pleat.min.js, load it with a `<script>` tag and wrap the table in `<div data-pleat>` | https://maisaan.github.io/pleat-ui/docs/html.md  |
 | Another framework, or custom markup                                  | `npx shadcn@latest add https://maisaan.github.io/pleat-ui/r/table-core.json`                                                           | https://maisaan.github.io/pleat-ui/docs/core.md  |
 
-The React components need React 19, Tailwind CSS v4 and shadcn/ui. The hook only needs React. The core and HTML modules have no runtime dependencies. Check `components.json` first. If it has a `@pleat` registry, use `npx shadcn@latest add @pleat/table` instead of the URL.
+The React components need React 19, Tailwind CSS 4.1 or later and shadcn/ui. The hook only needs React. The core and HTML modules have no runtime dependencies. Check `components.json` first. If it has a `@pleat` registry, use `npx shadcn@latest add @pleat/table` instead of the URL.
+
+Before installing a React component, check the installed versions of `react` and `tailwindcss` (the lockfile or `node_modules/<package>/package.json`, not the range in `package.json`). Tailwind 4.0 builds without errors but leaves out a class Pleat uses, so long words and URLs stop wrapping inside cells. If either is too old, tell the user and offer to upgrade instead of installing.
 
 Pagination is a separate item: `table-pagination` (TanStack only).
 
