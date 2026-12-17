@@ -11,6 +11,7 @@ import {
   type Header,
   type Row,
   type RowData,
+  type rowExpandingFeature,
   type rowSelectionFeature,
   type rowSortingFeature,
   type Table as TanStackTable,
@@ -57,6 +58,7 @@ export function memoRowCell<TData>(render: (record: TData) => React.ReactNode) {
 }
 
 type CalledFeatures = typeof pleatTableFeatures & {
+  rowExpandingFeature: typeof rowExpandingFeature
   rowSelectionFeature: typeof rowSelectionFeature
   rowSortingFeature: typeof rowSortingFeature
 }
@@ -106,7 +108,8 @@ function ariaSort(column: PleatColumn, canSort: boolean) {
 
 type PleatTableContainerProps = Omit<
   PleatTableViewProps<PleatRow>,
-  "data" | "measureData" | "widthsKey" | "columns" | "getRowId" | "selection" | "sortControl"
+  | "data" | "measureData" | "widthsKey" | "columns" | "getRowId" | "selection" | "sortControl"
+  | "expanded" | "onExpandedChange"
 > & {
   selectionActions?: () => React.ReactNode
 }
@@ -161,6 +164,8 @@ function PleatTableRoot({
     unpinnedTitle ?? (headers.find((header) => !isDetailsColumn(header.column)) ?? headers[0])?.column
   const canSort = "rowSortingFeature" in table._features
   const canSelect = "rowSelectionFeature" in table._features
+  const canExpand = "rowExpandingFeature" in table._features
+  const rows = table.getRowModel().rows
   const columns = headers.map((header): PleatViewColumn<PleatRow> => {
     const { column } = header
     const { id, columnDef } = column
@@ -196,12 +201,24 @@ function PleatTableRoot({
   return (
     <PleatTableView
       {...props}
-      data={table.getRowModel().rows}
+      data={rows}
       // Measure only the shown rows, keeping the widest widths until the data itself changes.
       widthsKey={table.getCoreRowModel()}
       getRowId={getRowId}
       columns={columns}
       sortControl={canSort && <PleatTableSortControl columns={columnsInSortMenu(headers, titleColumn)} />}
+      // With TanStack's expanding feature registered, its state decides which rows are open.
+      expanded={canExpand ? new Set(rows.filter((row) => row.getIsExpanded()).map((row) => row.id)) : undefined}
+      onExpandedChange={canExpand ? (next) => table.setExpanded((current) => {
+        const expanded = current === true
+          ? Object.fromEntries(table.getCoreRowModel().flatRows.map((row) => [row.id, true]))
+          : { ...current }
+        for (const { id } of rows) {
+          if (next.has(id)) expanded[id] = true
+          else delete expanded[id]
+        }
+        return expanded
+      }) : undefined}
       selection={canSelect ? {
         count: table.getSelectedRowModel().rows.length,
         isSelected: (row) => row.getIsSelected(),

@@ -40,6 +40,8 @@ export type PleatTableViewProps<T> = Omit<React.ComponentProps<"div">, "children
   sortControl?: React.ReactNode
   rowClassName?: string
   fieldLayout?: "wrap" | "rows"
+  expanded?: ReadonlySet<string>
+  onExpandedChange?: (expanded: ReadonlySet<string>) => void
   selection?: {
     count: number
     isSelected: (row: T) => boolean
@@ -150,6 +152,8 @@ export function PleatTableView<T>({
   sortControl,
   rowClassName,
   fieldLayout = "wrap",
+  expanded,
+  onExpandedChange,
   className,
   onLayoutChange,
   ...props
@@ -193,6 +197,8 @@ export function PleatTableView<T>({
         sortControl={sortControl}
         rowClassName={rowClassName}
         fieldLayout={fieldLayout}
+        expanded={expanded}
+        onExpandedChange={onExpandedChange}
       />
       {/* After the view, so a fixed id rendered in a cell resolves to the visible copy. */}
       <MemoMeasure
@@ -292,11 +298,18 @@ function PleatTableBody<T>({
   sortControl,
   rowClassName,
   fieldLayout,
-}: Pick<PleatTableViewProps<T>, "data" | "columns" | "getRowId" | "selection" | "sortControl" | "rowClassName"> & {
+  expanded,
+  onExpandedChange,
+}: Pick<
+  PleatTableViewProps<T>,
+  "data" | "columns" | "getRowId" | "selection" | "sortControl" | "rowClassName" | "expanded" | "onExpandedChange"
+> & {
   fieldLayout: FieldLayout
   layout: PleatLayout
 }) {
-  const [expandedRowIds, setExpandedRowIds] = React.useState<ReadonlySet<string>>(new Set())
+  const [ownExpandedRowIds, setOwnExpandedRowIds] = React.useState<ReadonlySet<string>>(new Set())
+  const isControlled = expanded !== undefined
+  const expandedRowIds = expanded ?? ownExpandedRowIds
   const headerRef = React.useRef<HTMLTableSectionElement>(null)
   const isFocusInSelectionBar = React.useRef(false)
 
@@ -330,21 +343,26 @@ function PleatTableBody<T>({
     }
   })
 
-  // A new data array or inline ID function must not invalidate every row's click handler.
-  const rowsRef = React.useRef({ data, getRowId })
+  // New data, an inline ID function or a new callback must not invalidate every row's click handler.
+  const latestRef = React.useRef({ data, getRowId, expandedRowIds, isControlled, onExpandedChange })
   React.useEffect(() => {
-    rowsRef.current = { data, getRowId }
-  }, [data, getRowId])
+    latestRef.current = { data, getRowId, expandedRowIds, isControlled, onExpandedChange }
+  })
 
   const toggleRow = React.useCallback((rowId: string) => {
-    const { data, getRowId } = rowsRef.current
-    setExpandedRowIds((current) => {
-      if (!current.size) return new Set([rowId])
-      const currentRowIds = new Set(data.map(getRowId))
-      const next = new Set([...current].filter((id) => currentRowIds.has(id)))
-      if (!next.delete(rowId)) next.add(rowId)
-      return next
-    })
+    const latest = latestRef.current
+    const next = new Set(latest.expandedRowIds)
+    // A controlled owner decides when rows that left the data are forgotten.
+    if (!latest.isControlled) {
+      const currentRowIds = new Set(latest.data.map(latest.getRowId))
+      for (const id of next) if (!currentRowIds.has(id)) next.delete(id)
+    }
+    if (!next.delete(rowId)) next.add(rowId)
+    if (!latest.isControlled) {
+      latest.expandedRowIds = next
+      setOwnExpandedRowIds(next)
+    }
+    latest.onExpandedChange?.(next)
   }, [])
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLTableElement>) => {
@@ -758,7 +776,8 @@ function PleatTableDetails<T>({
             data-pleat-column={column.id}
             role={label ? "group" : undefined}
             aria-labelledby={label ? labelId : undefined}
-            className="min-w-0"
+            // Wide content like a nested table scrolls inside the panel, not the page.
+            className="min-w-0 overflow-x-auto"
           >
             {label && (
               <div id={labelId} data-slot="pleat-table-panel-label" className="text-muted-foreground mb-0.5 text-xs">

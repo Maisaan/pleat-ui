@@ -45,6 +45,7 @@ type Row = FooterRow & {
   factSlots: HTMLElement[]
   detailsKey: string
   detailSlots: HTMLElement[]
+  serverExpanded: string | null
 }
 
 const DEFAULT_LABELS: PleatHtmlLabels = {
@@ -300,6 +301,8 @@ export type PleatHtmlTable = {
   readonly layout: PleatLayout
   refresh(): void
   resetWidths(): void
+  isExpanded(row: HTMLTableRowElement): boolean
+  setExpanded(row: HTMLTableRowElement, open: boolean): void
   destroy(): void
 }
 
@@ -352,6 +355,12 @@ function enhanceWhenShown(
     },
     refresh: () => enhanced?.refresh(),
     resetWidths: () => enhanced?.resetWidths(),
+    // Until the table is shown, the attribute holds the state that enhancing reads.
+    isExpanded: (row) => enhanced?.isExpanded(row) ?? row.hasAttribute("data-expanded"),
+    setExpanded(row, open) {
+      if (enhanced) enhanced.setExpanded(row, open)
+      else row.toggleAttribute("data-expanded", open)
+    },
     destroy() {
       observer.disconnect()
       enhanced?.destroy()
@@ -504,8 +513,11 @@ function enhance(
     detailsCell.append(detailsBody)
     detailsRow.append(detailsSpacer, detailsCell)
 
+    const serverExpanded = tr.getAttribute("data-expanded")
+    if (serverExpanded !== null) expanded.add(tr)
     const row: Row = {
       ...footerRow,
+      serverExpanded,
       cursor: setStyles(tr, { cursor: "pointer" }),
       holders,
       expandButton,
@@ -526,10 +538,17 @@ function enhance(
     return row
   }
 
-  function toggle(row: Row) {
-    if (expanded.has(row.element)) expanded.delete(row.element)
-    else expanded.add(row.element)
+  function setRowExpanded(row: Row, open: boolean) {
+    if (open) expanded.add(row.element)
+    else expanded.delete(row.element)
     keepingFocus(table, () => renderRow(row, partitionPleatColumns({ columns, layout })))
+  }
+
+  // Cancelable, so a page can keep rows open or closed itself and call setExpanded.
+  function toggle(row: Row) {
+    const open = !expanded.has(row.element)
+    const event = new CustomEvent("pleat:toggle", { bubbles: true, cancelable: true, detail: { open } })
+    if (row.element.dispatchEvent(event)) setRowExpanded(row, open)
   }
 
   function onRowClick(event: MouseEvent) {
@@ -633,7 +652,8 @@ function enhance(
       row.detailsKey = detailsKey
       const items = details.map((column, index) => {
         if (column.role === "details") {
-          const panel = element("div", "pleat-table-panel", "min-width:0")
+          // Wide content like a nested table scrolls inside the panel, not the page.
+          const panel = element("div", "pleat-table-panel", "min-width:0;overflow-x:auto")
           panel.dataset.pleatColumn = column.id
           const content = element("div", undefined, "overflow-wrap:anywhere")
           if (column.label) {
@@ -855,6 +875,13 @@ function enhance(
     resetWidths() {
       if (!destroyed) observer.resetWidths()
     },
+    isExpanded: (row) => expanded.has(row),
+    setExpanded(row, open) {
+      if (row.closest("table") !== table) throw new Error("Pleat: that row isn't in this table.")
+      // Header, footer and message rows never have details.
+      const pleatRow = rows.find((candidate) => candidate.element === row)
+      if (pleatRow) setRowExpanded(pleatRow, open)
+    },
     get layout() {
       return layout
     },
@@ -870,7 +897,8 @@ function enhance(
         row.detailsRow.remove()
         for (const holder of row.holders) unwrap(holder)
         row.cursor.restore()
-        delete row.element.dataset.expanded
+        if (row.serverExpanded === null) row.element.removeAttribute("data-expanded")
+        else row.element.setAttribute("data-expanded", row.serverExpanded)
       }
       for (const row of [...rows, ...footers]) {
         row.expandCell.remove()

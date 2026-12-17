@@ -108,6 +108,24 @@ To control setup yourself, skip `data-pleat` and call `Pleat.mountPleatTable(con
 
 <Installation item="table-html" command="installHtml" />
 
+## Open rows
+
+Render `data-expanded` on a `<tr>` to start it open. From JavaScript:
+
+```js
+const pleat = Pleat.getPleatTable(container)
+pleat.setExpanded(row, true) // row is a <tr> in the table body
+pleat.isExpanded(row)
+// Close all:
+for (const row of pleat.table.tBodies[0].rows) pleat.setExpanded(row, false)
+```
+
+When someone opens or closes a row, Pleat fires a `pleat:toggle` event on the `<tr>`, with `event.detail.open`. It bubbles. Call `event.preventDefault()` to keep the row as it is, for example to allow one open row at a time or to load details first, then call `setExpanded` yourself. `setExpanded` doesn't fire the event.
+
+A row that's open stays open while it has details to show. When nothing is folded, it shows nothing but `isExpanded` still returns `true`. Pleat tracks rows by element, so rows replaced by htmx or a fetch start closed unless the new markup has `data-expanded`.
+
+A click handler on a row that calls `event.preventDefault()` stops the row from toggling.
+
 ## How cells move
 
 Pleat moves your cell content into row details and stacked rows. It doesn't copy it. Event listeners, form values and focus stay as they are.

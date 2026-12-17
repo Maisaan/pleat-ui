@@ -435,9 +435,54 @@ test("a details column always opens below the row at full width, even when every
   await setWidth(page, 520)
   assert.equal(await page.locator("#container").getAttribute("data-layout"), "collapsed")
   assert.ok(await details.locator('dl [data-slot="pleat-table-detail"]').count() > 0, "folded fields join the panel")
+  await panel.evaluate((node) => node.insertAdjacentHTML("beforeend", '<div style="width: 2000px">Wide line items</div>'))
+  assert.ok(await panel.evaluate((node) => node.scrollWidth > node.clientWidth), "wide content scrolls inside the panel")
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false)
   const [listBox, panelBox] = await Promise.all([details.locator("dl").boundingBox(), panel.boundingBox()])
   assert.ok(panelBox.y > listBox.y, "the panel follows the folded fields")
   assert.ok(Math.abs(panelBox.width - listBox.width) < 1, "the panel spans the full width")
+  assert.deepEqual(errors, [])
+})
+
+test("pages can open rows themselves, veto toggles and render rows open on the server", async (t) => {
+  const { page, errors } = await open(t)
+  const result = await page.evaluate(async () => {
+    window.pleat.destroy()
+    const container = document.querySelector("#container")
+    const [first, second, third] = container.querySelectorAll("tbody tr")
+    third.setAttribute("data-expanded", "")
+    const { mountPleatTable } = await import("/pleat-html.js")
+    const pleat = mountPleatTable(container)
+    await window.setWidth(520)
+    const shown = () => [first, second, third].flatMap((row, index) => (row.hasAttribute("data-expanded") ? [index] : []))
+    const fromServer = shown()
+
+    const toggles = []
+    container.addEventListener("pleat:toggle", (event) => toggles.push(event.detail.open))
+    pleat.setExpanded(first, true)
+    const opened = { shown: shown(), isExpanded: pleat.isExpanded(first), toggles: toggles.length }
+
+    const veto = (event) => event.preventDefault()
+    container.addEventListener("pleat:toggle", veto)
+    second.querySelector('[data-slot="pleat-table-expand"]').click()
+    const vetoed = { shown: shown(), toggles: [...toggles] }
+    container.removeEventListener("pleat:toggle", veto)
+    second.querySelector('[data-slot="pleat-table-expand"]').click()
+
+    let foreign = ""
+    try { pleat.setExpanded(document.createElement("tr"), true) } catch (error) { foreign = error.message }
+    const final = shown()
+    pleat.destroy()
+    return { fromServer, opened, vetoed, final, toggles, foreign, restored: third.getAttribute("data-expanded"), cleared: first.hasAttribute("data-expanded") }
+  })
+  assert.deepEqual(result.fromServer, [2])
+  assert.deepEqual(result.opened, { shown: [0, 2], isExpanded: true, toggles: 0 })
+  assert.deepEqual(result.vetoed, { shown: [0, 2], toggles: [true] })
+  assert.deepEqual(result.final, [0, 1, 2])
+  assert.deepEqual(result.toggles, [true, true])
+  assert.match(result.foreign, /isn't in this table/)
+  assert.equal(result.restored, "")
+  assert.equal(result.cleared, false)
   assert.deepEqual(errors, [])
 })
 

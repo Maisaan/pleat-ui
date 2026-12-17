@@ -272,6 +272,52 @@ test("PleatTable aligns, styles rows and lays out fields as options ask", async 
   assert.deepEqual(errors, [])
 })
 
+test("row expansion can be controlled by the view's props or TanStack's expanding state", async (t) => {
+  const { build } = await import("vite")
+  const [bundle] = await build({
+    configFile: false,
+    logLevel: "error",
+    resolve: { tsconfigPaths: true },
+    define: { "process.env.NODE_ENV": '"production"' },
+    build: { write: false, lib: { entry: "tests/expansion.tsx", formats: ["iife"], name: "fixture" } },
+  })
+  const browser = await chromium.launch()
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 800, height: 800 } })
+  page.setDefaultTimeout(5000)
+  const errors = []
+  page.on("pageerror", (error) => errors.push(error.message))
+  await page.addScriptTag({ content: bundle.output[0].code })
+  await page.waitForFunction(() => document.querySelector("#controlled colgroup") && document.querySelector("#tanstack colgroup"))
+
+  const controlled = page.locator("#controlled")
+  const openRows = (table) => table.locator('tr[data-slot="table-row"][data-expanded]').evaluateAll((rows) => rows.map((row) => row.innerText.trim()))
+  const rowButton = (table, name) => table.locator('tbody [data-slot="table-row"]', { hasText: name }).getByRole("button")
+  assert.deepEqual(await openRows(controlled), ["Grace"])
+  await rowButton(controlled, "Ada").click()
+  assert.deepEqual(await openRows(controlled), ["Ada", "Grace"])
+  assert.deepEqual(await page.evaluate(() => window.fixture.viewChanges.at(-1)), ["2", "1"])
+
+  await page.evaluate(() => { window.fixture.locked = true })
+  await rowButton(controlled, "Ada").click()
+  assert.deepEqual(await page.evaluate(() => window.fixture.viewChanges.at(-1)), ["2"])
+  assert.deepEqual(await openRows(controlled), ["Ada", "Grace"], "the owner kept the row open")
+  await page.evaluate(() => window.fixture.setViewExpanded?.(new Set()))
+  await page.waitForFunction(() => !document.querySelector("#controlled tr[data-expanded]"))
+
+  const tanstack = page.locator("#tanstack")
+  const state = () => page.evaluate(() => window.expandingTable.store.state.expanded)
+  await page.evaluate(() => window.expandingTable.setExpanded({ 1: true }))
+  await page.waitForFunction(() => document.querySelector("#tanstack tr[data-expanded]"))
+  assert.deepEqual(await openRows(tanstack), ["Ada"])
+  await rowButton(tanstack, "Ada").click()
+  assert.deepEqual(await state(), {})
+  await rowButton(tanstack, "Grace").click()
+  assert.deepEqual(await state(), { 2: true })
+  assert.deepEqual(await openRows(tanstack), ["Grace"])
+  assert.deepEqual(errors, [])
+})
+
 test("browser core handles rotation, equal-total width swaps and synchronous rendering", async (t) => {
   const browser = await chromium.launch()
   t.after(() => browser.close())

@@ -47,6 +47,20 @@ Use `onLayoutChange` to react to the current layout. The first call is in table 
 
 To style by layout, use the `data-layout` attribute on the wrapper. See [PleatLayout](/docs/core/#pleatlayout) for every field.
 
+## Open rows
+
+Pleat keeps track of open rows itself. To open rows from your own code, add TanStack's `rowExpandingFeature` to the table's features. Pleat then reads and writes the table's `expanded` state:
+
+```tsx
+const features = tableFeatures({ ...pleatTableFeatures, rowExpandingFeature })
+// Open one row, for example from a link:
+table.setExpanded({ [orderId]: true })
+// Close all:
+table.resetExpanded()
+```
+
+A row in the state opens when it has details to show. A row with nothing folded stays in the state but shows nothing.
+
 ## Styling
 
 - `className` goes on the outer wrapper.

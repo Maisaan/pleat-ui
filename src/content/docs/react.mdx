@@ -53,6 +53,18 @@ Pleat renders each row of `measureData` a second time, hidden, to measure natura
 - Or measure a sample, such as `measureData={rows.slice(0, 50)}`. A wider value outside the sample is clipped.
 - Set `width` on columns whose width you know. Pleat doesn't measure them. If every column has a width, the copy renders no rows.
 
+## Open rows
+
+Pleat keeps track of open rows itself. Pass `expanded` to control them, and update it in `onExpandedChange`:
+
+```tsx
+const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
+
+<PleatTableView expanded={expanded} onExpandedChange={setExpanded} … />
+```
+
+The set holds row IDs from `getRowId`. A row in it opens when it has details to show. For an accordion, keep only the newly added ID. When controlled, remove IDs of rows that leave `data` yourself.
+
 ## Known issue
 
 Radio buttons with a `form` attribute lose their checked state. The measurement copy renders them too, and the browser puts both copies in one radio group. Put the table inside the `<form>` instead of pointing at it with `form`. Radios without a `form` attribute aren't affected.
@@ -95,6 +107,8 @@ If `data` is one page, also pass `widthsKey`, as with [PleatTableView](#pleattab
 | `sortControl` | `ReactNode` | Shown instead of the headers when rows stack. |
 | `rowClassName` | `string` | Classes for each row's `<tbody>`, which holds the row and its details. |
 | `fieldLayout` | `"wrap" \| "rows"` | `"rows"` shows facts and details one per line, label at the start and value at the end. Default `"wrap"`. |
+| `expanded` | `ReadonlySet<string>` | IDs of open rows. Pass it to control them. See [Open rows](#open-rows). |
+| `onExpandedChange` | `(expanded: ReadonlySet<string>) => void` | Called with the next set when a row is opened or closed. |
 | `onLayoutChange` | `(layout: PleatLayout) => void` | Called with the first layout and on every change. |
 | `...props` | `div` props | Passed to the outer `div`, including `ref`. |
 
