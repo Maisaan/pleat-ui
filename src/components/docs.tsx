@@ -109,7 +109,7 @@ export function DocsPage({ slug, content: Content }: { slug: DocsSlug; content: 
             </nav>
           </details>
         )}
-        <div className="flex min-w-0 flex-col gap-4 [&_:not(pre)>code]:bg-muted [&_:not(pre)>code]:rounded [&_:not(pre)>code]:px-1 [&_:not(pre)>code]:py-0.5 [&_:not(pre)>code]:font-mono [&_:not(pre)>code]:text-[0.88em] [&_:not(pre)>code]:[overflow-wrap:anywhere]">
+        <div className="flex min-w-0 flex-col gap-4 [&_:not(pre)>code]:bg-muted [&_:not(pre)>code]:rounded [&_:not(pre)>code]:px-1 [&_:not(pre)>code]:py-0.5 [&_:not(pre)>code]:font-mono [&_:not(pre)>code]:text-[0.88em] [&_:not(pre)>code]:[overflow-wrap:break-word]">
           <Content components={mdxComponents} />
         </div>
         <nav aria-label="Pages" className="grid grid-cols-2 gap-4 border-t pt-8">

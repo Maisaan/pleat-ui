@@ -30,7 +30,6 @@ const COLUMN_LABELS: Record<string, string> = {
   cost: "Cost",
 }
 const COLUMN_IDS = Object.keys(COLUMN_LABELS)
-const FOLDABLE_COLUMN_NAMES: Record<string, string> = { ...COLUMN_LABELS, actions: "Actions" }
 const DEFAULT_MODES: Record<string, ColumnMode> = Object.fromEntries(
   COLUMN_IDS.map((id) => [id, id === "status" ? "always" : "auto"])
 )
@@ -53,7 +52,7 @@ function columnConfigSnippet(order: string[], modes: Record<string, ColumnMode>,
 
 function describeLayout({ kind, hiddenColumnIds }: PleatLayout) {
   if (kind === "table") return "All columns fit."
-  const names = hiddenColumnIds.map((id) => FOLDABLE_COLUMN_NAMES[id] ?? id)
+  const names = hiddenColumnIds.map((id) => COLUMN_LABELS[id] ?? id)
   const below = kind === "stacked" ? "Always-shown fields sit below the title. " : ""
   if (!names.length) return `${below}No columns are in row details.`
   return `${below}${columnNames.format(names)} moved into row details.`
@@ -103,7 +102,7 @@ export function PleatTablePlayground() {
     data: issues,
     getRowId: (issue) => issue.key,
     initialState: {
-      columnPinning: { start: ["select"], end: [] },
+      columnPinning: { start: ["select"], end: ["actions"] },
       sorting: [{ id: "dueInDays", desc: false }],
       pagination: { pageIndex: 0, pageSize: 10 },
     },

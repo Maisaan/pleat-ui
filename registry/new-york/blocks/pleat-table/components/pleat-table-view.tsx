@@ -490,7 +490,7 @@ function PleatTableRow<T>({
   const hasValue = (column: PleatViewColumn<T>) => column.hasValue?.(row) ?? true
   const rowDetails = detailWidths ? details.filter(hasValue) : undefined
   const hasDetails = rowDetails ? rowDetails.length > 0 : details.some(hasValue)
-  const hasFooterActions = isStacked && (actions.length > 0 || hasDetails)
+  const hasRowControls = isStacked && (actions.length > 0 || hasDetails)
   const isExpanded = hasDetails && rowDetails !== undefined
   const rowIdBase = React.useId()
   const titleId = `${rowIdBase}-title`
@@ -533,14 +533,22 @@ function PleatTableRow<T>({
                 isStacked && "align-top"
               )}
             >
-              <div id={titleId}>
-                {column.cell(row)}
-              </div>
-              {(facts.length > 0 || hasFooterActions) && (
-                <div data-slot="pleat-table-row-footer" className="mt-2 flex items-center gap-2">
+              {/* Always the same element, so switching layouts doesn't remount the title and drop focus. */}
+              <div
+                data-slot="pleat-table-row-card"
+                className={
+                  isStacked
+                    ? "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2"
+                    : "contents"
+                }
+              >
+                <div id={titleId} className="col-start-1 row-start-1 min-w-0">
+                  {column.cell(row)}
+                </div>
+                {facts.length > 0 && (
                   <div
                     data-slot="pleat-table-facts"
-                    className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1"
+                    className="col-span-full row-start-2 mt-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1"
                   >
                     {facts.map((fact) => (
                       <div
@@ -553,27 +561,28 @@ function PleatTableRow<T>({
                       </div>
                     ))}
                   </div>
-                  {hasFooterActions && (
-                    <div
-                      data-slot="pleat-table-row-actions"
-                      className="-my-1.5 flex shrink-0 items-center gap-1"
-                    >
-                      {actions.map((action) => (
-                        <div
-                          key={action.id}
-                          {...{ [CONTROL_GROUP_ATTRIBUTE]: action.id }}
-                          className="contents"
-                        >
-                          {action.cell(row)}
-                        </div>
-                      ))}
-                      <div {...{ [CONTROL_GROUP_ATTRIBUTE]: EXPANDER_CONTROLS }} className="contents">
-                        {expandButton}
+                )}
+                {hasRowControls && (
+                  // Last in the DOM so it's read and focused after the content it acts on.
+                  <div
+                    data-slot="pleat-table-row-actions"
+                    className="col-start-2 row-start-1 -my-1.5 flex items-center gap-1"
+                  >
+                    {actions.map((action) => (
+                      <div
+                        key={action.id}
+                        {...{ [CONTROL_GROUP_ATTRIBUTE]: action.id }}
+                        className="contents"
+                      >
+                        {action.cell(row)}
                       </div>
+                    ))}
+                    <div {...{ [CONTROL_GROUP_ATTRIBUTE]: EXPANDER_CONTROLS }} className="contents">
+                      {expandButton}
                     </div>
-                  )}
-                </div>
-              )}
+                  </div>
+                )}
+              </div>
             </TableCell>
           ) : (
             <TableCell
