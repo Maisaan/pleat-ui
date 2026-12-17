@@ -23,7 +23,7 @@ export async function CodeBlock({
   return (
     <figure className={cn("bg-muted/50 relative min-w-0 overflow-hidden rounded-lg border", className)}>
       {title && (
-        <figcaption className="text-muted-foreground border-b px-4 py-2 font-mono text-xs">{title}</figcaption>
+        <figcaption className="text-muted-foreground border-b px-4 py-3 pe-12 font-mono text-xs [overflow-wrap:anywhere]">{title}</figcaption>
       )}
       <CopyButton value={code} className="bg-muted hover:bg-accent absolute end-2 top-2" />
       <div

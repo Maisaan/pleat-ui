@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: { default: "Pleat UI", template: "%s · Pleat UI" },
-  description: "A shadcn TanStack Table that never scrolls sideways.",
+  description: "A responsive React table that moves columns into row details as space runs out.",
 }
 
 export default function RootLayout({

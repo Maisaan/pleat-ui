@@ -1,21 +1,9 @@
 import { Button } from "@/registry/new-york/ui/button"
 import { REGISTRY_URL } from "@/lib/site"
-import { cn } from "@/lib/utils"
 
-export function OpenInV0Button({
-  name,
-  className,
-}: { name: string } & React.ComponentProps<typeof Button>) {
+export function OpenInV0Button({ name }: { name: string }) {
   return (
-    <Button
-      aria-label="Open in v0"
-      size="sm"
-      className={cn(
-        "shadow-none bg-black text-white hover:bg-black hover:text-white dark:bg-white dark:text-black",
-        className
-      )}
-      asChild
-    >
+    <Button aria-label="Open in v0" variant="outline" asChild>
       <a
         href={`https://v0.dev/chat/api/open?url=${REGISTRY_URL}/${name}.json`}
         target="_blank"

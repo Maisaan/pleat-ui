@@ -5,6 +5,7 @@ import { createColumnHelper, tableFeatures, useTable } from "@tanstack/react-tab
 import { PleatTable, pleatTableFeatures } from "@/registry/new-york/blocks/pleat-table/components/pleat-table"
 
 type Issue = {
+  id: string
   title: string
   status: string
   assignee: string
@@ -25,7 +26,12 @@ const columns = columnHelper.columns([
   }),
 ])
 
-export function IssueTable({ issues }: { issues: Issue[] }) {
+const sampleIssues: Issue[] = [
+  { id: "1", title: "Fix checkout", status: "Open", assignee: "Sam", labels: ["Bug"] },
+  { id: "2", title: "Add dark mode", status: "Done", assignee: "Jo", labels: ["Design"] },
+]
+
+export function IssueTable({ issues = sampleIssues }: { issues?: Issue[] }) {
   const table = useTable({ features, columns, data: issues })
   return <PleatTable table={table} />
 }

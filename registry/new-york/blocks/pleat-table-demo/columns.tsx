@@ -34,7 +34,7 @@ export type Issue = {
 }
 
 export const STATUS_LABEL: Record<Issue["status"], string> = {
-  todo: "Todo",
+  todo: "To do",
   "in-progress": "In progress",
   blocked: "Blocked",
   done: "Done",
@@ -153,7 +153,9 @@ export const columns = columnHelper.columns([
     cell: ({ getValue }) => {
       const days = getValue()
       if (days === undefined) return null
-      return days < 0 ? <span className="text-destructive">Overdue {-days}d</span> : <span>in {days} days</span>
+      if (days < 0) return <span className="text-destructive">{-days}d overdue</span>
+      if (days === 0) return "Today"
+      return days === 1 ? "Tomorrow" : `In ${days} days`
     },
   }),
   columnHelper.accessor("priority", {

@@ -18,16 +18,19 @@ export function SectionHeading({ id, children }: { id: string; children: React.R
 }
 
 export function InlineCode({ children }: { children: React.ReactNode }) {
-  return <code className="text-foreground">{children}</code>
+  return <code className="text-foreground bg-muted rounded px-1 py-0.5 text-[0.9em] [overflow-wrap:anywhere]">{children}</code>
 }
 
-export function PropertyList({ items }: { items: { name: string; description: React.ReactNode }[] }) {
+export function PropertyList({ items }: { items: { name: string; type: string; description: string }[] }) {
   return (
     <dl className="divide-y rounded-lg border text-sm">
       {items.map((item) => (
-        <div key={item.name} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:gap-4">
-          <dt className="font-mono text-[13px] sm:w-24 sm:shrink-0">{item.name}</dt>
-          <dd className="text-muted-foreground">{item.description}</dd>
+        <div key={item.name} className="flex flex-col gap-1.5 px-4 py-4 sm:grid sm:grid-cols-[14rem_1fr] sm:gap-5">
+          <dt className="flex flex-col gap-1 font-mono text-[13px]">
+            <span className="font-medium">{item.name}</span>
+            <span className="text-muted-foreground text-xs [overflow-wrap:anywhere]">{item.type}</span>
+          </dt>
+          <dd className="text-muted-foreground leading-relaxed">{item.description}</dd>
         </div>
       ))}
     </dl>

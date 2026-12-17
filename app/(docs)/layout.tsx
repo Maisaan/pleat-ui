@@ -1,25 +1,27 @@
-import Link from "next/link"
-
 import { SiteNav } from "@/components/site-nav"
 import { ThemeToggle } from "@/components/theme-toggle"
 
 export default function DocsLayout({ children }: { children: React.ReactNode }) {
+  // Next's client router requests /<repo>.txt for the root of a static export.
+  const homeHref = `${process.env.PAGES_BASE_PATH ?? ""}/`
+
   return (
     <>
       <header className="bg-background/95 sticky top-0 z-20 border-b backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4">
-          <Link href="/" className="font-semibold tracking-tight">
+        <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 sm:gap-10 sm:px-8">
+          <a href={homeHref} className="flex items-center gap-2 font-semibold tracking-tight">
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 fill-current">
+              <path d="M2 2h20v11h-9v9H2zM15 15h7v7h-7z" />
+            </svg>
             Pleat UI
-          </Link>
-          <ThemeToggle />
+          </a>
+          <SiteNav homeHref={homeHref} />
+          <div className="ms-auto">
+            <ThemeToggle />
+          </div>
         </div>
       </header>
-      <div className="mx-auto max-w-6xl px-4 md:grid md:grid-cols-[11rem_minmax(0,1fr)] md:gap-10">
-        <aside className="border-b py-4 md:sticky md:top-14 md:h-[calc(100svh-3.5rem)] md:border-b-0 md:py-8">
-          <SiteNav />
-        </aside>
-        <main className="flex min-w-0 flex-col gap-10 py-8">{children}</main>
-      </div>
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-8 sm:py-12">{children}</main>
     </>
   )
 }
