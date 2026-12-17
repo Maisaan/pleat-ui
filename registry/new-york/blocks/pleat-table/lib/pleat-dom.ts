@@ -1,10 +1,15 @@
 import {
   computePleatLayout,
+  type EdgeInsets,
   isSameLayout,
   type MeasuredColumn,
   type PleatColumn,
   type PleatLayout,
 } from "./pleat-layout"
+
+export const EDGE_START_ATTRIBUTE = "data-pleat-edge-start"
+export const EDGE_END_ATTRIBUTE = "data-pleat-edge-end"
+export const EDGE_PROBE_ATTRIBUTE = "data-pleat-edge-probe"
 
 const WIDTH_STYLES = [
   "font-family",
@@ -20,12 +25,19 @@ const WIDTH_STYLES = [
 // A selector that only matches the visible table, like `.wrap > table td`, makes the copy measure
 // different widths, so cells overflow with no other sign.
 function warnIfCopyStyledDifferently(container: HTMLElement, measureElement: HTMLElement) {
+  // Edge cells are padded on purpose, so compare a cell away from both edges.
+  const isInnerCell = (cell: HTMLElement) =>
+    !cell.hasAttribute(EDGE_START_ATTRIBUTE) && !cell.hasAttribute(EDGE_END_ATTRIBUTE) && !measureElement.contains(cell)
   for (const tag of ["th", "td"]) {
-    const copy = measureElement.querySelector<HTMLElement>(`${tag}[data-pleat-column]`)
-    const id = copy?.dataset.pleatColumn
-    if (!copy || id === undefined) continue
-    const visible = container.querySelector<HTMLElement>(`${tag}[data-pleat-column="${CSS.escape(id)}"]`)
-    if (!visible || measureElement.contains(visible)) continue
+    const pair = [...measureElement.querySelectorAll<HTMLElement>(`${tag}[data-pleat-column]`)]
+      .map((copy) => {
+        const id = copy.dataset.pleatColumn ?? ""
+        const cells = container.querySelectorAll<HTMLElement>(`${tag}[data-pleat-column="${CSS.escape(id)}"]`)
+        return { id, copy, visible: [...cells].find(isInnerCell) }
+      })
+      .find((candidate) => candidate.visible)
+    if (!pair?.visible) continue
+    const { id, copy, visible } = pair
     const visibleStyle = getComputedStyle(visible)
     const copyStyle = getComputedStyle(copy)
     const differing = WIDTH_STYLES.filter(
@@ -38,6 +50,46 @@ function warnIfCopyStyledDifferently(container: HTMLElement, measureElement: HTM
     )
     return
   }
+}
+
+function inlineExtent(cell: Element, side: "start" | "end") {
+  const style = getComputedStyle(cell)
+  return (
+    (parseFloat(style.getPropertyValue(`padding-inline-${side}`)) || 0) +
+    (parseFloat(style.getPropertyValue(`border-inline-${side}-width`)) || 0)
+  )
+}
+
+// Edge styles usually set padding outright, so a column at the edge trades its own padding for
+// the edge's. Reserve enough for the least padded column, which gains the most.
+function insetOf(edgeCell: Element, candidates: readonly Element[], side: "start" | "end") {
+  const ownExtent = Math.min(...candidates.map((cell) => inlineExtent(cell, side)))
+  return Math.max(0, Math.ceil(inlineExtent(edgeCell, side) - ownExtent))
+}
+
+// Sample cells next to the copy carry the edge styles, since the copy itself has no edges.
+function measureEdgeInsets(measureElement: HTMLElement, cells: Set<HTMLElement>): EdgeInsets {
+  const probe = measureElement.parentElement?.querySelector<HTMLElement>(`:scope > [${EDGE_PROBE_ATTRIBUTE}]`)
+  const insets = { start: 0, end: 0 }
+  if (!probe) return insets
+  const sampleRows = {
+    th: measureElement.querySelector("thead tr"),
+    td: measureElement.querySelector("tbody tr"),
+  }
+  // A header and body cell share a column, so the larger inset of the two is the one that must fit.
+  for (const row of probe.querySelectorAll("tr")) {
+    const [plain, start, end] = [...row.children].filter((cell) => cell instanceof HTMLElement)
+    if (!plain || !start || !end) continue
+    for (const cell of [plain, start, end]) cells.add(cell)
+    const sampleRow = plain.localName === "th" ? sampleRows.th : sampleRows.td
+    const columnCells = [...(sampleRow?.children ?? [])].filter((cell) =>
+      cell.matches("[data-pleat-column], [data-pleat-expander]")
+    )
+    const candidates = [plain, ...columnCells]
+    insets.start = Math.max(insets.start, insetOf(start, candidates, "start"))
+    insets.end = Math.max(insets.end, insetOf(end, candidates, "end"))
+  }
+  return insets
 }
 
 // Measure an unconstrained copy so folding a column never changes its natural width.
@@ -58,6 +110,7 @@ export function observePleatLayout({
   const widest = new Map<string, number>()
   let lastWidth = 0
   let columnGap = 0
+  let edgeInsets: EdgeInsets = { start: 0, end: 0 }
   let checkedCopyStyles = false
   let frame: number | undefined
   let needsMeasurement = false
@@ -116,10 +169,12 @@ export function observePleatLayout({
     }
     const tableStyle = getComputedStyle(measureElement)
     columnGap = tableStyle.borderCollapse === "separate" ? parseFloat(tableStyle.borderSpacing) || 0 : 0
+    edgeInsets = measureEdgeInsets(measureElement, cells)
     const layout = computePleatLayout(
       {
         availableWidth,
         columnGap,
+        edgeInsets,
         expanderWidth: widthOf("[data-pleat-expander]"),
         // Keep renderer callbacks and framework objects out of the layout snapshot.
         columns: columns.map(
@@ -170,6 +225,7 @@ export function observePleatLayout({
           columns: current.columns,
           expanderWidth: current.expanderWidth,
           columnGap,
+          edgeInsets,
         },
         current
       )

@@ -108,6 +108,7 @@ Render `details`, `facts` and `actions` in your row UI so folded fields stay rea
 | `expanderWidth` | `number` | Width of the expand button column. |
 | `titleMinWidth` | `number` | Overrides the title's `minWidth`. Defaults to 180 when neither is set. |
 | `columnGap` | `number` | Horizontal border spacing in pixels for separated cells, including both outer edges. Defaults to 0. |
+| `edgeInsets` | `{ start: number; end: number }` | Extra padding on the cells at a row's start and end edges. Columns are measured without it. Defaults to 0. |
 
 ### Column types
 
@@ -116,6 +117,8 @@ Render `details`, `facts` and `actions` in your row UI so folded fields stay rea
 ### observePleatLayout(options)
 
 Pass `container`, `measureElement`, `columns` and `onChange` as in [the example](#measure-in-the-browser). The observer reads horizontal border spacing automatically. `keepWidest` defaults to `false`.
+
+To pad a row's edges, mark the edge cells in your table with `data-pleat-edge-start` and `data-pleat-edge-end`, and render a sample table next to `measureElement` with the same styles: `<table data-pleat-edge-probe>` holding a header row and a body row, each with a plain cell, a `data-pleat-edge-start` cell and a `data-pleat-edge-end` cell. The observer takes the edge padding beyond the least padded column cell in `measureElement`, so a column that moves to the edge always fits. Widen the edge columns by `layout.edgeInsets`.
 
 | Method | Behavior |
 | --- | --- |
@@ -132,5 +135,6 @@ Pass `container`, `measureElement`, `columns` and `onChange` as in [the example]
 | `columns` | `readonly MeasuredColumn[]` | Measured columns, in input order. Use them to try another width without the DOM. |
 | `columnWidths` | `Record<string, number>` | Pixel widths of pinned, required and optional columns, including folded ones. |
 | `expanderWidth` | `number` | Width of the expand button column. |
+| `edgeInsets` | `{ start: number; end: number }` | Extra width the cells at each edge take. Add it to the first and last column. |
 
-`INITIAL_LAYOUT` is an unmeasured `table` with no columns and zero expander width. Treat layouts as immutable. `isSameLayout(a, b)` compares placement, measured column properties and expander width. It ignores renderer callbacks and row data.
+`INITIAL_LAYOUT` is an unmeasured `table` with no columns and zero expander width. Treat layouts as immutable. `isSameLayout(a, b)` compares placement, measured column properties, expander width and edge insets. It ignores renderer callbacks and row data.

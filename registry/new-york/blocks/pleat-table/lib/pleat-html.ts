@@ -5,7 +5,7 @@ import {
   navigationRow,
   shouldToggleRow,
 } from "./pleat-interactions"
-import { observePleatLayout } from "./pleat-dom"
+import { EDGE_END_ATTRIBUTE, EDGE_PROBE_ATTRIBUTE, EDGE_START_ATTRIBUTE, observePleatLayout } from "./pleat-dom"
 import { INITIAL_LAYOUT, partitionPleatColumns, type PleatColumn, type PleatLayout } from "./pleat-layout"
 
 export type PleatHtmlLabels = {
@@ -267,11 +267,77 @@ function anonymous<T extends HTMLElement>(node: T) {
     copy.removeAttribute("form")
     copy.removeAttribute("data-pleat")
   }
+  node.removeAttribute(EDGE_START_ATTRIBUTE)
+  node.removeAttribute(EDGE_END_ATTRIBUTE)
   return node
+}
+
+function clearEdges(cells: Iterable<Element>) {
+  for (const cell of cells) {
+    cell.removeAttribute(EDGE_START_ATTRIBUTE)
+    cell.removeAttribute(EDGE_END_ATTRIBUTE)
+  }
+}
+
+// Folded cells and cells hidden by responsive classes take no place in the row. A cell's own
+// display stays readable while the whole table is hidden, unlike its layout box.
+const isShownCell = (cell: HTMLTableCellElement) => !cell.hidden && getComputedStyle(cell).display !== "none"
+
+function markRowEdges(tr: HTMLTableRowElement, shown: readonly HTMLTableCellElement[]) {
+  clearEdges(tr.cells)
+  shown.at(0)?.setAttribute(EDGE_START_ATTRIBUTE, "")
+  shown.at(-1)?.setAttribute(EDGE_END_ATTRIBUTE, "")
+}
+
+// A header cell spanning rows takes the edge in the rows below it too.
+function markHeaderEdges(head: HTMLTableSectionElement) {
+  let spans: { from: number; to: number; rows: number }[] = []
+  const placedRows = [...head.rows].map((tr) => {
+    clearEdges(tr.cells)
+    const placed: { cell: HTMLTableCellElement; from: number; to: number }[] = []
+    let column = 0
+    for (const cell of [...tr.cells].filter(isShownCell)) {
+      for (let span = spans.find((s) => column >= s.from && column < s.to); span; ) {
+        column = span.to
+        span = spans.find((s) => column >= s.from && column < s.to)
+      }
+      placed.push({ cell, from: column, to: column + cell.colSpan })
+      if (cell.rowSpan > 1) spans.push({ from: column, to: column + cell.colSpan, rows: cell.rowSpan })
+      column += cell.colSpan
+    }
+    spans = spans.map((span) => ({ ...span, rows: span.rows - 1 })).filter((span) => span.rows > 0)
+    return placed
+  })
+  const width = Math.max(0, ...placedRows.flatMap((placed) => placed.map(({ to }) => to)))
+  for (const { cell, from, to } of placedRows.flat()) {
+    if (from === 0) cell.setAttribute(EDGE_START_ATTRIBUTE, "")
+    if (to === width) cell.setAttribute(EDGE_END_ATTRIBUTE, "")
+  }
 }
 
 function shallowCopy<T extends HTMLElement>(node: T) {
   return anonymous(node.cloneNode(false) as T)
+}
+
+// Sample cells styled like the table's, so the layout learns how much extra space edge cells take.
+function edgeProbe(table: HTMLTableElement) {
+  const probe = shallowCopy(table)
+  probe.setAttribute(EDGE_PROBE_ATTRIBUTE, "")
+  probe.style.setProperty("width", "max-content")
+  for (const [section, tag] of [
+    [element("thead"), "th"],
+    [element("tbody"), "td"],
+  ] as const) {
+    const start = element(tag)
+    const end = element(tag)
+    start.setAttribute(EDGE_START_ATTRIBUTE, "")
+    end.setAttribute(EDGE_END_ATTRIBUTE, "")
+    const tr = element("tr")
+    tr.append(element(tag), start, end)
+    section.append(tr)
+    probe.append(section)
+  }
+  return probe
 }
 
 // A caption must stay the table's first child.
@@ -581,7 +647,44 @@ function enhance({ container, table, head, headerRow, options }: Mount): PleatHt
     if (open) expanded.add(row.element)
     else expanded.delete(row.element)
     keepingFocus(table, () => renderRow(row, partitionPleatColumns({ columns, layout })))
+    markBodyRowEdges(row)
   }
+
+  // Run after rendering, so reading which cells are shown lays out the table once.
+  // Body cells follow their column's header, so only header cells need a style read.
+  let columnHiddenByStyle: boolean[] = []
+  const readColumnHiddenByStyle = () => headerCells.map((cell) => !cell.hidden && !isShownCell(cell))
+
+  function markCellsEdges(row: RowCells) {
+    const shown = row.cells.filter((cell, index) => !cell.hidden && !columnHiddenByStyle[index])
+    markRowEdges(row.element, row.expandCell.hidden ? shown : [...shown, row.expandCell])
+  }
+
+  function markBodyRowEdges(row: Row) {
+    markCellsEdges(row)
+    if (row.detailsRow.isConnected) markRowEdges(row.detailsRow, [...row.detailsRow.cells])
+  }
+
+  function markEdges() {
+    columnHiddenByStyle = readColumnHiddenByStyle()
+    markHeaderEdges(head)
+    for (const row of rows) markBodyRowEdges(row)
+    for (const footer of footers) markCellsEdges(footer)
+    const messageRows = [...table.tBodies, ...(table.tFoot ? [table.tFoot] : [])].flatMap((section) =>
+      [...section.rows].filter(isMessageRow)
+    )
+    for (const tr of messageRows)
+      markRowEdges(
+        tr,
+        [...tr.cells].filter((cell) => !cell.hidden)
+      )
+  }
+
+  // A responsive class can hide an edge column without changing the layout.
+  const headerResizes = new ResizeObserver(() => {
+    const next = readColumnHiddenByStyle()
+    if (next.some((hidden, index) => hidden !== columnHiddenByStyle[index])) markEdges()
+  })
 
   // Cancelable, so a page can keep rows open or closed itself and call setExpanded.
   function toggle(row: Row) {
@@ -772,16 +875,20 @@ function enhance({ container, table, head, headerRow, options }: Mount): PleatHt
 
   function renderColgroup(groups: Groups) {
     if (layout === INITIAL_LAYOUT) return
+    const cellCount = groups.visible.length + (groups.hasExpanderColumn ? 1 : 0)
+    const { edgeInsets } = layout
+    const colWidth = (width: number, index: number) =>
+      `${width + (index === 0 ? edgeInsets.start : 0) + (index === cellCount - 1 ? edgeInsets.end : 0)}px`
     colgroup.replaceChildren(
-      ...groups.visible.map((column) => {
+      ...groups.visible.map((column, index) => {
         const col = element("col")
-        if (column.role !== "title") col.style.width = `${layout.columnWidths[column.id]}px`
+        if (column.role !== "title") col.style.width = colWidth(layout.columnWidths[column.id] ?? 0, index)
         return col
       })
     )
     if (groups.hasExpanderColumn) {
       const col = element("col")
-      col.style.width = `${layout.expanderWidth}px`
+      col.style.width = colWidth(layout.expanderWidth, cellCount - 1)
       colgroup.append(col)
     }
     if (colgroup.parentElement !== table || colgroup.previousElementSibling !== table.caption) {
@@ -811,6 +918,7 @@ function enhance({ container, table, head, headerRow, options }: Mount): PleatHt
       for (const row of rows) renderRow(row, groups)
       for (const footer of footers) renderCells(footer, groups)
     })
+    markEdges()
   }
 
   function onLayout(next: PleatLayout) {
@@ -823,7 +931,7 @@ function enhance({ container, table, head, headerRow, options }: Mount): PleatHt
   // Keep the table's own inline styles, like border-spacing, so the copy measures the same.
   measureTable.style.setProperty("width", "max-content")
   measureTable.style.setProperty("table-layout", "auto")
-  measureFieldset.append(measureTable)
+  measureFieldset.append(measureTable, edgeProbe(table))
 
   const measuredColumns = columns.filter((column) => column.role !== "details")
 
@@ -873,6 +981,7 @@ function enhance({ container, table, head, headerRow, options }: Mount): PleatHt
   // A detached row may be reinserted later. Give it back the same markup as on destroy.
   function releaseCells(row: RowCells) {
     row.expandCell.remove()
+    clearEdges(row.cells)
     unlabelColumnCells(row.cells)
     for (const cell of row.cells) {
       restoreVisibility(cell)
@@ -894,6 +1003,7 @@ function enhance({ container, table, head, headerRow, options }: Mount): PleatHt
   function releaseHeaders() {
     for (const row of extraHeaders) releaseCells(row)
     for (const [cell, span] of banners) setColSpan(cell, span)
+    clearEdges(banners.keys())
     banners.clear()
   }
 
@@ -932,6 +1042,9 @@ function enhance({ container, table, head, headerRow, options }: Mount): PleatHt
 
   function restoreMarkup() {
     releaseHeaders()
+    for (const section of [head, ...table.tBodies, ...(table.tFoot ? [table.tFoot] : [])]) {
+      for (const tr of section.rows) clearEdges(tr.cells)
+    }
     for (const row of rows) releaseRow(row)
     for (const footer of footers) releaseCells(footer)
     stackedHeader.remove()
@@ -971,6 +1084,7 @@ function enhance({ container, table, head, headerRow, options }: Mount): PleatHt
   table.addEventListener("click", onRowClick)
   table.addEventListener("keydown", onKeyDown)
   observeRows()
+  for (const cell of headerCells) headerResizes.observe(cell)
 
   function adoptCellEdits(row: Row) {
     for (const { home, node, marker } of row.holders) {
@@ -1031,6 +1145,7 @@ function enhance({ container, table, head, headerRow, options }: Mount): PleatHt
       destroyed = true
       observer.disconnect()
       mutations.disconnect()
+      headerResizes.disconnect()
       table.removeEventListener("click", onRowClick)
       table.removeEventListener("keydown", onKeyDown)
       restoreMarkup()

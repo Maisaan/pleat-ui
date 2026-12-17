@@ -17,7 +17,10 @@ export type PleatLayout = {
   hiddenColumnIds: string[]
   columnWidths: Record<string, number>
   expanderWidth: number
+  edgeInsets: EdgeInsets
 }
+
+export type EdgeInsets = { start: number; end: number }
 
 export type PleatLayoutInput = {
   availableWidth: number
@@ -25,7 +28,10 @@ export type PleatLayoutInput = {
   titleMinWidth?: number
   expanderWidth: number
   columnGap?: number
+  edgeInsets?: EdgeInsets
 }
+
+const NO_INSETS: EdgeInsets = { start: 0, end: 0 }
 
 export const INITIAL_LAYOUT: PleatLayout = {
   kind: "table",
@@ -33,6 +39,7 @@ export const INITIAL_LAYOUT: PleatLayout = {
   hiddenColumnIds: [],
   columnWidths: {},
   expanderWidth: 0,
+  edgeInsets: NO_INSETS,
 }
 
 // Wider than a classic scrollbar, so a layout change that toggles the page scrollbar can't flip back.
@@ -71,7 +78,7 @@ function levelOf(layout: PleatLayout, optional: MeasuredColumn[]) {
 }
 
 export function computePleatLayout(
-  { availableWidth, columns, titleMinWidth, expanderWidth, columnGap = 0 }: PleatLayoutInput,
+  { availableWidth, columns, titleMinWidth, expanderWidth, columnGap = 0, edgeInsets = NO_INSETS }: PleatLayoutInput,
   current: PleatLayout = INITIAL_LAYOUT
 ): PleatLayout {
   const widths = new Map<string, number>()
@@ -103,11 +110,13 @@ export function computePleatLayout(
   optional.sort((a, b) => (a.priority ?? Infinity) - (b.priority ?? Infinity))
   // Separated borders add a gap before every column and one after the last.
   const spacedExpanderWidth = expanderWidth + columnGap
+  // Whatever columns are shown, one cell sits at each edge and takes that edge's inset.
+  const edgeWidth = columnGap + edgeInsets.start + edgeInsets.end
   // A details column keeps the expander shown even when every optional column fits.
   const fitsAt = (width: number) =>
     hasDetailsColumn
-      ? widestLevelThatFits(width - columnGap, alwaysShownWidth + spacedExpanderWidth, optional, 0)
-      : widestLevelThatFits(width - columnGap, alwaysShownWidth, optional, spacedExpanderWidth)
+      ? widestLevelThatFits(width - edgeWidth, alwaysShownWidth + spacedExpanderWidth, optional, 0)
+      : widestLevelThatFits(width - edgeWidth, alwaysShownWidth, optional, spacedExpanderWidth)
 
   const currentLevel = levelOf(current, optional)
   const strictLevel = fitsAt(availableWidth)
@@ -115,7 +124,7 @@ export function computePleatLayout(
     strictLevel <= currentLevel ? strictLevel : Math.max(currentLevel, fitsAt(availableWidth - UPGRADE_SLACK))
 
   if (level === optional.length) {
-    return { kind: "table", hiddenColumnIds: [], columns, columnWidths, expanderWidth }
+    return { kind: "table", hiddenColumnIds: [], columns, columnWidths, expanderWidth, edgeInsets }
   }
   return {
     kind: level === STACKED_LEVEL ? "stacked" : "collapsed",
@@ -123,6 +132,7 @@ export function computePleatLayout(
     columns,
     columnWidths,
     expanderWidth,
+    edgeInsets,
   }
 }
 
@@ -130,6 +140,8 @@ export function isSameLayout(a: PleatLayout, b: PleatLayout) {
   return (
     a.kind === b.kind &&
     a.expanderWidth === b.expanderWidth &&
+    a.edgeInsets.start === b.edgeInsets.start &&
+    a.edgeInsets.end === b.edgeInsets.end &&
     a.hiddenColumnIds.length === b.hiddenColumnIds.length &&
     a.hiddenColumnIds.every((id, index) => id === b.hiddenColumnIds[index]) &&
     a.columns.length === b.columns.length &&

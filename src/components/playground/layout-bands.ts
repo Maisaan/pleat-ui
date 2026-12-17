@@ -12,9 +12,9 @@ export type LayoutBand = {
 }
 
 const layoutAtWidth =
-  ({ columns, expanderWidth }: PleatLayout) =>
+  ({ columns, expanderWidth, edgeInsets }: PleatLayout) =>
   (availableWidth: number) =>
-    computePleatLayout({ columns, expanderWidth, availableWidth })
+    computePleatLayout({ columns, expanderWidth, edgeInsets, availableWidth })
 
 export function fullTableWidth(layout: PleatLayout, upperBound: number) {
   const layoutAt = layoutAtWidth(layout)

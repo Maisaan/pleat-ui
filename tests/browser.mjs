@@ -130,6 +130,90 @@ test("the phone demo scales the table so every layout is reachable", async (t) =
   assert.deepEqual(errors, [])
 })
 
+test("edge cells take their own padding, whichever columns fold", async (t) => {
+  const { page, errors } = await openFixture(t, "tests/edges.tsx", {
+    viewport: { width: 1200, height: 800 },
+    styles: true,
+    beforeMount: (page) =>
+      page.addStyleTag({
+        content:
+          ".padded-edges [data-pleat-edge-start] { padding-inline-start: 32px } .padded-edges [data-pleat-edge-end] { padding-inline-end: 32px }",
+      }),
+  })
+  const table = page.locator("#edges")
+  await page.waitForFunction(() => document.querySelector("#edges colgroup"))
+  const setWidth = (width) =>
+    page.evaluate(async (width) => {
+      document.querySelector("#frame").style.width = `${width}px`
+      for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame)
+    }, width)
+  const edgesByRow = () =>
+    table
+      .locator("[data-slot=table-container] tr")
+      .evaluateAll((rows) =>
+        rows.map((row) =>
+          [...row.cells].map((cell) =>
+            [
+              cell.dataset.pleatColumn ?? cell.dataset.slot,
+              cell.hasAttribute("data-pleat-edge-start") ? "start" : "",
+              cell.hasAttribute("data-pleat-edge-end") ? "end" : "",
+            ]
+              .filter(Boolean)
+              .join(" ")
+          )
+        )
+      )
+  const overflowing = () =>
+    table
+      .locator("[data-slot=table-container] :is(th, td):not([data-pleat-column=name])")
+      .evaluateAll((cells) =>
+        cells.filter((cell) => cell.scrollWidth > cell.clientWidth + 1).map((cell) => cell.dataset.pleatColumn)
+      )
+
+  await setWidth(900)
+  assert.equal(await table.getAttribute("data-layout"), "table")
+  assert.deepEqual((await edgesByRow())[0], ["type start", "name", "email", "role", "actions end"])
+  assert.deepEqual(await overflowing(), [])
+
+  await setWidth(560)
+  assert.equal(await table.getAttribute("data-layout"), "collapsed")
+  const [header, row] = await edgesByRow()
+  assert.equal(header.at(0), "name start", "the title takes the start edge once the first column folds")
+  assert.equal(header.at(-1), "table-head end", "the expander takes the end edge")
+  assert.deepEqual(row.filter((cell) => /start|end/.test(cell)).length, 2)
+  assert.deepEqual(await overflowing(), [])
+  const expanderGap = await table
+    .locator("tbody td[data-pleat-expander]")
+    .first()
+    .evaluate((cell) => cell.getBoundingClientRect().right - cell.querySelector("button").getBoundingClientRect().right)
+  assert.ok(expanderGap >= 32 - 0.5, `the expand button keeps the full end padding, got ${expanderGap}`)
+  await table.getByRole("button", { name: "Show details" }).first().click()
+  const details = table.locator('[data-slot="pleat-table-details"] > td')
+  assert.equal(await details.count(), 1)
+  assert.equal(
+    await details.evaluate(
+      (cell) => cell.hasAttribute("data-pleat-edge-start") && cell.hasAttribute("data-pleat-edge-end")
+    ),
+    true
+  )
+  const [titleText, detailsText] = await Promise.all([
+    table
+      .locator('tbody td[data-pleat-column="name"]')
+      .first()
+      .evaluate((cell) => cell.getBoundingClientRect().left + parseFloat(getComputedStyle(cell).paddingInlineStart)),
+    table
+      .locator('[data-slot="pleat-table-details"] dt')
+      .first()
+      .evaluate((node) => node.getBoundingClientRect().left),
+  ])
+  assert.ok(Math.abs(titleText - detailsText) < 1, "details line up with the title")
+
+  await setWidth(300)
+  assert.equal(await table.getAttribute("data-layout"), "stacked")
+  assert.deepEqual((await edgesByRow())[0], ["name start end"])
+  assert.deepEqual(errors, [])
+})
+
 async function openFixture(t, entry, { viewport, styles = false, beforeMount } = {}) {
   const { build } = await import("vite")
   const [bundle] = await build({
@@ -216,7 +300,8 @@ test("PleatTable measures only the shown page and keeps the widest width until t
     })
   const ownerWidth = () =>
     page.evaluate(() => parseFloat(document.querySelectorAll("#paged colgroup col")[1].style.width))
-  const measuredRows = () => page.locator("#paged [data-slot=pleat-measure] tbody tr").count()
+  const measuredRows = () =>
+    page.locator("#paged [data-slot=pleat-measure] table:not([data-pleat-edge-probe]) tbody tr").count()
   const act = async (run) => {
     await page.evaluate(run)
     await settle()

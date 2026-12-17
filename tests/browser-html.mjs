@@ -560,6 +560,104 @@ test("without start columns, first-child padding lines the details up with the t
   assert.deepEqual(errors, [])
 })
 
+test("edge cells take their own padding, whichever cells are shown", async (t) => {
+  const { page, errors } = await open(t)
+  const warnings = []
+  page.on("console", (message) => message.type() === "warning" && warnings.push(message.text()))
+  await page.evaluate(async () => {
+    document.head.insertAdjacentHTML(
+      "beforeend",
+      "<style>#container [data-pleat-edge-start] { padding-inline-start: 32px } #container [data-pleat-edge-end] { padding-inline-end: 32px }</style>"
+    )
+    window.pleat.resetWidths()
+    await window.settle()
+  })
+  const edgesByRow = () =>
+    page
+      .locator("#container > table tr")
+      .evaluateAll((rows) =>
+        rows.map((row) =>
+          [...row.cells]
+            .filter((cell) => cell.hasAttribute("data-pleat-edge-start") || cell.hasAttribute("data-pleat-edge-end"))
+            .map((cell) =>
+              [
+                cell.dataset.pleatColumn ?? cell.dataset.slot ?? "details",
+                cell.hasAttribute("data-pleat-edge-start") ? "start" : "",
+                cell.hasAttribute("data-pleat-edge-end") ? "end" : "",
+              ]
+                .filter(Boolean)
+                .join(" ")
+            )
+        )
+      )
+  const overflowing = () =>
+    page
+      // The select column has a fixed width narrower than its header text.
+      .locator(
+        "#container > table :is(th, td):not([hidden]):not([data-pleat-column=title], [data-pleat-column=select])"
+      )
+      .evaluateAll((cells) =>
+        cells.filter((cell) => cell.scrollWidth > cell.clientWidth + 1).map((cell) => cell.dataset.pleatColumn)
+      )
+
+  await setWidth(page, 1100)
+  assert.equal(await page.locator("#container").getAttribute("data-layout"), "table")
+  assert.deepEqual((await edgesByRow())[0], ["select start", "actions end"])
+  assert.deepEqual(await overflowing(), [])
+
+  await setWidth(page, 520)
+  assert.equal(await page.locator("#container").getAttribute("data-layout"), "collapsed")
+  assert.deepEqual((await edgesByRow())[0], ["select start", "pleat-table-expander end"])
+  await firstRow(page).getByRole("button", { name: "Show details" }).click()
+  const [, body, details] = await edgesByRow()
+  assert.deepEqual(body, ["select start", "pleat-table-expander end"])
+  assert.deepEqual(details, ["details start", "details end"])
+  assert.deepEqual(await overflowing(), [])
+
+  const expanderGap = await firstRow(page)
+    .locator("td[data-pleat-expander]")
+    .evaluate((cell) => cell.getBoundingClientRect().right - cell.querySelector("button").getBoundingClientRect().right)
+  assert.ok(expanderGap >= 32 - 0.5, `the expand button keeps the full end padding, got ${expanderGap}`)
+
+  await page.evaluate(async () => {
+    document.head.insertAdjacentHTML(
+      "beforeend",
+      "<style>.no-select [data-pleat-column=select] { display: none }</style>"
+    )
+    document.querySelector("#container").classList.add("no-select")
+    await window.settle()
+  })
+  assert.deepEqual(
+    (await edgesByRow())[0],
+    ["title start", "pleat-table-expander end"],
+    "a column hidden by CSS gives up its edge"
+  )
+  await page.evaluate(() => document.querySelector("#container").classList.remove("no-select"))
+
+  await page.evaluate(async () => {
+    const container = document.querySelector("#container")
+    container.parentElement.style.display = "none"
+    const original = new DOMParser().parseFromString(window.original, "text/html")
+    container.querySelector("tbody").append(original.querySelector("tbody tr"))
+    await window.settle()
+  })
+  assert.deepEqual(
+    (await edgesByRow()).at(-1),
+    ["select start", "pleat-table-expander end"],
+    "rows added while the table is hidden get edges"
+  )
+  await page.evaluate(async () => {
+    document.querySelector("#container").parentElement.style.display = ""
+    await window.settle()
+  })
+
+  await setWidth(page, 200)
+  assert.equal(await page.locator("#container").getAttribute("data-layout"), "stacked")
+  assert.deepEqual((await edgesByRow())[0], ["select start", "title end"])
+  assert.deepEqual(errors, [])
+  assert.deepEqual(warnings, [])
+})
+
 test("pages can open rows themselves, veto toggles and render rows open on the server", async (t) => {
   const { page, errors } = await open(t)
   const result = await page.evaluate(async () => {
@@ -736,7 +834,14 @@ test("one script tag mounts unmarked tables with sensible defaults", async (t) =
   assert.ok(expected.length > 0)
   assert.deepEqual(await page.locator('#bare [data-slot="pleat-table-details"] dt').allInnerTexts(), expected)
 
-  assert.equal(await page.locator("#empty tbody td").innerText(), "No issues found")
+  assert.equal(await page.locator("#empty > table tbody td").innerText(), "No issues found")
+  assert.equal(
+    await page
+      .locator("#empty > table tbody td")
+      .evaluate((cell) => cell.hasAttribute("data-pleat-edge-start") && cell.hasAttribute("data-pleat-edge-end")),
+    true,
+    "a message row spans both edges"
+  )
   assert.equal(await page.locator('#empty > table [data-slot="pleat-table-expand"]').count(), 0)
   assert.deepEqual(errors, [])
 })

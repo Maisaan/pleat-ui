@@ -85,9 +85,9 @@ Pass `pleatTableFeatures` directly for basic tables. For extra features, spread 
 - Pleat renders one header row. Don't rely on header groups.
 - Right-align number columns with `meta: { align: "end" }` (`align: "end"` on a `PleatTableView` column).
 - Row clicks toggle details. For navigation, put a link in the title cell. Don't add `onClick` to rows.
-- Restyle rows with `rowClassName` before editing the Pleat files. Put width-changing styles (padding, font size) on the table's `className`, `td`/`th`, `[data-pleat-column]` or `[data-pleat-expander]`, never on `[data-slot="table"]`: the hidden measuring copy must match. Pad the outer edge with `tr > :first-child` so the details row lines up with the title.
+- Restyle rows with `rowClassName` before editing the Pleat files. Put width-changing styles (padding, font size) on the table's `className`, `td`/`th`, `[data-pleat-column]` or `[data-pleat-expander]`, never on `[data-slot="table"]`: the hidden measuring copy must match. Pad the outer edges with `[data-pleat-edge-start]` and `[data-pleat-edge-end]`, never `:first-child`/`:last-child` or a column ID: Pleat reserves the inset for whichever cell is at the edge.
 - For a compact card on phones (each required field on its own line, label left, value right), set `fieldLayout="rows"` instead of editing the Pleat files. It applies to expanded details too.
-- In tests, find rows with role queries or `tbody [data-slot="table-row"]`. A plain `tbody tr` also matches the hidden measuring copy.
+- In tests, find rows with role queries or `tbody [data-slot="table-row"]`. A plain `tbody tr` also matches the hidden measuring copy and its edge probe.
 - Don't add horizontal scrolling or `overflow-x-auto` wrappers around a Pleat table. Folding replaces it.
 - Pleat measures auto-sized columns on the current page and keeps each column's widest width until the data changes, so sorting and paging never shrink columns. Set `meta.width` when a column must never widen.
 

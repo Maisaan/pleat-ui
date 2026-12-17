@@ -61,6 +61,20 @@ test("separated borders add a gap per shown column plus one at the end", () => {
   )
 })
 
+test("edge insets count once, whichever columns sit at the edges", () => {
+  const input = { columns, expanderWidth: 40, edgeInsets: { start: 24, end: 16 } }
+  // 430 of columns + 40 of insets.
+  assert.equal(computePleatLayout({ ...input, availableWidth: 470 }).kind, "table")
+  const folded = computePleatLayout({ ...input, availableWidth: 469 })
+  assert.deepEqual(folded.hiddenColumnIds, ["team"])
+  assert.deepEqual(folded.edgeInsets, { start: 24, end: 16 })
+  assert.deepEqual(
+    folded.columnWidths,
+    computePleatLayout({ columns, expanderWidth: 40, availableWidth: 1000 }).columnWidths,
+    "insets never change a column's measured width"
+  )
+})
+
 test("a details column never takes table width but keeps the expander in every layout", () => {
   const withNotes = [...columns, { id: "notes", role: "details", width: 900 }]
   const input = { columns: withNotes, expanderWidth: 40 }
@@ -137,9 +151,10 @@ test("the DOM adapter measures immediately, responds to resize and data changes,
       return this.ownerDocument
     },
     offsetWidth: 200,
+    parentElement: null,
+    // The one-time style check finds no copy cell here and skips.
+    querySelectorAll: () => [],
     querySelector(selector) {
-      // The one-time style check finds no copy cell here and skips.
-      if (selector === "th[data-pleat-column]" || selector === "td[data-pleat-column]") return null
       reads++
       assert.ok(selector in widths)
       return { width: widths[selector], offsetWidth: Math.round(widths[selector]) }
@@ -248,6 +263,8 @@ test("DOM updates report changed placement without retaining render callbacks", 
         return this.ownerDocument
       },
       offsetWidth: 40,
+      parentElement: null,
+      querySelectorAll: () => [],
       querySelector: () => null,
     },
     columns: [pin, title],

@@ -85,7 +85,7 @@ A row in the state opens when it has details to show. A row with nothing folded 
 <PleatTable table={table} rowClassName="[&>tr:last-child>td]:border-b-0 border-t-2 border-background" />
 ```
 
-- Pad the table's edges with `[&_tr>*:first-child]:ps-6`, not the title column's ID. The details row's cell is a first child too, so open rows line up with the title.
+- Pad the table's outer edges with `[&_[data-pleat-edge-start]]:ps-6 [&_[data-pleat-edge-end]]:pe-6`. Pleat marks whichever cells sit at each edge, including the expander and the details row, and reserves the extra width. Positional selectors like `:first-child`, or a column's ID, put the padding on a different column in the hidden copy, so cells overflow when that column folds.
 - Each row is its own `<tbody>`, so stripe rows with `[&_tbody:nth-of-type(even)]:bg-muted/30` on `className`, not `tr:nth-child`.
 - Columns keep their widest width until the data changes. After a change that makes cells narrower, like a density switch, give `PleatTable` a new `key` so it measures again.
 - `fieldLayout="rows"` shows facts and details one per line, label at the start and value at the end, like a compact card. By default, facts wrap side by side and details form a grid of up to two columns.
@@ -112,6 +112,7 @@ To target a column, a state or a part, use these attributes:
 | `[data-slot="pleat-table-fact-label"]` | A fact's label. |
 | `[data-slot="pleat-table-row-actions"]` | End-pinned cells and the expand button in stacked rows. |
 | `[data-pleat-expander]` | The expand column's header and cells. |
+| `[data-pleat-edge-start]`, `[data-pleat-edge-end]` | The cells at a row's start and end edges. One cell can have both. |
 | `[data-slot="pleat-table-row-group"]` | The `<tbody>` that holds a row and its details. Has `data-expanded` and `data-state="selected"`. |
 | `[data-slot="pleat-table-selection-bar"]` | The bulk actions bar over the headers. |
 

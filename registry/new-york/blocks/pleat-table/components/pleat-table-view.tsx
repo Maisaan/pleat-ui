@@ -14,6 +14,11 @@ import {
   navigationRow,
   shouldToggleRow,
 } from "@/registry/new-york/blocks/pleat-table/lib/pleat-interactions"
+import {
+  EDGE_END_ATTRIBUTE,
+  EDGE_PROBE_ATTRIBUTE,
+  EDGE_START_ATTRIBUTE,
+} from "@/registry/new-york/blocks/pleat-table/lib/pleat-dom"
 import { mirrorStyles } from "@/registry/new-york/blocks/pleat-table/lib/pleat-styles"
 import { usePleatLayout } from "@/registry/new-york/blocks/pleat-table/hooks/use-pleat-layout"
 import {
@@ -52,6 +57,13 @@ type ViewProps<T> = Omit<React.ComponentProps<"div">, "children"> & {
 }
 
 type RowIdentity<T> = { getRowId: (row: T) => string }
+
+function edgeAttributes(index: number, cellCount: number) {
+  return {
+    [EDGE_START_ATTRIBUTE]: index === 0 ? "" : undefined,
+    [EDGE_END_ATTRIBUTE]: index === cellCount - 1 ? "" : undefined,
+  }
+}
 
 export type PleatTableViewProps<T> = ViewProps<T> & RowIdentity<T>
 
@@ -240,6 +252,22 @@ function PleatTableMeasure<T>({
                   data.map((row) => <MemoMeasureRow key={getRowId(row)} row={row} columns={columns} />)}
               </tbody>
             </table>
+            <table {...{ [EDGE_PROBE_ATTRIBUTE]: "" }} className="w-max text-sm">
+              <thead>
+                <tr>
+                  <TableHead />
+                  <TableHead {...edgeAttributes(0, 2)} />
+                  <TableHead {...edgeAttributes(1, 2)} />
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <TableCell />
+                  <TableCell {...edgeAttributes(0, 2)} />
+                  <TableCell {...edgeAttributes(1, 2)} />
+                </tr>
+              </tbody>
+            </table>
           </fieldset>,
           root
         )}
@@ -295,7 +323,13 @@ function PleatTableBody<T>({
   const { visible, startColumns, actions, hasExpanderColumn } = groups
   const titleColumn = columns.find((column) => column.role === "title")
   const restColumnCount = visible.length - startColumns.length + (hasExpanderColumn ? 1 : 0)
-  const startColumnsWidth = startColumns.reduce((sum, column) => sum + (layout.columnWidths[column.id] ?? 0), 0)
+  const rowCellCount = visible.length + (hasExpanderColumn ? 1 : 0)
+  const { edgeInsets } = layout
+  const startColumnsWidth =
+    startColumns.reduce((sum, column) => sum + (layout.columnWidths[column.id] ?? 0), 0) +
+    (startColumns.length ? edgeInsets.start : 0)
+  const colWidth = (width: number, index: number) =>
+    width + (index === 0 ? edgeInsets.start : 0) + (index === rowCellCount - 1 ? edgeInsets.end : 0)
   const selectedCount = selection?.count ?? 0
   const selectionActions = selection?.actions
   const showsSelectionBar = selectionActions !== undefined && selectedCount > 0
@@ -374,13 +408,15 @@ function PleatTableBody<T>({
       >
         {isMeasured && (
           <colgroup>
-            {visible.map((column) => (
+            {visible.map((column, index) => (
               <col
                 key={column.id}
-                style={column === titleColumn ? undefined : { width: layout.columnWidths[column.id] }}
+                style={
+                  column === titleColumn ? undefined : { width: colWidth(layout.columnWidths[column.id] ?? 0, index) }
+                }
               />
             ))}
-            {hasExpanderColumn && <col style={{ width: layout.expanderWidth }} />}
+            {hasExpanderColumn && <col style={{ width: colWidth(layout.expanderWidth, rowCellCount - 1) }} />}
           </colgroup>
         )}
         <TableHeader ref={headerRef}>
@@ -388,12 +424,17 @@ function PleatTableBody<T>({
           <TableRow className="relative">
             {isStacked ? (
               <>
-                {startColumns.map((column) => (
-                  <TableHead key={column.id} data-pleat-column={column.id}>
+                {startColumns.map((column, index) => (
+                  <TableHead key={column.id} data-pleat-column={column.id} {...edgeAttributes(index, rowCellCount)}>
                     {column.header}
                   </TableHead>
                 ))}
-                <TableHead colSpan={restColumnCount} aria-label={titleLabel} data-pleat-column={titleColumn?.id}>
+                <TableHead
+                  colSpan={restColumnCount}
+                  aria-label={titleLabel}
+                  data-pleat-column={titleColumn?.id}
+                  {...edgeAttributes(startColumns.length, startColumns.length + 1)}
+                >
                   {selectionBar || (
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate">{titleLabel}</span>
@@ -416,6 +457,7 @@ function PleatTableBody<T>({
                     <TableHead
                       key={column.id}
                       data-pleat-column={column.id}
+                      {...edgeAttributes(index, rowCellCount)}
                       aria-sort={column.ariaSort}
                       aria-label={isCovered ? label : undefined}
                       className={cn(
@@ -434,8 +476,12 @@ function PleatTableBody<T>({
                         ))}
                       {index === 0 && selectionBar && (
                         <div
-                          className="absolute inset-y-0 end-0 flex items-center px-2"
-                          style={{ insetInlineStart: startColumnsWidth }}
+                          className="absolute inset-y-0 end-0 flex items-center"
+                          style={{
+                            insetInlineStart: startColumnsWidth,
+                            paddingInlineStart: `calc(0.5rem + ${startColumns.length ? 0 : edgeInsets.start}px)`,
+                            paddingInlineEnd: `calc(0.5rem + ${edgeInsets.end}px)`,
+                          }}
                         >
                           {selectionBar}
                         </div>
@@ -444,7 +490,11 @@ function PleatTableBody<T>({
                   )
                 })}
                 {hasExpanderColumn && (
-                  <TableHead data-pleat-expander className={EXPANDER_CELL_CLASS}>
+                  <TableHead
+                    data-pleat-expander
+                    {...edgeAttributes(rowCellCount - 1, rowCellCount)}
+                    className={EXPANDER_CELL_CLASS}
+                  >
                     <span className="sr-only">Details</span>
                   </TableHead>
                 )}
@@ -506,6 +556,7 @@ function PleatTableRow<T>({
   fieldLayout: FieldLayout
 }) {
   const { visible, startColumns, details, facts, actions, hasExpanderColumn } = groups
+  const cellCount = visible.length + (hasExpanderColumn ? 1 : 0)
   // Always the same element, so switching layouts doesn't remount cell content and drop focus.
   const firstLine = (content: React.ReactNode) => (
     <div className={isStacked ? "flex min-h-(--pleat-first-line) items-center" : "contents"}>{content}</div>
@@ -551,11 +602,12 @@ function PleatTableRow<T>({
             : undefined
         }
       >
-        {visible.map((column) =>
+        {visible.map((column, index) =>
           column.role === "title" ? (
             <TableCell
               key={column.id}
               data-pleat-column={column.id}
+              {...edgeAttributes(index, cellCount)}
               {...{ [CONTROL_GROUP_ATTRIBUTE]: column.id }}
               className={cn("overflow-hidden whitespace-normal [overflow-wrap:anywhere]", isStacked && "align-top")}
             >
@@ -617,6 +669,7 @@ function PleatTableRow<T>({
             <TableCell
               key={column.id}
               data-pleat-column={column.id}
+              {...edgeAttributes(index, cellCount)}
               {...{ [CONTROL_GROUP_ATTRIBUTE]: column.id }}
               className={cn("overflow-hidden", isStacked && "align-top", column.align === "end" && "text-end")}
             >
@@ -628,6 +681,7 @@ function PleatTableRow<T>({
           <TableCell
             {...{ [CONTROL_GROUP_ATTRIBUTE]: EXPANDER_CONTROLS }}
             data-pleat-expander
+            {...edgeAttributes(cellCount - 1, cellCount)}
             className={EXPANDER_CELL_CLASS}
           >
             {expandButton}
@@ -636,8 +690,12 @@ function PleatTableRow<T>({
       </tr>
       {isExpanded && (
         <tr data-slot="pleat-table-details" id={detailsId}>
-          {startColumns.length > 0 && <TableCell colSpan={startColumns.length} />}
-          <TableCell colSpan={restColumnCount} className="pt-1 pb-3 whitespace-normal">
+          {startColumns.length > 0 && <TableCell colSpan={startColumns.length} {...edgeAttributes(0, 2)} />}
+          <TableCell
+            colSpan={restColumnCount}
+            {...edgeAttributes(startColumns.length > 0 ? 1 : 0, startColumns.length > 0 ? 2 : 1)}
+            className="pt-1 pb-3 whitespace-normal"
+          >
             <PleatTableDetails row={row} columns={rowDetails} fieldLayout={fieldLayout} />
           </TableCell>
         </tr>

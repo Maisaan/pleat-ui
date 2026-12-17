@@ -202,6 +202,7 @@ Pleat sets the minimum layout styles inline. Style the rest with these attribute
 | `[data-slot="pleat-table-fact-label"]` | A fact's label. |
 | `[data-slot="pleat-table-row-actions"]` | End-pinned cells and the expand button in stacked rows. |
 | `[data-pleat-expander]` | The expand column's header and cells. |
+| `[data-pleat-edge-start]`, `[data-pleat-edge-end]` | The shown cells at a row's start and end edges. One cell can have both. |
 
 Pleat adds `data-pleat-column` to cells that don't have it, using the header's column ID, and removes it on `destroy()`.
 
@@ -223,7 +224,12 @@ Pleat adds `data-pleat-column` to cells that don't have it, using the header's c
 [data-pleat] [data-slot="pleat-table-expand"] svg { transition: transform 0.15s; }
 ```
 
-**Edge padding.** Pad `tr > :first-child`, not the title column's ID. The details row's cell is a first child too, so open rows line up with the title.
+**Edge padding.** Pad `[data-pleat-edge-start]` and `[data-pleat-edge-end]`, not `:first-child` or a column's ID. Pleat marks the cells actually shown at each edge, including the expander and the details row, and reserves the extra width. Positional selectors put the padding on a different column in the hidden copy, so cells overflow when that column folds.
+
+```css
+[data-pleat] [data-pleat-edge-start] { padding-inline-start: 1.5rem; }
+[data-pleat] [data-pleat-edge-end] { padding-inline-end: 1.5rem; }
+```
 
 **Zebra stripes.** Skip details rows when counting: `tbody > tr:nth-child(even of :not([data-slot="pleat-table-details"]))`.
 
