@@ -38,11 +38,13 @@ initialState: {
 }
 ```
 
-In stacked rows, `start` columns stay beside the title. `end` columns move to the bottom of the row.
+In stacked rows, `start` columns stay beside the title. `end` columns sit at the end of the title's line.
 
 ## Empty values
 
-Row details skip empty strings, empty arrays, `null` and `undefined`.
+Row details skip accessor columns whose value is an empty string, an empty array, `null` or `undefined`. Display columns always show.
+
+With `PleatTableView`, pass `hasValue` on a column to skip it instead.
 
 ## Memoized cells
 

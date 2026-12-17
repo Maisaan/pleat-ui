@@ -62,6 +62,33 @@ function Cards({ children }: { children: React.ReactNode }) {
   )
 }
 
+function elementChildren(node: React.ReactNode) {
+  return React.Children.toArray(node).filter(React.isValidElement<{ children?: React.ReactNode }>)
+}
+
+function headerLabels(tableChildren: React.ReactNode) {
+  const [head] = elementChildren(tableChildren)
+  const [headerRow] = elementChildren(head?.props.children)
+  return elementChildren(headerRow?.props.children).map((cell) => String(cell.props.children))
+}
+
+function DocsTable({ children, ...props }: React.ComponentProps<"table">) {
+  const hasTypeColumn = headerLabels(children)[1] === "Type"
+  return (
+    <div className="overflow-x-auto rounded-lg border">
+      <table
+        className={cn(
+          "w-full text-sm [&_td:first-child]:whitespace-nowrap [&_td:last-child]:min-w-36 [&_td_code]:whitespace-nowrap",
+          hasTypeColumn && "[&_td:nth-child(2)_code]:text-sky-700 dark:[&_td:nth-child(2)_code]:text-sky-300"
+        )}
+        {...props}
+      >
+        {children}
+      </table>
+    </div>
+  )
+}
+
 export const mdxComponents: MDXComponents = {
   h2: (props) => <Heading as="h2" className="mt-6 text-xl first:mt-0" {...props} />,
   h3: (props) => <Heading as="h3" className="mt-2 text-base" {...props} />,
@@ -73,11 +100,7 @@ export const mdxComponents: MDXComponents = {
   blockquote: (props) => (
     <blockquote className="bg-muted/40 text-muted-foreground rounded-lg border px-4 py-3 text-sm leading-relaxed [&_strong]:text-foreground" {...props} />
   ),
-  table: (props) => (
-    <div className="overflow-x-auto rounded-lg border">
-      <table className="w-full min-w-xl text-sm [&_td:nth-child(2)_code]:text-sky-700 dark:[&_td:nth-child(2)_code]:text-sky-300 [&_td:first-child]:whitespace-nowrap" {...props} />
-    </div>
-  ),
+  table: DocsTable,
   th: (props) => <th className="bg-muted/40 text-muted-foreground px-4 py-2.5 text-start text-xs font-medium" {...props} />,
   td: (props) => <td className="text-muted-foreground border-t px-4 py-3 align-top leading-relaxed [&_code]:text-foreground" {...props} />,
   CodeBlock,

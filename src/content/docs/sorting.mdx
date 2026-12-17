@@ -8,8 +8,15 @@ description: Sortable headers that turn into a sort menu when rows stack.
 Add the sorting features. Use `PleatTableSortHeader` as the header of each sortable column.
 
 ```tsx
-import { createSortedRowModel, rowSortingFeature, sortFn_alphanumeric, sortFn_text } from "@tanstack/react-table"
-import { PleatTableSortHeader } from "@/components/pleat-table"
+import {
+  createColumnHelper,
+  createSortedRowModel,
+  rowSortingFeature,
+  sortFn_alphanumeric,
+  sortFn_text,
+  tableFeatures,
+} from "@tanstack/react-table"
+import { PleatTableSortHeader, pleatTableFeatures } from "@/components/pleat-table"
 
 const features = tableFeatures({
   ...pleatTableFeatures,

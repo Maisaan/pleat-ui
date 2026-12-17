@@ -12,8 +12,8 @@ Pleat measures your columns and picks one of three layouts for the available wid
 | Layout | When | Result |
 | --- | --- | --- |
 | `table` | Every column fits. | A normal table. |
-| `collapsed` | Some optional columns don't fit. | They move into row details. Each row gets an expand button. |
-| `stacked` | Required columns don't fit beside the title. | Required fields sit under the title. All optional fields move into details. |
+| `collapsed` | Some optional columns don't fit. | They move into row details. Rows with folded values get an expand button. |
+| `stacked` | Required and pinned columns don't fit beside the title at its `minWidth`. | Required fields sit under the title. All optional fields move into details. |
 
 ## Column roles
 
@@ -37,9 +37,9 @@ Optional columns fold by `priority`. Lower numbers stay visible longer.
 
 | Group | Contains | Shown |
 | --- | --- | --- |
-| Details | Optional columns that don't fit. | When the row opens. Empty values are skipped. |
+| Details | Optional columns that don't fit. | When the row opens. Empty values are skipped (see [Empty values](/docs/columns/#empty-values)). |
 | Facts | Required columns, in stacked rows. | Under the title. |
-| Actions | Columns pinned to the end, in stacked rows. | At the bottom of the row. |
+| Actions | Columns pinned to the end, in stacked rows. | Beside the title, at the end of its first line. |
 
 Columns pinned to the start stay beside the title.
 
