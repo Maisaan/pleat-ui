@@ -233,7 +233,10 @@ test("PleatTable aligns, styles rows and lays out fields as options ask", async 
     await page.evaluate(() => new Promise(requestAnimationFrame))
   }
   assert.equal(await layout(), "collapsed")
-  await table.locator("thead").getByRole("combobox", { name: "Sort by" }).waitFor()
+  const titleHeader = table.getByRole("columnheader", { name: /^Customer/ })
+  await titleHeader.getByRole("combobox", { name: "Sort by" }).waitFor()
+  assert.match(await titleHeader.innerText(), /^Customer/)
+  assert.equal(await table.locator('tbody [data-slot="table-row"] td[data-pleat-expander]').count(), 2)
 
   await setWidth(200)
   await page.locator('#fields[data-layout="stacked"]').waitFor()

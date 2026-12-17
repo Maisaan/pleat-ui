@@ -80,7 +80,7 @@ Always spread `pleatTableFeatures` into the features. Add other TanStack feature
 - Pleat renders one header row. Don't rely on header groups.
 - Right-align number columns with `meta: { align: "end" }` (`align: "end"` on a `PleatTableView` column).
 - Row clicks toggle details. For navigation, put a link in the title cell. Don't add `onClick` to rows.
-- Restyle rows with `rowClassName` before editing the Pleat files.
+- Restyle rows with `rowClassName` before editing the Pleat files. Put width-changing styles (padding, font size) on the table's `className`, `td`/`th`, `[data-pleat-column]` or `[data-pleat-expander]`, never on `[data-slot="table"]`: the hidden measuring copy must match.
 - For a compact card on phones (each required field on its own line, label left, value right), set `fieldLayout="rows"` instead of editing the Pleat files. It applies to expanded details too.
 - In tests, find rows with role queries or `tbody [data-slot="table-row"]`. A plain `tbody tr` also matches the hidden measuring copy.
 - Don't add horizontal scrolling or `overflow-x-auto` wrappers around a Pleat table. Folding replaces it.

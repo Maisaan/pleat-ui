@@ -343,6 +343,7 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
   const headerActions = element("div", "pleat-table-header-actions", "display:flex;min-width:0;align-items:center;gap:.25rem")
   const titleHeaderLabel = titleHeader.getAttribute("aria-label")
   const expanderHeader = element("th", "pleat-table-expander")
+  expanderHeader.dataset.pleatExpander = ""
   expanderHeader.hidden = true
   const expanderHeaderLabel = element("span", undefined, VISUALLY_HIDDEN)
   expanderHeaderLabel.textContent = labels.details
@@ -383,6 +384,7 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
 
   function readFooterRow(tr: HTMLTableRowElement): FooterRow {
     const expandCell = element("td", "pleat-table-expander")
+    expandCell.dataset.pleatExpander = ""
     expandCell.hidden = true
     tr.append(expandCell)
     const cells = [...tr.cells].slice(0, columns.length)

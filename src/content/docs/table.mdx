@@ -77,6 +77,7 @@ To target a column, a state or a part, use these attributes:
 | `[data-slot="pleat-table-fact"]` | One fact. |
 | `[data-slot="pleat-table-fact-label"]` | A fact's label. |
 | `[data-slot="pleat-table-row-actions"]` | End-pinned cells and the expand button in stacked rows. |
+| `[data-pleat-expander]` | The expand column's header and cells. |
 | `[data-slot="pleat-table-row-group"]` | The `<tbody>` that holds a row and its details. Has `data-expanded` and `data-state="selected"`. |
 | `[data-slot="pleat-table-selection-bar"]` | The bulk actions bar over the headers. |
 
@@ -96,6 +97,8 @@ Or in CSS:
 [data-slot="pleat-table"] [data-pleat-column="total"] { font-variant-numeric: tabular-nums; }
 [data-slot="pleat-table"] tr[data-expanded] { background: var(--muted); }
 ```
+
+Pleat measures columns in a hidden copy of the table, inside the same wrapper. Styles that change widths, like padding or font size, must reach that copy too. Scope them to the wrapper (`className`), `th`, `td`, `[data-pleat-column]` or `[data-pleat-expander]`. Don't scope them to `[data-slot="table"]`, which only the visible table has.
 
 ## Testing
 

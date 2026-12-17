@@ -312,7 +312,7 @@ function PleatTableBody<T>({
   const selectionActions = selection?.actions
   const showsSelectionBar = selectionActions !== undefined && selectedCount > 0
   const titleLabel = titleColumn && columnLabel(titleColumn)
-  // Folded columns take their sortable headers with them, so the menu stands in for them.
+  // Folded columns take their sortable headers with them, so the menu joins the title's header.
   const showsSortInTitle = layout.kind === "collapsed" && Boolean(sortControl)
 
   React.useEffect(() => {
@@ -433,8 +433,8 @@ function PleatTableBody<T>({
                     >
                       {!isCovered &&
                         (showsSortInTitle && column === titleColumn ? (
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="truncate">{titleLabel}</span>
+                          <div className="flex min-w-0 items-center justify-between gap-2">
+                            <div className="min-w-0 truncate">{column.header}</div>
                             {sortControl}
                           </div>
                         ) : (
@@ -452,7 +452,7 @@ function PleatTableBody<T>({
                   )
                 })}
                 {hasExpanderColumn && (
-                  <TableHead className={EXPANDER_CELL_CLASS}>
+                  <TableHead data-pleat-expander className={EXPANDER_CELL_CLASS}>
                     <span className="sr-only">Details</span>
                   </TableHead>
                 )}
@@ -648,6 +648,7 @@ function PleatTableRow<T>({
         {hasExpanderColumn && (
           <TableCell
             {...{ [CONTROL_GROUP_ATTRIBUTE]: EXPANDER_CONTROLS }}
+            data-pleat-expander
             className={EXPANDER_CELL_CLASS}
           >
             {expandButton}

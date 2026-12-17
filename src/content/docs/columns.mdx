@@ -69,6 +69,8 @@ columnHelper.accessor("name", {
 
 Pleat ignores clicks on links, buttons and other controls, so the link navigates and the rest of the row toggles details. Screen reader and keyboard users get a real link, which a clickable row can't give them.
 
+For a bigger target, make the link a block so it spans the title cell: `<Link className="block" …>`. Pleat doesn't support whole-row links, because a row click already opens details.
+
 ## Memoized cells
 
 Wrap a cell in `memoRowCell` when it only reads the row's data. React skips re-rendering it until that record changes.
