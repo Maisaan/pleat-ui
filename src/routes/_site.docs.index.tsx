@@ -1,6 +1,8 @@
 import * as React from "react"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 
+import { ComponentPreview } from "@/components/component-preview"
+import { ReactIssueTable } from "@/components/examples/react-issue-table"
 import { CodeBlock } from "@/components/code-block"
 import { DocsPage, InlineCode, SectionHeading } from "@/components/docs"
 
@@ -10,7 +12,10 @@ export const Route = createFileRoute("/_site/docs/")({
 })
 
 const TOC = [
-  { id: "install", title: "Install" },
+  { id: "headless", title: "Headless core" },
+  { id: "measurement", title: "Browser measurement" },
+  { id: "react", title: "React" },
+  { id: "install", title: "TanStack Table" },
   { id: "add-a-table", title: "Add a table" },
   { id: "render-it", title: "Render it" },
   { id: "next-steps", title: "Next steps" },
@@ -42,12 +47,58 @@ function QuickStartPage() {
     <DocsPage
       section="Get started"
       title="Quick start"
-      description="Build a React table that keeps key information in view as it gets narrower."
+      description="Use Pleat with your own renderer, plain React rows, or a TanStack Table instance."
       toc={TOC}
       source="src/routes/_site.docs.index.tsx"
     >
       <section>
-        <SectionHeading id="install">Install</SectionHeading>
+        <SectionHeading id="headless">Headless core</SectionHeading>
+        <p>
+          Pleat decides which columns fit. You control the data, markup and interactions.
+          Save <a className="underline" href={`${import.meta.env.BASE_URL}pleat/pleat-layout.js`} download>pleat-layout.js</a> beside
+          your script and import it as an ES module. It runs in a browser or on the server without dependencies.
+        </p>
+        <CodeBlock name="headless" />
+        <p>
+          Give each column a unique ID and one column the <InlineCode>title</InlineCode> role.
+          Lower priorities stay visible longer. Render <InlineCode>details</InlineCode> when a row opens.
+          In stacked mode, put required <InlineCode>facts</InlineCode> below the title. Pinned columns
+          stay visible, with <InlineCode>side: "end"</InlineCode> controls moving into <InlineCode>actions</InlineCode>.
+        </p>
+        <p>
+          Use widths in pixels. The title reserves up to its <InlineCode>minWidth</InlineCode> (180 by default).
+          Pass the previous layout as the second argument to <InlineCode>computePleatLayout</InlineCode> on resize
+          to avoid flicker near a breakpoint.
+        </p>
+      </section>
+      <section>
+        <SectionHeading id="measurement">Browser measurement</SectionHeading>
+        <p>
+          For automatic sizing, save <a className="underline" href={`${import.meta.env.BASE_URL}pleat/pleat-dom.js`} download>pleat-dom.js</a> alongside
+          the core. Pass your container and a separate, invisible measurement table that keeps all columns at
+          their natural widths. Set <InlineCode>data-pleat-column</InlineCode> to each column ID on its header
+          and mark the expander header with <InlineCode>data-pleat-expander</InlineCode>. Omit <InlineCode>width</InlineCode> on
+          columns you want Pleat to measure.
+        </p>
+        <CodeBlock name="observe" />
+        <p>Using shadcn/ui? Install both TypeScript files in your lib directory with one command.</p>
+        <CodeBlock name="installCore" />
+        <Link to="/docs/core/" className="underline underline-offset-4">Core API and TypeScript downloads</Link>
+      </section>
+      <section>
+        <SectionHeading id="react">React</SectionHeading>
+        <p>
+          With shadcn/ui, install <InlineCode>PleatTableView</InlineCode> to get measurement, row expansion
+          and keyboard navigation. Pass your rows and a cell renderer for each column. TanStack is optional.
+        </p>
+        <CodeBlock name="installReact" />
+        <ComponentPreview code="reactIssueTable" codeTitle="components/react-issue-table.tsx" initialWidth={320}>
+          <ReactIssueTable />
+        </ComponentPreview>
+        <Link to="/docs/react/" className="underline underline-offset-4">React props and the headless hook</Link>
+      </section>
+      <section>
+        <SectionHeading id="install">TanStack Table</SectionHeading>
         <p>
           In a React project with shadcn/ui set up, run this command. It adds Pleat Table and installs
           TanStack Table v9.

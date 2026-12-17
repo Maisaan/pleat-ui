@@ -32,6 +32,11 @@ function SelectionPage() {
         </p>
         <CodeBlock name="selection" />
         <CodeBlock name="checkbox" />
+        <p>
+          Keep the checkbox in a regular <InlineCode>cell</InlineCode> callback. Selection can change
+          while the record stays the same. For an expensive checkbox component, read{" "}
+          <InlineCode>row.getIsSelected()</InlineCode> here and pass the result as a prop to a memoized component.
+        </p>
       </section>
       <section>
         <SectionHeading id="row-ids">Stable row IDs</SectionHeading>

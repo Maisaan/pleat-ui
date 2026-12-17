@@ -1,5 +1,7 @@
 "use client"
 
+import { memo } from "react"
+
 import { Checkbox } from "@/registry/new-york/ui/checkbox"
 
 const INDETERMINATE_CHECKBOX_CLASS =
@@ -28,8 +30,18 @@ export function SelectPageCheckbox({ table }: { table: PageSelection }) {
   )
 }
 
-export function SelectRowCheckbox({ row, label }: { row: RowSelection; label: string }) {
-  const isSelected = row.getIsSelected()
+type RowCheckboxProps = { row: RowSelection; label: string }
+
+export function SelectRowCheckbox({ row, label }: RowCheckboxProps) {
+  // Read the live flag before comparing props. The row itself can stay the same across clicks.
+  return <RowCheckbox row={row} label={label} isSelected={row.getIsSelected()} />
+}
+
+const RowCheckbox = memo(function RowCheckbox({
+  row,
+  label,
+  isSelected,
+}: RowCheckboxProps & { isSelected: boolean }) {
   return (
     <Checkbox
       aria-label={label}
@@ -41,4 +53,4 @@ export function SelectRowCheckbox({ row, label }: { row: RowSelection; label: st
       }}
     />
   )
-}
+})

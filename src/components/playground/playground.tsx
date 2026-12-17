@@ -9,7 +9,6 @@ import { OpenInV0Button } from "@/components/open-in-v0-button"
 import { SegmentedControl } from "@/components/segmented-control"
 import { DemoCanvas, KIND_STYLE } from "@/components/playground/demo-canvas"
 import { FoldOrderList, type ColumnMode } from "@/components/playground/fold-order-list"
-import { layoutBands, measuredTable } from "@/components/playground/layout-bands"
 import { PleatTable, type PleatLayout } from "@/registry/new-york/blocks/pleat-table/components/pleat-table"
 import { columns, features } from "@/registry/new-york/blocks/pleat-table-demo/columns"
 import { sampleIssues, type SampleOptions } from "@/components/playground/sample-data"
@@ -73,19 +72,15 @@ function RailSection({ title, hint, children }: { title: string; hint?: string; 
 }
 
 export function PleatTablePlayground() {
-  const [layout, setLayout] = React.useState<PleatLayout | null>(null)
-  const [layoutEvents, setLayoutEvents] = React.useState(0)
-  const [measuredTitleWidth, setMeasuredTitleWidth] = React.useState<number | null>(null)
   const [modes, setModes] = React.useState(DEFAULT_MODES)
   const [foldOrder, setFoldOrder] = React.useState(COLUMN_IDS)
   const [titleWidth, setTitleWidth] = React.useState(DEFAULT_TITLE_WIDTH)
-  const [frameWidth, setFrameWidth] = React.useState<number | null>(null)
+  const [canvasRevision, setCanvasRevision] = React.useState(0)
   const [showSettings, setShowSettings] = React.useState(false)
   const [sample, setSample] = React.useState(DEFAULT_SAMPLE)
   const [issues, setIssues] = React.useState(() => sampleIssues(DEFAULT_SAMPLE))
   // Loading a fresh sample also closes any open row details.
   const [revision, setRevision] = React.useState(0)
-  const tableWrapperRef = React.useRef<HTMLDivElement>(null)
 
   const demoColumns = React.useMemo(() => {
     const priorities = foldPriorities(foldOrder, modes)
@@ -114,16 +109,6 @@ export function PleatTablePlayground() {
     },
   })
 
-  const measured = layout && measuredTable(table, layout, measuredTitleWidth)
-
-  function handleLayoutChange(next: PleatLayout) {
-    setLayout(next)
-    setLayoutEvents((count) => count + 1)
-    // Pleat's offscreen measuring copy is the only place the title's natural width is rendered.
-    const titleHeader = tableWrapperRef.current?.querySelector('[data-pleat-column="title"]')
-    if (titleHeader) setMeasuredTitleWidth(Math.ceil(titleHeader.getBoundingClientRect().width))
-  }
-
   function loadSample(options: SampleOptions) {
     setSample(options)
     setIssues(sampleIssues(options))
@@ -137,7 +122,7 @@ export function PleatTablePlayground() {
     setTitleWidth(DEFAULT_TITLE_WIDTH)
     setModes(DEFAULT_MODES)
     setFoldOrder(COLUMN_IDS)
-    setFrameWidth(null)
+    setCanvasRevision((current) => current + 1)
     table.reset()
   }
 
@@ -228,11 +213,9 @@ export function PleatTablePlayground() {
         </div>
       </aside>
       <DemoCanvas
-        width={frameWidth}
-        onWidthChange={setFrameWidth}
-        bands={(maxWidth) => measured && layoutBands(measured, maxWidth)}
+        key={canvasRevision}
         toolbarEnd={<CopyButton label="Copy column config" value={columnConfigSnippet(foldOrder, modes, titleWidth)} />}
-        status={
+        status={(layout, layoutEvents) =>
           issues.length > 0 && layout ? (
             <>
               <span className={cn("rounded px-1.5 py-0.5 font-mono text-xs font-semibold", KIND_STYLE[layout.kind])}>
@@ -246,38 +229,40 @@ export function PleatTablePlayground() {
           )
         }
       >
-        <div ref={tableWrapperRef}>
-          <PleatTable
-            key={revision}
-            table={table}
-            className="bg-background rounded-lg border shadow-xs"
-            onLayoutChange={handleLayoutChange}
-            selectionActions={() => (
-              <>
-                <Button variant="ghost" size="icon" aria-label="Mark done" title="Mark done" onClick={() => updateSelected("done")}>
-                  <CircleCheck />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="text-destructive hover:text-destructive"
-                  aria-label="Delete"
-                  title="Delete"
-                  onClick={() => updateSelected("delete")}
-                >
-                  <Trash2 />
-                </Button>
-              </>
+        {(handleLayoutChange) => (
+          <>
+            <PleatTable
+              key={revision}
+              table={table}
+              className="bg-background rounded-lg border shadow-xs"
+              onLayoutChange={handleLayoutChange}
+              selectionActions={() => (
+                <>
+                  <Button variant="ghost" size="icon" aria-label="Mark done" title="Mark done" onClick={() => updateSelected("done")}>
+                    <CircleCheck />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-destructive hover:text-destructive"
+                    aria-label="Delete"
+                    title="Delete"
+                    onClick={() => updateSelected("delete")}
+                  >
+                    <Trash2 />
+                  </Button>
+                </>
+              )}
+            />
+            {issues.length > 0 ? (
+              <PleatTablePagination table={table} pageSizes={PAGE_SIZES} />
+            ) : (
+              <div className="flex flex-wrap items-center justify-center gap-3 py-6 text-sm">
+                No issues left.
+                <Button variant="outline" onClick={() => loadSample(sample)}>Restore issues</Button>
+              </div>
             )}
-          />
-        </div>
-        {issues.length > 0 ? (
-          <PleatTablePagination table={table} pageSizes={PAGE_SIZES} />
-        ) : (
-          <div className="flex flex-wrap items-center justify-center gap-3 py-6 text-sm">
-            No issues left.
-            <Button variant="outline" onClick={() => loadSample(sample)}>Restore issues</Button>
-          </div>
+          </>
         )}
       </DemoCanvas>
     </div>

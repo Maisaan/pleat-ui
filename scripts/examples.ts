@@ -20,6 +20,46 @@ function snippets(watch: (path: string) => void) {
   }
 
   return {
+    installCore: `npx shadcn@latest add ${REGISTRY_URL}/table-core.json`,
+    headless: `import { computePleatLayout, partitionPleatColumns } from "./pleat-layout.js"
+
+const columns = [
+  { id: "title", role: "title", width: 220 },
+  { id: "status", role: "required", width: 80 },
+  { id: "owner", role: "optional", width: 100, priority: 1 },
+  { id: "team", role: "optional", width: 120, priority: 2 },
+]
+
+const layout = computePleatLayout({ columns, availableWidth: 420, expanderWidth: 40 })
+const { visible, details, facts, actions } = partitionPleatColumns({ columns, layout })
+// Visible: title, status, owner. Details: team.`,
+    observe: `import { observePleatLayout } from "./pleat-dom.js"
+import { partitionPleatColumns } from "./pleat-layout.js"
+
+const observer = observePleatLayout({
+  container,
+  measureElement,
+  columns,
+  onChange(layout) {
+    render(partitionPleatColumns({ columns, layout }))
+  },
+})
+
+// After updating content, call observer.update(columns).
+// When removing the table, call observer.disconnect().`,
+    installHook: `npx shadcn@latest add ${REGISTRY_URL}/use-pleat-layout.json`,
+    hook: `import { useState } from "react"
+import { usePleatLayout } from "@/hooks/use-pleat-layout"
+import { partitionPleatColumns } from "@/lib/pleat-layout"
+
+// Inside your component, pass the setters as refs to the container
+// and the invisible table that renders every auto-sized column.
+const [container, setContainer] = useState<HTMLDivElement | null>(null)
+const [measureElement, setMeasureElement] = useState<HTMLTableElement | null>(null)
+const layout = usePleatLayout({ container, measureElement, columns, data })
+const groups = partitionPleatColumns({ columns, layout })`,
+    installReact: `npx shadcn@latest add ${REGISTRY_URL}/table-react.json`,
+    reactIssueTable: example("react-issue-table.tsx"),
     installTable: `npx shadcn@latest add ${REGISTRY_URL}/table.json`,
     issueTable: example("issue-table.tsx"),
     teamIssueTable: example("team-issue-table.tsx"),
@@ -29,9 +69,10 @@ export default function Page() {
   return <IssueTable />
 }`,
     table: `const features = tableFeatures({ ...pleatTableFeatures })
+const getRowId = (issue: Issue) => issue.id
 
 function IssueTable({ issues }: { issues: Issue[] }) {
-  const table = useTable({ features, columns, data: issues })
+  const table = useTable({ features, columns, data: issues, getRowId })
   return <PleatTable table={table} className="bg-background rounded-lg border" />
 }`,
     pinning: `initialState: {
@@ -41,6 +82,25 @@ function IssueTable({ issues }: { issues: Issue[] }) {
   header: "Assignee",
   meta: { priority: 1, width: 140 },
 })`,
+    memoRowCell: `import { createColumnHelper, rowSelectionFeature, tableFeatures } from "@tanstack/react-table"
+import { memoRowCell, pleatTableFeatures } from "@/components/pleat-table"
+
+type Issue = { id: string; title: string; labels: string[] }
+export const features = tableFeatures({ ...pleatTableFeatures, rowSelectionFeature })
+const columnHelper = createColumnHelper<typeof features, Issue>()
+
+export const columns = columnHelper.columns([
+  columnHelper.accessor("title", { header: "Issue" }),
+  columnHelper.accessor("labels", {
+    header: "Labels",
+    cell: memoRowCell(({ labels }) => labels.join(", ")),
+  }),
+  columnHelper.display({
+    id: "selection",
+    header: "Selection",
+    cell: ({ row }) => (row.getIsSelected() ? "Selected" : ""),
+  }),
+])`,
     layout: `<PleatTable
   table={table}
   onLayoutChange={({ kind, hiddenColumnIds }) => {
@@ -114,8 +174,8 @@ type RegistryItem = {
   files: { path: string; type: string }[]
 }
 
-export type RegistrySourceName = "table" | "table-pagination"
-const SOURCE_ITEMS: RegistrySourceName[] = ["table", "table-pagination"]
+const SOURCE_ITEMS = ["table-core", "table-react", "table", "table-pagination"] as const
+export type RegistrySourceName = typeof SOURCE_ITEMS[number]
 
 function highlight(code: string, lang: "tsx" | "bash") {
   return codeToHtml(code, {
@@ -129,25 +189,31 @@ async function registrySources(watch: (path: string) => void) {
   const registryPath = resolve("registry.json")
   watch(registryPath)
   const { items } = JSON.parse(readFileSync(registryPath, "utf8")) as { items: RegistryItem[] }
+  // Registry items share files. Highlight and ship each source only once.
+  const files = new Map<string, string>()
   const entries = await Promise.all(SOURCE_ITEMS.map(async (name) => {
     const item = items.find((candidate) => candidate.name === name)
     if (!item) throw new Error(`registry.json has no item named ${name}`)
-    const dependencies = `npm install ${(item.dependencies ?? []).join(" ")}`
-    const components = `npx shadcn@latest add ${(item.registryDependencies ?? []).join(" ")}`
-    const files = await Promise.all(item.files.map(async (file) => {
-      const path = resolve(file.path)
-      watch(path)
-      const code = withInstalledImports(readFileSync(path, "utf8"))
-      const fileName = file.path.split("/").at(-1)
-      return { target: `${INSTALL_FOLDER[file.type]}/${fileName}`, code, html: await highlight(code, "tsx"), lang: "tsx" }
-    }))
+    const dependencies = item.dependencies?.length ? `npm install ${item.dependencies.join(" ")}` : undefined
+    const components = item.registryDependencies?.length ? `npx shadcn@latest add ${item.registryDependencies.join(" ")}` : undefined
+    const targets = item.files.map((file) => {
+      const target = `${INSTALL_FOLDER[file.type]}/${file.path.split("/").at(-1)}`
+      files.set(target, file.path)
+      return target
+    })
     return [name, {
-      dependencies: { code: dependencies, html: await highlight(dependencies, "bash"), lang: "bash" },
-      components: { code: components, html: await highlight(components, "bash"), lang: "bash" },
-      files,
+      dependencies: dependencies && { code: dependencies, html: await highlight(dependencies, "bash"), lang: "bash" },
+      components: components && { code: components, html: await highlight(components, "bash"), lang: "bash" },
+      targets,
     }]
   }))
-  return Object.fromEntries(entries)
+  const sources = await Promise.all([...files].map(async ([target, file]) => {
+    const path = resolve(file)
+    watch(path)
+    const code = withInstalledImports(readFileSync(path, "utf8"))
+    return [target, { code, html: await highlight(code, "tsx"), lang: "tsx" }]
+  }))
+  return { items: Object.fromEntries(entries), files: Object.fromEntries(sources) }
 }
 
 // Share pre-highlighted examples between the static HTML and client-side navigation.

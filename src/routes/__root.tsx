@@ -10,7 +10,7 @@ export const Route = createRootRoute({
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Pleat UI" },
-      { name: "description", content: "A responsive React table that moves columns into row details as space runs out." },
+      { name: "description", content: "A headless responsive table engine with React and TanStack Table integrations." },
     ],
     links: [
       { rel: "icon", type: "image/svg+xml", href: `${import.meta.env.BASE_URL}icon.svg` },

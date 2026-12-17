@@ -17,6 +17,7 @@ import { MoreHorizontal } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/registry/new-york/ui/button"
 import {
+  memoRowCell,
   pleatTableFeatures,
   PleatTableSortHeader,
 } from "@/registry/new-york/blocks/pleat-table/components/pleat-table"
@@ -85,36 +86,35 @@ export const columns = columnHelper.columns([
   columnHelper.accessor("title", {
     header: PleatTableSortHeader,
     meta: { label: "Issue" },
-    cell: ({ row }) => (
+    cell: memoRowCell((issue) => (
       <div className="min-w-0">
         <div className="line-clamp-2 font-medium [overflow-wrap:anywhere] group-data-[layout=stacked]/pleat-table:line-clamp-none">
           <span className="text-muted-foreground mr-1.5 font-mono text-xs font-normal group-data-[layout=stacked]/pleat-table:block">
-            {row.original.key}
+            {issue.key}
           </span>
-          {row.original.title}
+          {issue.title}
         </div>
         <div className="text-muted-foreground truncate text-xs [overflow-wrap:anywhere] group-data-[layout=stacked]/pleat-table:whitespace-normal">
-          <PathWithBreaks path={row.original.repo} />
+          <PathWithBreaks path={issue.repo} />
         </div>
       </div>
-    ),
+    )),
   }),
   columnHelper.accessor("status", {
     header: "Status",
     enableHiding: false,
-    cell: ({ getValue }) => (
+    cell: memoRowCell(({ status }) => (
       <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium">
-        <span className={cn("size-1.5 shrink-0 rounded-full", STATUS_DOT_COLOR[getValue()])} />
-        <span className="truncate">{STATUS_LABEL[getValue()]}</span>
+        <span className={cn("size-1.5 shrink-0 rounded-full", STATUS_DOT_COLOR[status])} />
+        <span className="truncate">{STATUS_LABEL[status]}</span>
       </span>
-    ),
+    )),
   }),
   columnHelper.accessor("progress", {
     header: PleatTableSortHeader,
     sortUndefined: "last",
     meta: { label: "Progress", priority: 1, width: 140 },
-    cell: ({ getValue }) => {
-      const progress = getValue()
+    cell: memoRowCell(({ progress }) => {
       if (progress === undefined) return null
       return (
         <div className="flex items-center gap-2">
@@ -124,14 +124,13 @@ export const columns = columnHelper.columns([
           <span className="w-9 text-right font-mono text-xs tabular-nums">{progress}%</span>
         </div>
       )
-    },
+    }),
   }),
   columnHelper.accessor("assignees", {
     header: "Assignees",
     enableSorting: false,
     meta: { priority: 2 },
-    cell: ({ getValue }) => {
-      const assignees = getValue()
+    cell: memoRowCell(({ assignees }) => {
       const hiddenCount = assignees.length - MAX_AVATARS
       return (
         <div className="flex -space-x-1">
@@ -147,31 +146,29 @@ export const columns = columnHelper.columns([
           )}
         </div>
       )
-    },
+    }),
   }),
   columnHelper.accessor("dueInDays", {
     header: PleatTableSortHeader,
     sortUndefined: "last",
     meta: { label: "Due", priority: 2 },
-    cell: ({ getValue }) => {
-      const days = getValue()
+    cell: memoRowCell(({ dueInDays: days }) => {
       if (days === undefined) return null
       if (days < 0) return <span className="text-destructive">{-days}d overdue</span>
       if (days === 0) return "Today"
       return days === 1 ? "Tomorrow" : `In ${days} days`
-    },
+    }),
   }),
   columnHelper.accessor("priority", {
     header: PleatTableSortHeader,
     meta: { label: "Priority", priority: 3 },
-    cell: ({ getValue }) => PRIORITY_LABEL[getValue()],
+    cell: memoRowCell(({ priority }) => PRIORITY_LABEL[priority]),
   }),
   columnHelper.accessor("labels", {
     header: "Labels",
     enableSorting: false,
     meta: { priority: 4 },
-    cell: ({ getValue }) => {
-      const labels = getValue()
+    cell: memoRowCell(({ labels }) => {
       const hiddenCount = labels.length - MAX_LABELS
       return (
         <div className="flex min-w-0 gap-1">
@@ -185,30 +182,29 @@ export const columns = columnHelper.columns([
           )}
         </div>
       )
-    },
+    }),
   }),
   columnHelper.accessor("cost", {
     header: PleatTableSortHeader,
     sortUndefined: "last",
     meta: { label: "Cost", priority: 4 },
-    cell: ({ getValue }) => {
-      const cost = getValue()
+    cell: memoRowCell(({ cost }) => {
       if (cost === undefined) return null
       return (
         <span className={cn("font-mono tabular-nums", cost < 0 && "text-destructive")}>
           {cost.toLocaleString("en-US", { style: "currency", currency: "USD" })}
         </span>
       )
-    },
+    }),
   }),
   columnHelper.display({
     id: "actions",
     header: () => <span className="sr-only">Actions</span>,
     meta: { label: "Actions" },
-    cell: ({ row }) => (
-      <Button variant="ghost" size="icon" className="size-8" aria-label={`Actions for ${row.original.key}`}>
+    cell: memoRowCell((issue) => (
+      <Button variant="ghost" size="icon" className="size-8" aria-label={`Actions for ${issue.key}`}>
         <MoreHorizontal />
       </Button>
-    ),
+    )),
   }),
 ])

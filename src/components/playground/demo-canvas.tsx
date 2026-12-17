@@ -4,8 +4,8 @@ import { Monitor, Smartphone, Tablet } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { HANDLE_ROOM, ResizeHandle, minFrameWidth, useElementWidth } from "@/components/resize-handle"
 import { SegmentedControl } from "@/components/segmented-control"
-import type { LayoutBand } from "@/components/playground/layout-bands"
-import type { PleatLayoutKind } from "@/registry/new-york/blocks/pleat-table/lib/pleat-layout"
+import { layoutBands, type LayoutBand } from "@/components/playground/layout-bands"
+import type { PleatLayout, PleatLayoutKind } from "@/registry/new-york/blocks/pleat-table/lib/pleat-layout"
 
 const FULL_WIDTH = "full"
 const LABEL_FLIP_RATIO = 0.85
@@ -124,24 +124,30 @@ function WidthRuler({
 }
 
 export function DemoCanvas({
-  width,
-  onWidthChange,
-  bands,
   toolbarEnd,
   status,
   children,
 }: {
-  width: number | null
-  onWidthChange: (width: number | null) => void
-  bands: (maxWidth: number) => LayoutBand[] | null
   toolbarEnd: React.ReactNode
-  status: React.ReactNode
-  children: React.ReactNode
+  status: (layout: PleatLayout | null, events: number) => React.ReactNode
+  children: (onLayoutChange: (layout: PleatLayout) => void) => React.ReactNode
 }) {
+  // Updating the ruler and status should never feed another render back into the table.
+  const [layout, setLayout] = React.useState<PleatLayout | null>(null)
+  const [events, setEvents] = React.useState(0)
+  const content = React.useMemo(() => children((next) => {
+    setLayout(next)
+    setEvents((count) => count + 1)
+  }), [children])
+  const [width, setWidth] = React.useState<number | null>(null)
   const [stageRef, stageWidth] = useElementWidth<HTMLDivElement>()
   const frameRef = React.useRef<HTMLDivElement>(null)
   const maxWidth = Math.max(0, stageWidth - HANDLE_ROOM)
   const frameWidth = Math.min(width ?? maxWidth, maxWidth)
+  const bands = React.useMemo(
+    () => layout?.columns.length && maxWidth > 0 ? layoutBands(layout, maxWidth) : null,
+    [layout, maxWidth]
+  )
   const presets = WIDTH_PRESETS.filter((preset) => preset.width < maxWidth || preset.value === FULL_WIDTH)
 
   return (
@@ -154,7 +160,7 @@ export function DemoCanvas({
           label="Width presets"
           value={width === null ? FULL_WIDTH : width}
           options={presets}
-          onChange={(value) => onWidthChange(value === FULL_WIDTH ? null : value)}
+          onChange={(value) => setWidth(value === FULL_WIDTH ? null : value)}
         />
         <div className="ms-auto">{toolbarEnd}</div>
       </div>
@@ -162,23 +168,23 @@ export function DemoCanvas({
         <div ref={stageRef}>
           {maxWidth > 0 && (
             <WidthRuler
-              bands={bands(maxWidth)}
+              bands={bands}
               maxWidth={maxWidth}
               minWidth={minFrameWidth(maxWidth)}
               width={frameWidth}
-              onWidthSelect={(next) => onWidthChange(next >= maxWidth ? null : next)}
+              onWidthSelect={(next) => setWidth(next >= maxWidth ? null : next)}
             />
           )}
         </div>
         <div ref={frameRef} className="relative flex flex-col gap-4" style={{ width: frameWidth || "100%" }}>
-          {children}
+          {content}
           {maxWidth > 0 && (
-            <ResizeHandle width={frameWidth} maxWidth={maxWidth} frameRef={frameRef} onWidthChange={onWidthChange} />
+            <ResizeHandle width={frameWidth} maxWidth={maxWidth} frameRef={frameRef} onWidthChange={setWidth} />
           )}
         </div>
       </div>
       <div className="bg-background flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 border-t px-4 py-2 text-sm sm:px-5">
-        {status}
+        {status(layout, events)}
       </div>
     </section>
   )

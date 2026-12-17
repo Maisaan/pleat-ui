@@ -10,10 +10,13 @@ declare module "virtual:examples" {
 }
 
 declare module "virtual:registry-sources" {
-  const sources: Record<import("../scripts/examples").RegistrySourceName, {
-    dependencies: HighlightedCode
-    components: HighlightedCode
-    files: (HighlightedCode & { target: string })[]
-  }>
+  const sources: {
+    items: Record<import("../scripts/examples").RegistrySourceName, {
+      dependencies?: HighlightedCode
+      components?: HighlightedCode
+      targets: string[]
+    }>
+    files: Record<string, HighlightedCode>
+  }
   export default sources
 }

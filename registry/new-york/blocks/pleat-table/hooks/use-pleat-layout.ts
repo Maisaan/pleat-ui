@@ -2,45 +2,37 @@
 
 import * as React from "react"
 
-import {
-  computePleatLayout,
-  INITIAL_LAYOUT,
-  isSameLayout,
-  type PleatLayout,
-  type PleatLayoutInput,
-} from "@/registry/new-york/blocks/pleat-table/lib/pleat-layout"
+import { observePleatLayout } from "@/registry/new-york/blocks/pleat-table/lib/pleat-dom"
+import { INITIAL_LAYOUT, type PleatColumn } from "@/registry/new-york/blocks/pleat-table/lib/pleat-layout"
 
 const useIsomorphicLayoutEffect =
   typeof window === "undefined" ? React.useEffect : React.useLayoutEffect
 
-export function usePleatLayout(
-  containerRef: React.RefObject<HTMLElement | null>,
-  measureElement: HTMLElement | null,
-  readInput: (container: HTMLElement, measure: HTMLElement) => PleatLayoutInput
-): PleatLayout {
-  const [layout, setLayout] = React.useState<PleatLayout>(INITIAL_LAYOUT)
-  const updateRef = React.useRef<() => void>(() => {})
+export function usePleatLayout({
+  container,
+  measureElement,
+  columns,
+  data,
+}: {
+  container: HTMLElement | null
+  measureElement: HTMLElement | null
+  columns: readonly PleatColumn[]
+  data?: readonly unknown[]
+}) {
+  const [layout, setLayout] = React.useState(INITIAL_LAYOUT)
+  const observer = React.useRef<ReturnType<typeof observePleatLayout> | null>(null)
 
-  // Runs after every render: new data or columns change the measured widths.
-  useIsomorphicLayoutEffect(() => {
-    updateRef.current = () => {
-      const container = containerRef.current
-      if (!container || !measureElement) return
-      const input = readInput(container, measureElement)
-      setLayout((current) => {
-        const next = computePleatLayout(input, current)
-        return isSameLayout(current, next) ? current : next
-      })
-    }
-    updateRef.current()
-  })
+  useIsomorphicLayoutEffect(() => () => {
+    observer.current?.disconnect()
+    observer.current = null
+  }, [container, measureElement])
 
+  // Data can redistribute column widths without resizing the full measurement table.
   useIsomorphicLayoutEffect(() => {
-    const observer = new ResizeObserver(() => updateRef.current())
-    if (containerRef.current) observer.observe(containerRef.current)
-    if (measureElement) observer.observe(measureElement)
-    return () => observer.disconnect()
-  }, [containerRef, measureElement])
+    if (!container || !measureElement) return
+    if (observer.current) observer.current.update(columns)
+    else observer.current = observePleatLayout({ container, measureElement, columns, onChange: setLayout })
+  }, [container, measureElement, columns, data])
 
   return layout
 }

@@ -12,6 +12,7 @@ import {
 
 import { longIssues, shortIssues } from "@/registry/new-york/blocks/pleat-table-demo/sample-issues"
 import { PleatTable, pleatTableFeatures, PleatTableSortHeader } from "@/registry/new-york/blocks/pleat-table/components/pleat-table"
+import { PleatTableView } from "@/registry/new-york/blocks/pleat-table/components/pleat-table-view"
 import { PleatTableDemo } from "@/registry/new-york/blocks/pleat-table-demo/pleat-table-demo"
 
 type StressRow = Record<string, string> & { id: string }
@@ -284,7 +285,26 @@ function VisibilityTable() {
   )
 }
 
+// Deliberately declare the start pin last and forward a ref through the public view.
+function PlainReactTable() {
+  const ref = React.useRef<HTMLDivElement>(null)
+  return (
+    <PleatTableView
+      ref={ref}
+      data={[{ id: "1", name: "Ada", status: "Active", email: "ada@example.com" }]}
+      getRowId={(person) => person.id}
+      columns={[
+        { id: "name", role: "title", header: "Name", width: 180, cell: (person) => person.name },
+        { id: "status", role: "required", header: "Status", width: 90, cell: (person) => person.status },
+        { id: "email", role: "optional", header: "Email", cell: (person) => person.email },
+        { id: "id", role: "pinned", header: "ID", width: 40, cell: (person) => person.id },
+      ]}
+    />
+  )
+}
+
 function StressBody({ name }: { name: string }) {
+  if (name === "react") return <PlainReactTable />
   if (name === "grouped") return <GroupedTable />
   if (name === "noRowId") return <NoRowIdTable />
   if (name === "visibility") return <VisibilityTable />

@@ -1,16 +1,22 @@
-export type PleatColumnRole = "pinned" | "title" | "required" | "optional"
+export type PleatColumnRole = PleatColumn["role"]
 
-export type MeasuredColumn = {
+export type PleatColumn = {
   id: string
-  role: PleatColumnRole
-  width: number
+  width?: number
+  minWidth?: number
   priority?: number
-}
+} & (
+  | { role: "pinned"; side?: "start" | "end" }
+  | { role: "title" | "required" | "optional" }
+)
+
+export type MeasuredColumn = PleatColumn & { width: number }
 
 export type PleatLayoutKind = "table" | "collapsed" | "stacked"
 
 export type PleatLayout = {
   kind: PleatLayoutKind
+  columns: readonly MeasuredColumn[]
   hiddenColumnIds: string[]
   columnWidths: Record<string, number>
   expanderWidth: number
@@ -18,13 +24,14 @@ export type PleatLayout = {
 
 export type PleatLayoutInput = {
   availableWidth: number
-  columns: MeasuredColumn[]
-  titleMinWidth: number
+  columns: readonly MeasuredColumn[]
+  titleMinWidth?: number
   expanderWidth: number
 }
 
 export const INITIAL_LAYOUT: PleatLayout = {
   kind: "table",
+  columns: [],
   hiddenColumnIds: [],
   columnWidths: {},
   expanderWidth: 0,
@@ -35,19 +42,8 @@ const UPGRADE_SLACK = 20
 
 const STACKED_LEVEL = -1
 
-const totalWidth = (columns: MeasuredColumn[]) =>
+const totalWidth = (columns: readonly MeasuredColumn[]) =>
   columns.reduce((sum, column) => sum + column.width, 0)
-
-function byKeepOrder(columns: MeasuredColumn[]) {
-  return columns
-    .map((column, index) => ({ column, index }))
-    .sort(
-      (a, b) =>
-        (a.column.priority ?? Number.MAX_SAFE_INTEGER) -
-          (b.column.priority ?? Number.MAX_SAFE_INTEGER) || a.index - b.index
-    )
-    .map(({ column }) => column)
-}
 
 // Level = optional columns kept: STACKED_LEVEL, then collapsed counts, then optional.length for table.
 function widestLevelThatFits(
@@ -70,28 +66,43 @@ function widestLevelThatFits(
   return keptCount
 }
 
-function levelOf(layout: PleatLayout, optionalCount: number) {
+function levelOf(layout: PleatLayout, optional: MeasuredColumn[]) {
   if (layout.kind === "stacked") return STACKED_LEVEL
-  if (layout.kind === "table") return optionalCount
-  return Math.max(0, optionalCount - layout.hiddenColumnIds.length)
+  if (layout.kind === "table") return optional.length
+  const hidden = new Set(layout.hiddenColumnIds)
+  return optional.filter((column) => !hidden.has(column.id)).length
 }
 
 export function computePleatLayout(
   { availableWidth, columns, titleMinWidth, expanderWidth }: PleatLayoutInput,
   current: PleatLayout = INITIAL_LAYOUT
 ): PleatLayout {
-  const withRole = (role: PleatColumnRole) => columns.filter((column) => column.role === role)
-  const columnWidths = Object.fromEntries(
-    columns.filter((column) => column.role !== "title").map((column) => [column.id, column.width])
-  )
-  const optional = byKeepOrder(withRole("optional"))
-  const titleReserve = Math.min(titleMinWidth, totalWidth(withRole("title")))
-  const alwaysShownWidth =
-    totalWidth(withRole("pinned")) + titleReserve + totalWidth(withRole("required"))
+  const widths = new Map<string, number>()
+  const optional: MeasuredColumn[] = []
+  let title: MeasuredColumn | undefined
+  let alwaysShownWidth = 0
+  for (const column of columns) {
+    if (widths.has(column.id) || title?.id === column.id) {
+      throw new Error(`Pleat requires unique column IDs. Duplicate ID "${column.id}".`)
+    }
+    if (column.role === "title") {
+      if (title) throw new Error("Pleat requires exactly one title column.")
+      title = column
+      alwaysShownWidth += Math.min(titleMinWidth ?? column.minWidth ?? 180, column.width)
+    } else {
+      widths.set(column.id, column.width)
+      if (column.role === "optional") optional.push(column)
+      else alwaysShownWidth += column.width
+    }
+  }
+  if (!title && columns.length) throw new Error("Pleat requires exactly one title column.")
+  const columnWidths = Object.fromEntries(widths)
+  // Stable sort keeps the caller's order for equal priorities.
+  optional.sort((a, b) => (a.priority ?? Infinity) - (b.priority ?? Infinity))
   const fitsAt = (width: number) =>
     widestLevelThatFits(width, alwaysShownWidth, optional, expanderWidth)
 
-  const currentLevel = levelOf(current, optional.length)
+  const currentLevel = levelOf(current, optional)
   const strictLevel = fitsAt(availableWidth)
   const level =
     strictLevel <= currentLevel
@@ -99,11 +110,12 @@ export function computePleatLayout(
       : Math.max(currentLevel, fitsAt(availableWidth - UPGRADE_SLACK))
 
   if (level === optional.length) {
-    return { kind: "table", hiddenColumnIds: [], columnWidths, expanderWidth }
+    return { kind: "table", hiddenColumnIds: [], columns, columnWidths, expanderWidth }
   }
   return {
     kind: level === STACKED_LEVEL ? "stacked" : "collapsed",
     hiddenColumnIds: optional.slice(Math.max(level, 0)).map((column) => column.id),
+    columns,
     columnWidths,
     expanderWidth,
   }
@@ -113,7 +125,48 @@ export function isSameLayout(a: PleatLayout, b: PleatLayout) {
   return (
     a.kind === b.kind &&
     a.expanderWidth === b.expanderWidth &&
-    a.hiddenColumnIds.join("\0") === b.hiddenColumnIds.join("\0") &&
-    JSON.stringify(a.columnWidths) === JSON.stringify(b.columnWidths)
+    a.hiddenColumnIds.length === b.hiddenColumnIds.length &&
+    a.hiddenColumnIds.every((id, index) => id === b.hiddenColumnIds[index]) &&
+    a.columns.length === b.columns.length &&
+    a.columns.every((column, index) => {
+      const other = b.columns[index]
+      return column.id === other.id && column.role === other.role &&
+        column.width === other.width && column.minWidth === other.minWidth &&
+        column.priority === other.priority &&
+        (column.role !== "pinned" || (other.role === "pinned" && column.side === other.side))
+    })
   )
+}
+
+// Preserve the caller's objects and display order within each group.
+export function partitionPleatColumns<C extends PleatColumn>({
+  columns,
+  layout,
+}: {
+  columns: readonly C[]
+  layout: PleatLayout
+}) {
+  const startColumns: C[] = []
+  const center: C[] = []
+  const endColumns: C[] = []
+  const details: C[] = []
+  const facts: C[] = []
+  const stacked = layout.kind === "stacked"
+  const hidden = new Set(layout.hiddenColumnIds)
+  for (const column of columns) {
+    if (column.role === "optional" && (stacked || hidden.has(column.id))) details.push(column)
+    else if (stacked && column.role === "required") facts.push(column)
+    else if (column.role === "pinned") {
+      if (column.side === "end") endColumns.push(column)
+      else startColumns.push(column)
+    } else center.push(column)
+  }
+  return {
+    visible: stacked ? [...startColumns, ...center] : [...startColumns, ...center, ...endColumns],
+    startColumns,
+    details,
+    facts,
+    actions: stacked ? endColumns : [],
+    hasExpanderColumn: !stacked && details.length > 0,
+  }
 }

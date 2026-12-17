@@ -16,12 +16,17 @@ function DocsLayout() {
           <Link to="/docs/" activeOptions={{ exact: true, includeHash: false }} className={NAV_LINK_CLASS}>Quick start</Link>
         </div>
         <div>
-          <h2 className="mb-1 px-2.5 text-xs font-semibold">Components</h2>
+          <h2 className="mb-1 px-2.5 text-xs font-semibold">Responsive layout</h2>
+          <Link to="/docs/core/" className={NAV_LINK_CLASS}>Headless core</Link>
+          <Link to="/docs/react/" className={NAV_LINK_CLASS}>React</Link>
+        </div>
+        <div>
+          <h2 className="mb-1 px-2.5 text-xs font-semibold">TanStack Table v9</h2>
           <Link to="/docs/table/" className={NAV_LINK_CLASS}>PleatTable</Link>
           <Link to="/docs/pagination/" className={NAV_LINK_CLASS}>PleatTablePagination</Link>
         </div>
         <div>
-          <h2 className="mb-1 px-2.5 text-xs font-semibold">Guides</h2>
+          <h2 className="mb-1 px-2.5 text-xs font-semibold">TanStack guides</h2>
           <Link to="/docs/columns/" className={NAV_LINK_CLASS}>Columns</Link>
           <Link to="/docs/sorting/" className={NAV_LINK_CLASS}>Sorting</Link>
           <Link to="/docs/selection/" className={NAV_LINK_CLASS}>Row selection</Link>

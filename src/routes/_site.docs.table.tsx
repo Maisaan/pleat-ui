@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, Link } from "@tanstack/react-router"
 
 import { CodeBlock } from "@/components/code-block"
 import { ComponentPreview } from "@/components/component-preview"
@@ -28,13 +28,6 @@ const TABLE_PROPS = [
   { name: "...props", type: "div props", description: "Pleat passes attributes such as className, id and style to the outer div. The table supplies its own children." },
 ]
 
-const LAYOUT_FIELDS = [
-  { name: "kind", type: '"table" | "collapsed" | "stacked"', description: "In table mode, all columns fit. In collapsed mode, some move into details. In stacked mode, required fields sit below the title." },
-  { name: "hiddenColumnIds", type: "string[]", description: "IDs of columns that moved into row details. Columns you hid yourself are excluded." },
-  { name: "columnWidths", type: "Record<string, number>", description: "Width in pixels for each column except the title, keyed by column ID." },
-  { name: "expanderWidth", type: "number", description: "Width in pixels of the cell that holds the button for opening row details." },
-]
-
 function TablePage() {
   return (
     <DocsPage
@@ -59,6 +52,18 @@ function TablePage() {
           your table setup to pin and hide columns and set their display order when space runs out.
         </p>
         <CodeBlock name="table" />
+        <p>
+          Use <InlineCode>getRowId</InlineCode> with a stable key so selection and open details follow the
+          same record when rows move or disappear. Pleat displays one header row using the leaf columns.
+          Group labels above them are omitted.
+        </p>
+        <p>
+          Custom cells can read shared table state, so changing selection or sorting can refresh every row.
+          For cells that only display the original record, use{" "}
+          <Link to="/docs/columns/" hash="memoized-cells" className="underline underline-offset-4">memoRowCell</Link>.
+          Paginate large datasets. For columns with predictable widths, set <InlineCode>meta.width</InlineCode> in
+          pixels to skip rendering a second copy for measurement.
+        </p>
       </section>
       <section>
         <SectionHeading id="props">Props</SectionHeading>
@@ -76,7 +81,7 @@ function TablePage() {
           For styling, use the <InlineCode>data-layout</InlineCode> attribute on the wrapper or table.
         </p>
         <CodeBlock name="layout" />
-        <PropertyList items={LAYOUT_FIELDS} nameLabel="Field" />
+        <Link to="/docs/core/" hash="layout" className="underline underline-offset-4">PleatLayout fields</Link>
       </section>
     </DocsPage>
   )

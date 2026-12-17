@@ -4,6 +4,73 @@
   "homepage": "https://maisaan.github.io/pleat-ui",
   "items": [
     {
+      "name": "table-core",
+      "type": "registry:lib",
+      "title": "Pleat Table Core",
+      "description": "Framework-independent column layout with an optional browser measurement helper.",
+      "files": [
+        {
+          "path": "registry/new-york/blocks/pleat-table/lib/pleat-layout.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/new-york/blocks/pleat-table/lib/pleat-dom.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
+      "name": "use-pleat-layout",
+      "type": "registry:hook",
+      "title": "Pleat Layout for React",
+      "description": "A React hook for measuring columns and observing layout changes with your own renderer.",
+      "files": [
+        {
+          "path": "registry/new-york/blocks/pleat-table/hooks/use-pleat-layout.ts",
+          "type": "registry:hook"
+        },
+        {
+          "path": "registry/new-york/blocks/pleat-table/lib/pleat-layout.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/new-york/blocks/pleat-table/lib/pleat-dom.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
+      "name": "table-react",
+      "type": "registry:component",
+      "title": "Pleat Table for React",
+      "description": "A responsive React table for plain rows and custom cells.",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "table",
+        "button"
+      ],
+      "files": [
+        {
+          "path": "registry/new-york/blocks/pleat-table/components/pleat-table-view.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/new-york/blocks/pleat-table/hooks/use-pleat-layout.ts",
+          "type": "registry:hook"
+        },
+        {
+          "path": "registry/new-york/blocks/pleat-table/lib/pleat-layout.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/new-york/blocks/pleat-table/lib/pleat-dom.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
       "name": "table",
       "type": "registry:component",
       "title": "Pleat Table",
@@ -23,11 +90,19 @@
           "type": "registry:component"
         },
         {
+          "path": "registry/new-york/blocks/pleat-table/components/pleat-table-view.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "registry/new-york/blocks/pleat-table/hooks/use-pleat-layout.ts",
           "type": "registry:hook"
         },
         {
           "path": "registry/new-york/blocks/pleat-table/lib/pleat-layout.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/new-york/blocks/pleat-table/lib/pleat-dom.ts",
           "type": "registry:lib"
         }
       ]

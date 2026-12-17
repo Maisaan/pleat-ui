@@ -13,6 +13,7 @@ const TOC = [
   { id: "always-visible", title: "Always-visible columns" },
   { id: "pinning", title: "Pinning" },
   { id: "column-settings", title: "Column settings" },
+  { id: "memoized-cells", title: "Memoized cells" },
 ]
 
 const COLUMN_META = [
@@ -36,6 +37,7 @@ function ColumnsPage() {
         <p>
           Pleat uses the first unpinned column that reads a value from your data as the row title.
           If none reads a value, it uses the first unpinned column. Put the name or subject first.
+          If every column is pinned, Pleat uses the first column as the title and stacks the others below it when space runs out.
         </p>
       </section>
       <section>
@@ -60,6 +62,26 @@ function ColumnsPage() {
         <p>Pass these optional settings in <InlineCode>meta</InlineCode>. Their TypeScript type is <InlineCode>PleatColumnMeta</InlineCode>.</p>
         <CodeBlock name="column" />
         <PropertyList items={COLUMN_META} nameLabel="Setting" />
+      </section>
+      <section>
+        <SectionHeading id="memoized-cells">Memoized cells</SectionHeading>
+        <p>
+          Use <InlineCode>memoRowCell</InlineCode> when a cell depends only on the original record.
+          The callback receives <InlineCode>row.original</InlineCode>. React can skip rendering both the
+          visible cell and its measurement copy while that record stays the same.
+        </p>
+        <CodeBlock name="memoRowCell" title="components/issue-columns.tsx" />
+        <p>
+          Define the columns once, outside your component or with <InlineCode>useMemo</InlineCode>.
+          Replace edited records in a new array and keep unchanged records by reference.
+          Mutating a record in place can leave stale content on screen.
+        </p>
+        <p>
+          In this example, selecting a row changes the Selection cell while its labels stay the same.
+          Use a regular <InlineCode>cell</InlineCode> callback for selection, row position, table state
+          or other changing inputs. A stable row ID preserves identity across sorts. The record reference
+          tells <InlineCode>memoRowCell</InlineCode> when to refresh its content.
+        </p>
       </section>
     </DocsPage>
   )
