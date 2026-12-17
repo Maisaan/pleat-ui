@@ -43,6 +43,23 @@ The namespace works in the CLI too:
 | `@pleat/table-core` | The headless core and DOM helper. |
 | `@pleat/table-demo` | A full issue tracker example. |
 
+### Monorepos
+
+The server reads `components.json` from the folder it starts in, and `mcp init` starts it at the repo root. If your `components.json` is in an app folder, start the server there instead:
+
+```json title=".mcp.json"
+{
+  "mcpServers": {
+    "shadcn": {
+      "command": "sh",
+      "args": ["-c", "cd apps/web && exec npx shadcn@latest mcp"]
+    }
+  }
+}
+```
+
+Replace `apps/web` with your app's folder. The snippet needs `sh`, which Windows has through Git Bash or WSL.
+
 ## Agent skill
 
 The Pleat skill tells an agent which version to install, how to set column roles and what mistakes to avoid. It works with Claude Code, Cursor, Codex and other agents that read `SKILL.md` files.

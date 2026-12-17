@@ -4,7 +4,8 @@ const SELECTOR = "[data-pleat]"
 const mounted = new Map<HTMLElement, PleatHtmlTable>()
 
 function optionsFrom(container: HTMLElement): PleatHtmlOptions {
-  const { pleatShowDetails, pleatHideDetails, pleatDetailsLabel, pleatExpandClass, pleatKeepWidest } = container.dataset
+  const { pleatShowDetails, pleatHideDetails, pleatDetailsLabel, pleatExpandClass, pleatKeepWidest, pleatFieldLayout } =
+    container.dataset
   return {
     labels: {
       ...(pleatShowDetails && { showDetails: pleatShowDetails }),
@@ -13,6 +14,7 @@ function optionsFrom(container: HTMLElement): PleatHtmlOptions {
     },
     expandButtonClass: pleatExpandClass,
     keepWidest: pleatKeepWidest !== "false",
+    fieldLayout: pleatFieldLayout === "rows" ? "rows" : "wrap",
   }
 }
 

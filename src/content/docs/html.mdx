@@ -92,6 +92,7 @@ Every body row needs one cell per column. A row with a single cell spanning the 
 | `data-pleat-hide-details` | The label while expanded. Default `Hide details`. |
 | `data-pleat-details-label` | The expander column's hidden header. Default `Details`. |
 | `data-pleat-keep-widest` | Set to `false` to let columns shrink when rows change. |
+| `data-pleat-field-layout` | Set to `rows` to show facts and details one per line, label at the start and value at the end. |
 
 ## From JavaScript
 
@@ -144,6 +145,7 @@ Pleat sets the minimum layout styles inline. Style the rest with these attribute
 | `[data-slot="pleat-table-details"]` | The details row. |
 | `[data-slot="pleat-table-row-card"]` | A stacked row's title, facts and actions. |
 | `[data-slot="pleat-table-facts"]` | Required fields under the title in stacked rows. |
+| `[data-slot="pleat-table-fact-label"]` | A fact's label. |
 | `[data-slot="pleat-table-row-actions"]` | End-pinned cells and the expand button in stacked rows. |
 
 ## API Reference
@@ -156,6 +158,7 @@ Pleat sets the minimum layout styles inline. Style the rest with these attribute
 | `expandButtonClass` | `string` | Classes for the default expand button. |
 | `createExpandButton` | `() => HTMLButtonElement` | Returns your own expand button. |
 | `keepWidest` | `boolean` | Keep each column's widest width across row changes. Default `true`. |
+| `fieldLayout` | `"wrap" \| "rows"` | How facts and details show. Default `"wrap"`. |
 | `onLayoutChange` | `(layout: PleatLayout) => void` | Runs after each layout change. |
 
 Returns:

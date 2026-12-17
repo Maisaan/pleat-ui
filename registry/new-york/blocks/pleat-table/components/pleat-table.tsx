@@ -18,6 +18,7 @@ import {
 } from "@tanstack/react-table"
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react"
 
+import { cn } from "@/lib/utils"
 import { Button } from "@/registry/new-york/ui/button"
 import { NativeSelect, NativeSelectOption } from "@/registry/new-york/ui/native-select"
 import {
@@ -32,6 +33,7 @@ export type PleatColumnMeta = {
   label?: string
   width?: number
   minWidth?: number
+  align?: "start" | "end"
 }
 
 export const pleatTableFeatures = {
@@ -67,6 +69,10 @@ type LabeledColumn = { id: string; columnDef: { header?: unknown; meta?: object 
 function explicitColumnLabel({ columnDef: { header, meta } }: LabeledColumn) {
   if (meta && "label" in meta && typeof meta.label === "string") return meta.label
   return typeof header === "string" ? header : undefined
+}
+
+function alignsEnd({ columnDef: { meta } }: LabeledColumn) {
+  return meta !== undefined && "align" in meta && meta.align === "end"
 }
 
 function columnLabel(column: LabeledColumn) {
@@ -151,12 +157,17 @@ function PleatTableRoot({
       priority: columnDef.meta?.priority,
       width: columnDef.meta?.width,
       minWidth: columnDef.meta?.minWidth,
+      align: columnDef.meta?.align,
       label: explicitColumnLabel(column),
       header: <FlexRender header={header} />,
       ariaSort: ariaSort(column, canSort),
-      cell: (row) => <FlexRender cell={row.getVisibleCellsByColumnId()[id]} />,
+      cell: (row) => {
+        const cell = row.getVisibleCellsByColumnId()[id]
+        return cell && <FlexRender cell={cell} />
+      },
       hasValue: (row) => {
         const cell = row.getVisibleCellsByColumnId()[id]
+        if (!cell) return false
         if ("getIsPlaceholder" in cell && typeof cell.getIsPlaceholder === "function" && cell.getIsPlaceholder()) return false
         if (!column.accessorFn) return true
         const value = cell.getValue()
@@ -241,7 +252,7 @@ function PleatTableSortHeader({
       type="button"
       variant="ghost"
       size="sm"
-      className="-ms-2 h-8 max-w-[calc(100%+0.5rem)]"
+      className={cn("h-8 max-w-[calc(100%+0.5rem)]", alignsEnd(column) ? "-me-2" : "-ms-2")}
       onClick={column.getToggleSortingHandler()}
     >
       <span className="truncate">{columnLabel(column)}</span>

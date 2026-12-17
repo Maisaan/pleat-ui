@@ -10,7 +10,7 @@
     "test": "pnpm build:core && node --test tests/*.test.mjs",
     "test:browser": "node --test tests/browser.mjs tests/browser-html.mjs",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.registry.json",
     "lint": "eslint .",
     "registry:build": "shadcn build"
   },

@@ -26,6 +26,13 @@ The shadcn items need a React 19, Tailwind CSS v4 and shadcn/ui project. Check `
 
 Pagination is a separate item: `table-pagination` (TanStack only).
 
+In an existing project:
+
+- If shadcn asks to overwrite `table.tsx`, `button.tsx` or `native-select.tsx`, answer no. Pleat works with the project's versions.
+- `table-react` doesn't need TanStack Table. Don't install it for `PleatTableView`.
+- The items add `lucide-react`. If the project has its own icon set, swap the icon imports in the added Pleat files and remove the package.
+- In a monorepo, run shadcn from the folder that holds `components.json`.
+
 ## 2. Assign column roles
 
 Ask what each column is for before writing columns. Every column gets one role:
@@ -71,6 +78,11 @@ Always spread `pleatTableFeatures` into the features. Add other TanStack feature
 - Set `meta.label` when a header is a component (for example `PleatTableSortHeader`). It names the field in row details and the sort menu.
 - Set `meta.width` (pixels) on fixed-width columns to skip measurement.
 - Pleat renders one header row. Don't rely on header groups.
+- Right-align number columns with `meta: { align: "end" }` (`align: "end"` on a `PleatTableView` column).
+- Row clicks toggle details. For navigation, put a link in the title cell. Don't add `onClick` to rows.
+- Restyle rows with `rowClassName` before editing the Pleat files.
+- For a compact card on phones (each required field on its own line, label left, value right), set `fieldLayout="rows"` instead of editing the Pleat files. It applies to expanded details too.
+- In tests, find rows with role queries or `tbody [data-slot="table-row"]`. A plain `tbody tr` also matches the hidden measuring copy.
 - Don't add horizontal scrolling or `overflow-x-auto` wrappers around a Pleat table. Folding replaces it.
 - Pleat measures auto-sized columns on the current page and keeps each column's widest width until the data changes, so sorting and paging never shrink columns. Set `meta.width` when a column must never widen.
 

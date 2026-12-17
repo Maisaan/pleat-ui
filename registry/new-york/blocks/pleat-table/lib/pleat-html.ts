@@ -12,6 +12,7 @@ export type PleatHtmlOptions = {
   createExpandButton?: () => HTMLButtonElement
   expandButtonClass?: string
   keepWidest?: boolean
+  fieldLayout?: "wrap" | "rows"
   onLayoutChange?: (layout: PleatLayout) => void
 }
 
@@ -40,8 +41,9 @@ type Row = FooterRow & {
   detailsSpacer: HTMLTableCellElement
   detailsCell: HTMLTableCellElement
   detailsList: HTMLDListElement
+  factSlots: HTMLElement[]
   detailsKey: string
-  detailItems: Map<string, HTMLElement>
+  detailSlots: HTMLElement[]
 }
 
 const DEFAULT_LABELS: PleatHtmlLabels = {
@@ -50,8 +52,6 @@ const DEFAULT_LABELS: PleatHtmlLabels = {
   details: "Details",
 }
 const ROLES = new Set(["pinned", "title", "required", "optional"])
-const DETAIL_TRACK_WIDTH = 104
-const DETAIL_COLUMN_GAP = 16
 const VISUALLY_HIDDEN =
   "position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0"
 const INTERACTIVE_SELECTOR = [
@@ -89,6 +89,26 @@ const OWN_KEYS_WIDGET_SELECTOR = [
   ),
 ].join(", ")
 const ROW_NAVIGATION_KEYS = ["ArrowUp", "ArrowDown", "Home", "End"]
+const FIELD_ROW = {
+  item: "display:flex;min-width:0;align-items:center;justify-content:space-between;gap:1rem",
+  label: "flex-shrink:0",
+  value: "margin:0;min-width:0;text-align:end;overflow-wrap:anywhere",
+}
+const FIELD_STYLES = {
+  wrap: {
+    facts: "flex-wrap:wrap;align-items:center;gap:.25rem .75rem",
+    fact: { item: "display:flex;min-width:0;align-items:center", label: "flex-shrink:0;margin-inline-end:.375rem", value: "min-width:0" },
+    // At most two columns, so a few details read as a tidy grid instead of a ragged wrap.
+    details: "display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(9rem,calc(50% - .5rem))),1fr));gap:.75rem 1rem",
+    detail: { item: "min-width:0", label: "", value: "margin:0;overflow-wrap:anywhere" },
+  },
+  rows: {
+    facts: "flex-direction:column;gap:.25rem",
+    fact: FIELD_ROW,
+    details: "display:flex;flex-direction:column;gap:.25rem;max-width:28rem",
+    detail: FIELD_ROW,
+  },
+}
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, slot?: string, style?: string) {
   const node = document.createElement(tag)
@@ -158,6 +178,12 @@ function readColumns(headerCells: HTMLTableCellElement[]): HtmlColumn[] {
   })
 }
 
+function findTitleColumn(columns: HtmlColumn[]) {
+  const title = columns.find((column) => column.role === "title")
+  if (!title) throw new Error("Pleat requires exactly one title column.")
+  return title
+}
+
 function wrapContents(cell: HTMLTableCellElement): Holder {
   const node = element("div", "pleat-cell", "display:contents")
   node.append(...cell.childNodes)
@@ -215,11 +241,6 @@ function setStyles(node: HTMLElement, styles: Record<string, string>) {
   }
 }
 
-function detailItemWidth(naturalWidth: number) {
-  const trackCount = Math.max(1, Math.ceil(naturalWidth / DETAIL_TRACK_WIDTH))
-  return trackCount * DETAIL_TRACK_WIDTH + (trackCount - 1) * DETAIL_COLUMN_GAP
-}
-
 const UNSTYLED_BUTTON =
   "display:inline-flex;align-items:center;justify-content:center;padding:4px;border:0;border-radius:4px;background:none;color:inherit;font:inherit;cursor:pointer"
 
@@ -250,6 +271,13 @@ function isRendered(node: Element) {
   return node.getClientRects().length > 0
 }
 
+// Rows are validated to have one cell per column, so a miss here is a bug in Pleat.
+function itemAt<T>(items: readonly T[], index: number): T {
+  const item = items[index]
+  if (item === undefined) throw new Error(`Pleat: expected an item at index ${index}.`)
+  return item
+}
+
 export type PleatHtmlTable = ReturnType<typeof mountPleatTable>
 
 export function mountPleatTable(container: HTMLElement, options: PleatHtmlOptions = {}) {
@@ -259,14 +287,20 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
   const labels = { ...DEFAULT_LABELS, ...options.labels }
   const createExpandButton = options.createExpandButton ?? (() => defaultExpandButton(options.expandButtonClass))
   const tableId = `pleat-${Math.random().toString(36).slice(2, 10)}`
+  const fieldStyle = FIELD_STYLES[options.fieldLayout ?? "wrap"]
 
   const headerCells = [...headerRow.cells]
   const columns = readColumns(headerCells)
-  const titleIndex = columns.findIndex((column) => column.role === "title")
-  const titleHeader = headerCells[titleIndex]
+  const titleColumn = findTitleColumn(columns)
+  const titleHeader = itemAt(headerCells, titleColumn.index)
+  const holderOf = (row: Row, column: HtmlColumn) => itemAt(row.holders, column.index)
+  const cellOf = (row: FooterRow, column: HtmlColumn) => itemAt(row.cells, column.index)
 
   // A row with one cell spanning the table, like "No results", stays as it is.
-  const isMessageRow = (tr: HTMLTableRowElement) => tr.cells.length === 1 && tr.cells[0].colSpan >= columns.length
+  const isMessageRow = (tr: HTMLTableRowElement) => {
+    const cell = tr.cells.item(0)
+    return tr.cells.length === 1 && cell !== null && cell.colSpan >= columns.length
+  }
   const isOwnRow = (tr: HTMLTableRowElement) => tr.dataset.slot === "pleat-table-details"
   const bodyRows = () =>
     [...table.tBodies].flatMap((body) => [...body.rows].filter((tr) => !isOwnRow(tr) && !isMessageRow(tr)))
@@ -344,18 +378,19 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
     const footerRow = readFooterRow(tr)
     const rowId = `${tableId}-${++nextRowId}`
     const holders = footerRow.cells.map(wrapContents)
-    holders[titleIndex].node.id = `${rowId}-title`
+    const titleHolder = itemAt(holders, titleColumn.index)
+    titleHolder.node.id = `${rowId}-title`
 
     const expandButton = createExpandButton()
     expandButton.type = "button"
     expandButton.dataset.slot = "pleat-table-expand"
-    expandButton.setAttribute("aria-describedby", holders[titleIndex].node.id)
+    expandButton.setAttribute("aria-describedby", titleHolder.node.id)
     expandButton.addEventListener("click", () => toggle(row))
 
     // Fixed children, so the title never leaves the card while the layout is stacked.
     const card = element("div", "pleat-table-row-card", "display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:.5rem")
     const titleSlot = element("div", undefined, "grid-column:1;grid-row:1;min-width:0")
-    const facts = element("div", "pleat-table-facts", "grid-column:1/-1;grid-row:2;margin-top:.5rem;display:flex;min-width:0;flex-wrap:wrap;align-items:center;gap:.25rem .75rem")
+    const facts = element("div", "pleat-table-facts", `grid-column:1/-1;grid-row:2;margin-top:.5rem;display:flex;min-width:0;${fieldStyle.facts}`)
     // Actions last, so they're read and focused after the content they act on.
     const actions = element("div", "pleat-table-row-actions", "grid-column:2;grid-row:1;display:flex;align-items:center;gap:.25rem")
     card.append(titleSlot, facts, actions)
@@ -364,7 +399,7 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
     detailsRow.id = `${rowId}-details`
     const detailsSpacer = element("td")
     const detailsCell = element("td")
-    const detailsList = element("dl", undefined, `display:flex;flex-wrap:wrap;row-gap:.75rem;column-gap:${DETAIL_COLUMN_GAP}px;margin:0`)
+    const detailsList = element("dl", undefined, `margin:0;${fieldStyle.details}`)
     detailsCell.append(detailsList)
     detailsRow.append(detailsSpacer, detailsCell)
 
@@ -377,13 +412,14 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
       titleSlot,
       facts,
       factsKey: "",
+      factSlots: [],
       actions,
       detailsRow,
       detailsSpacer,
       detailsCell,
       detailsList,
       detailsKey: "",
-      detailItems: new Map(),
+      detailSlots: [],
     }
     return row
   }
@@ -414,16 +450,16 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
     if (rowIndex < 0) return
     const { key } = event
     const nextIndex = key === "Home" ? 0 : key === "End" ? rows.length - 1 : rowIndex + (key === "ArrowDown" ? 1 : -1)
-    if (nextIndex < 0 || nextIndex >= rows.length || nextIndex === rowIndex) return
     const row = rows[rowIndex]
     const next = rows[nextIndex]
+    if (!row || !next || next === row) return
     const focusable = (node: Element) =>
       [...node.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(isRendered)
     const column = row.holders.findIndex((holder) => holder.node.contains(target))
     const candidates = row.expandButton.contains(target)
       ? [next.expandButton].filter(isRendered)
-      : column >= 0 ? focusable(next.holders[column].node) : []
-    const indexInGroup = column >= 0 ? focusable(row.holders[column].node).indexOf(target) : 0
+      : column >= 0 ? focusable(itemAt(next.holders, column).node) : []
+    const indexInGroup = column >= 0 ? focusable(itemAt(row.holders, column).node).indexOf(target) : 0
     const control = candidates[Math.min(Math.max(indexInGroup, 0), candidates.length - 1)] ?? focusable(next.element)[0]
     if (!control) return
     event.preventDefault()
@@ -439,18 +475,18 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
     const actions = new Set(groups.actions)
     const stacked = layout.kind === "stacked"
     for (const column of columns) {
-      const cell = headerCells[column.index]
-      setVisible(cell, visible.has(column))
-      setColSpan(cell, stacked && column.role === "title" ? restColumnCount(groups) : 1)
-      if (actions.has(column)) place(headerHolders[column.index], headerActions)
-      else if (stacked && column.role === "title") place(headerHolders[column.index], stackedHeader)
-      else place(headerHolders[column.index], cell)
+      const holder = itemAt(headerHolders, column.index)
+      setVisible(holder.home, visible.has(column))
+      setColSpan(holder.home, stacked && column.role === "title" ? restColumnCount(groups) : 1)
+      if (actions.has(column)) place(holder, headerActions)
+      else if (stacked && column.role === "title") place(holder, stackedHeader)
+      else place(holder, holder.home)
     }
     if (stacked) {
       moveTo(headerActions, stackedHeader)
       moveTo(stackedHeader, titleHeader)
       // Without it, the header's name would include the action headers moved into it.
-      titleHeader.setAttribute("aria-label", columns[titleIndex].label)
+      titleHeader.setAttribute("aria-label", titleColumn.label)
     } else {
       stackedHeader.remove()
       if (titleHeaderLabel === null) titleHeader.removeAttribute("aria-label")
@@ -461,8 +497,8 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
 
   function renderCells(row: FooterRow, groups: Groups) {
     const visible = new Set(groups.visible)
-    for (const column of columns) setVisible(row.cells[column.index], visible.has(column))
-    setColSpan(row.cells[titleIndex], layout.kind === "stacked" ? restColumnCount(groups) : 1)
+    for (const column of columns) setVisible(cellOf(row, column), visible.has(column))
+    setColSpan(cellOf(row, titleColumn), layout.kind === "stacked" ? restColumnCount(groups) : 1)
     row.expandCell.hidden = !groups.hasExpanderColumn
   }
 
@@ -470,42 +506,39 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
     const factsKey = facts.map((column) => column.id).join()
     if (row.factsKey !== factsKey) {
       row.factsKey = factsKey
-      row.facts.replaceChildren(
-        ...facts.map((column) => {
-          const fact = element("div", undefined, "display:flex;min-width:0;align-items:center")
-          const label = element("span", undefined, VISUALLY_HIDDEN)
-          label.textContent = `${column.label}: `
-          fact.append(label)
-          return fact
-        })
-      )
+      const factRows = facts.map((column) => {
+        const label = element("span", "pleat-table-fact-label", fieldStyle.fact.label)
+        const separator = element("span", undefined, VISUALLY_HIDDEN)
+        separator.textContent = ": "
+        label.append(column.label, separator)
+        const value = element("div", undefined, fieldStyle.fact.value)
+        const fact = element("div", undefined, fieldStyle.fact.item)
+        fact.append(label, value)
+        return { fact, value }
+      })
+      row.factSlots = factRows.map(({ value }) => value)
+      row.facts.replaceChildren(...factRows.map(({ fact }) => fact))
     }
     row.facts.hidden = facts.length === 0
-    facts.forEach((column, index) => place(row.holders[column.index], row.facts.children[index] as HTMLElement))
+    facts.forEach((column, index) => place(holderOf(row, column), itemAt(row.factSlots, index)))
   }
 
   function renderDetails(row: Row, details: HtmlColumn[], groups: Groups) {
     const detailsKey = details.map((column) => column.id).join()
     if (row.detailsKey !== detailsKey) {
       row.detailsKey = detailsKey
-      row.detailItems.clear()
-      row.detailsList.replaceChildren(
-        ...details.map((column) => {
-          const item = element("div", undefined, "max-width:100%;min-width:0")
-          const term = element("dt")
-          term.textContent = column.label
-          const definition = element("dd", undefined, "margin:0;overflow-wrap:anywhere")
-          item.append(term, definition)
-          row.detailItems.set(column.id, definition)
-          return item
-        })
-      )
+      const items = details.map((column) => {
+        const item = element("div", undefined, fieldStyle.detail.item)
+        const term = element("dt", undefined, fieldStyle.detail.label)
+        term.textContent = column.label
+        const definition = element("dd", undefined, fieldStyle.detail.value)
+        item.append(term, definition)
+        return { item, definition }
+      })
+      row.detailSlots = items.map(({ definition }) => definition)
+      row.detailsList.replaceChildren(...items.map(({ item }) => item))
     }
-    for (const column of details) {
-      const definition = row.detailItems.get(column.id)!
-      definition.parentElement!.style.flexBasis = `${detailItemWidth(layout.columnWidths[column.id] ?? 0)}px`
-      place(row.holders[column.index], definition)
-    }
+    details.forEach((column, index) => place(holderOf(row, column), itemAt(row.detailSlots, index)))
     setColSpan(row.detailsSpacer, Math.max(groups.startColumns.length, 1))
     row.detailsSpacer.hidden = groups.startColumns.length === 0
     setColSpan(row.detailsCell, restColumnCount(groups))
@@ -514,7 +547,7 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
 
   function renderRow(row: Row, groups: Groups) {
     const stacked = layout.kind === "stacked"
-    const details = groups.details.filter((column) => !isEmpty(row.holders[column.index]))
+    const details = groups.details.filter((column) => !isEmpty(holderOf(row, column)))
     const isExpanded = details.length > 0 && expanded.has(row.element)
     renderCells(row, groups)
 
@@ -529,13 +562,13 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
 
     const placed = new Set<HtmlColumn>()
     if (stacked) {
-      place(row.holders[titleIndex], row.titleSlot)
+      place(holderOf(row, titleColumn), row.titleSlot)
       renderFacts(row, groups.facts)
-      for (const column of groups.actions) place(row.holders[column.index], row.actions)
+      for (const column of groups.actions) place(holderOf(row, column), row.actions)
       if (details.length) moveTo(row.expandButton, row.actions)
       row.actions.hidden = row.actions.childElementCount === 0
-      moveTo(row.card, row.cells[titleIndex])
-      for (const column of [columns[titleIndex], ...groups.facts, ...groups.actions]) placed.add(column)
+      moveTo(row.card, cellOf(row, titleColumn))
+      for (const column of [titleColumn, ...groups.facts, ...groups.actions]) placed.add(column)
     } else {
       row.card.remove()
       if (details.length) moveTo(row.expandButton, row.expandCell)
@@ -547,7 +580,7 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
       for (const column of details) placed.add(column)
     }
     for (const column of columns) {
-      if (!placed.has(column)) place(row.holders[column.index], row.cells[column.index])
+      if (!placed.has(column)) place(holderOf(row, column), cellOf(row, column))
     }
     if (!isExpanded) row.detailsRow.remove()
   }
@@ -616,10 +649,9 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
 
   function fillMeasureTable() {
     const head = shallowCopy(table!.tHead!)
-    const headRow = copyRow(headerRow!, headerCells, (index) => headerHolders[index].node)
-    for (const column of columns) {
-      (headRow.cells[column.index] as HTMLElement).dataset.pleatColumn = column.id
-    }
+    const headRow = copyRow(headerRow!, headerCells, (index) => itemAt(headerHolders, index).node)
+    const headCells = [...headRow.cells]
+    for (const column of columns) itemAt(headCells, column.index).dataset.pleatColumn = column.id
     const expander = element("th")
     expander.dataset.pleatExpander = ""
     const sampleButton = createExpandButton()
@@ -632,12 +664,12 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
     const bodies = [...table!.tBodies].map((body) => {
       const copy = shallowCopy(body)
       for (const row of rows) {
-        if (row.element.parentElement === body) copy.append(copyRow(row.element, row.cells, (index) => row.holders[index].node))
+        if (row.element.parentElement === body) copy.append(copyRow(row.element, row.cells, (index) => itemAt(row.holders, index).node))
       }
       return copy
     })
     const foot = table!.tFoot && shallowCopy(table!.tFoot)
-    for (const footer of footers) foot!.append(copyRow(footer.element, footer.cells, (index) => footer.cells[index]))
+    for (const footer of footers) foot!.append(copyRow(footer.element, footer.cells, (index) => itemAt(footer.cells, index)))
     measureTable.replaceChildren(head, ...bodies, ...(foot ? [foot] : []))
   }
 
@@ -718,10 +750,10 @@ export function mountPleatTable(container: HTMLElement, options: PleatHtmlOption
         }
       }
       stackedHeader.remove()
-      for (const [index, holder] of headerHolders.entries()) {
+      for (const holder of headerHolders) {
         unwrap(holder)
-        restoreVisibility(headerCells[index])
-        setColSpan(headerCells[index], 1)
+        restoreVisibility(holder.home)
+        setColSpan(holder.home, 1)
       }
       if (titleHeaderLabel === null) titleHeader.removeAttribute("aria-label")
       else titleHeader.setAttribute("aria-label", titleHeaderLabel)

@@ -35,6 +35,8 @@ Each column needs a unique `id` and a [role](/docs/concepts/#column-roles). Exac
 
 You handle filtering, sorting and pagination. Pass the rows to show, in order, as `data`. If `data` is one page or a filtered subset, pass the full dataset as `widthsKey`. Columns then keep the widest width seen as the shown rows change, and reset when `widthsKey` changes.
 
+Set `align: "end"` on number columns to right-align them. For row links, put the link in the title cell, as in [Row links](/docs/columns/#row-links). For styling hooks and test selectors, see [Styling](/docs/table/#styling) and [Testing](/docs/table/#testing). They apply to `PleatTableView` too.
+
 ## Performance
 
 - Keep `columns` and `getRowId` stable between renders. Define them outside the component or in `useMemo`.
@@ -83,6 +85,8 @@ If `data` is one page, also pass `widthsKey`, as with [PleatTableView](#pleattab
 | `getRowId` | `(row: T) => string` | A stable, unique ID per row. |
 | `selection` | `{ count, isSelected, clear, actions? }` | Selected count, a row predicate, a clear callback and optional bulk action buttons. |
 | `sortControl` | `ReactNode` | Shown instead of the headers when rows stack. |
+| `rowClassName` | `string` | Classes for each row's `<tbody>`, which holds the row and its details. |
+| `fieldLayout` | `"wrap" \| "rows"` | `"rows"` shows facts and details one per line, label at the start and value at the end. Default `"wrap"`. |
 | `onLayoutChange` | `(layout: PleatLayout) => void` | Called with the first layout and on every change. |
 | `...props` | `div` props | Passed to the outer `div`, including `ref`. |
 
@@ -101,3 +105,4 @@ If `data` is one page, also pass `widthsKey`, as with [PleatTableView](#pleattab
 | `label` | `string` | Name in row details. Set it when `header` isn't text. |
 | `hasValue` | `(row: T) => boolean` | Return `false` to leave the field out of details. |
 | `ariaSort` | `"ascending" \| "descending" \| "none" \| "other"` | Set on the sorted column's header. |
+| `align` | `"start" \| "end"` | Text alignment of the header and cells. Ignored on the title. Default `"start"`. |

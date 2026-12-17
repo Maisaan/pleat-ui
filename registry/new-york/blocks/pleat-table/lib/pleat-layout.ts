@@ -130,7 +130,7 @@ export function isSameLayout(a: PleatLayout, b: PleatLayout) {
     a.columns.length === b.columns.length &&
     a.columns.every((column, index) => {
       const other = b.columns[index]
-      return column.id === other.id && column.role === other.role &&
+      return other !== undefined && column.id === other.id && column.role === other.role &&
         column.width === other.width && column.minWidth === other.minWidth &&
         column.priority === other.priority &&
         (column.role !== "pinned" || (other.role === "pinned" && column.side === other.side))

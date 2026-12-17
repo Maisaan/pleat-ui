@@ -47,6 +47,30 @@ Use `onLayoutChange` to react to the current layout. The first call is in table 
 
 To style by layout, use the `data-layout` attribute on the wrapper. See [PleatLayout](/docs/core/#pleatlayout) for every field.
 
+## Styling
+
+- `className` goes on the outer wrapper.
+- `rowClassName` goes on each row's `<tbody>`, which holds the row and its details. Use it to change row borders, hover or spacing:
+
+```tsx
+<PleatTable table={table} rowClassName="[&>tr:last-child>td]:border-b-0 border-t-2 border-background" />
+```
+
+- `fieldLayout="rows"` shows facts and details one per line, label at the start and value at the end, like a compact card. By default, facts wrap side by side and details form a grid of up to two columns.
+
+```tsx
+<PleatTable table={table} fieldLayout="rows" />
+```
+
+Each part has a `data-slot`: `pleat-table-row-group`, `pleat-table-row-card`, `pleat-table-facts`, `pleat-table-fact-label`, `pleat-table-row-actions`, `pleat-table-details` and `pleat-table-expand`.
+
+## Testing
+
+Pleat renders a hidden copy of the table for measuring, inside `[data-slot="pleat-measure"]`. A selector like `tbody tr` matches rows in both copies. Use one of these instead:
+
+- Role queries, such as Playwright's `getByRole("row")` or Testing Library's `getAllByRole("row")`. The copy is `aria-hidden`, so they skip it.
+- `tbody [data-slot="table-row"]`, which only matches visible rows.
+
 ## Performance
 
 - Set `meta.width` on columns with a known width. Pleat skips measuring them.
@@ -60,6 +84,8 @@ To style by layout, use the `data-layout` attribute on the wrapper. See [PleatLa
 | --- | --- | --- |
 | `table` | `Table<TFeatures, TData>` | Required. A table created with `pleatTableFeatures`. |
 | `selectionActions` | `() => ReactNode` | Buttons to show above selected rows. |
+| `rowClassName` | `string` | Classes for each row's `<tbody>`. See [Styling](#styling). |
+| `fieldLayout` | `"wrap" \| "rows"` | How facts and details show. See [Styling](#styling). Default `"wrap"`. |
 | `onLayoutChange` | `(layout: PleatLayout) => void` | Called with the first layout and on every change. |
 | `...props` | `div` props | Passed to the outer `div`. |
 

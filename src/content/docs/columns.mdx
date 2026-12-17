@@ -28,6 +28,16 @@ Set `enableHiding: false` to keep a column visible. In stacked rows, it moves un
 columnHelper.accessor("status", { header: "Status", enableHiding: false })
 ```
 
+## Alignment
+
+Set `meta.align` to `"end"` to right-align a column, for example amounts and counts. The header and cells both align. The title column always starts at the start edge.
+
+```tsx
+columnHelper.accessor("total", { header: "Total", meta: { align: "end" } })
+```
+
+With `PleatTableSortHeader`, the sort button lines up with the end edge too.
+
 ## Pinning
 
 Pin controls such as checkboxes and menus so they never fold.
@@ -45,6 +55,19 @@ In stacked rows, `start` columns stay beside the title. `end` columns sit at the
 Row details skip accessor columns whose value is an empty string, an empty array, `null` or `undefined`. Display columns always show.
 
 With `PleatTableView`, pass `hasValue` on a column to skip it instead.
+
+## Row links
+
+Clicking a row opens its details, so a row can't also be a link. Put the link in the title cell instead:
+
+```tsx
+columnHelper.accessor("name", {
+  header: "Customer",
+  cell: ({ row }) => <Link to={`/customers/${row.original.id}`}>{row.original.name}</Link>,
+})
+```
+
+Pleat ignores clicks on links, buttons and other controls, so the link navigates and the rest of the row toggles details. Screen reader and keyboard users get a real link, which a clickable row can't give them.
 
 ## Memoized cells
 
@@ -86,3 +109,4 @@ Pass these in `meta`. The type is `PleatColumnMeta`.
 | `label` | `string` | Name in row details and the sort menu. Defaults to the text header, then the column ID. |
 | `width` | `number` | Fixed width in pixels. Skips measuring. |
 | `minWidth` | `number` | Title only. Pixels to keep before other columns fold. Default `180`. |
+| `align` | `"start" \| "end"` | Text alignment of the header and cells. Ignored on the title. Default `"start"`. |

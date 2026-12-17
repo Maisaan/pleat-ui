@@ -187,6 +187,7 @@ test("stacked rows show facts with labels and actions beside the title", async (
 
   const card = firstRow(page).locator('[data-slot="pleat-table-row-card"]')
   assert.equal(await card.locator('[data-slot="pleat-table-facts"]').textContent(), "Status: Open")
+  assert.equal(await card.locator('[data-slot="pleat-table-fact-label"]').isVisible(), true)
   assert.deepEqual(await card.evaluate((card) => [...card.children].map((child) => child.dataset.slot ?? "title")), ["title", "pleat-table-facts", "pleat-table-row-actions"])
   const actions = card.locator('[data-slot="pleat-table-row-actions"]')
   const [titleBox, actionsBox] = await Promise.all([card.getByRole("link").boundingBox(), actions.boundingBox()])
@@ -375,6 +376,29 @@ test("destroy restores the server markup exactly", async (t) => {
     return container.outerHTML
   })
   assert.equal(restored, (await page.evaluate(() => window.original)).replace('id="container"', 'id="container" style="width: 520px;"'))
+})
+
+test("fields can show one per line, label at the start and value at the end", async (t) => {
+  const { page } = await open(t)
+  await page.evaluate(async () => {
+    window.pleat.destroy()
+    const { mountPleatTable } = await import("/pleat-html.js")
+    window.pleat = mountPleatTable(document.querySelector("#container"), { fieldLayout: "rows" })
+  })
+  await setWidth(page, 200)
+  const facts = firstRow(page).locator('[data-slot="pleat-table-facts"]')
+  assert.equal(await facts.textContent(), "Status: Open")
+  assert.equal(await facts.evaluate((node) => getComputedStyle(node).flexDirection), "column")
+  const [factsBox, labelBox, valueBox] = await Promise.all([
+    facts.boundingBox(),
+    facts.locator('[data-slot="pleat-table-fact-label"]').boundingBox(),
+    facts.locator('[data-slot="pleat-table-fact-label"] + div').boundingBox(),
+  ])
+  assert.ok(Math.abs(labelBox.x - factsBox.x) < 1, "label starts the line")
+  assert.ok(Math.abs(valueBox.x + valueBox.width - (factsBox.x + factsBox.width)) < 1, "value ends the line")
+  await firstRow(page).getByRole("button", { name: "Show details" }).click()
+  const detailsList = page.locator('[data-slot="pleat-table-details"] dl')
+  assert.equal(await detailsList.evaluate((node) => getComputedStyle(node).flexDirection), "column")
 })
 
 test("labels and the expand button can be customized", async (t) => {

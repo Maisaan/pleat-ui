@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { existsSync, readFileSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { test } from "node:test"
 import { chromium } from "playwright-core"
 
@@ -196,6 +196,54 @@ test("PleatTable measures only the shown page and keeps the widest width until t
 
   await act(() => window.setData((issues) => issues.map((issue) => ({ ...issue }))))
   assert.equal(await ownerWidth(), narrow)
+  assert.deepEqual(errors, [])
+})
+
+test("PleatTable aligns, styles rows and lays out fields as options ask", async (t) => {
+  const { build } = await import("vite")
+  const [bundle] = await build({
+    configFile: false,
+    logLevel: "error",
+    resolve: { tsconfigPaths: true },
+    define: { "process.env.NODE_ENV": '"production"' },
+    build: { write: false, lib: { entry: "tests/fields.tsx", formats: ["iife"], name: "fixture" } },
+  })
+  const browser = await chromium.launch()
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 1200, height: 800 } })
+  page.setDefaultTimeout(5000)
+  const errors = []
+  page.on("pageerror", (error) => errors.push(error.message))
+  // The fixture has no stylesheet of its own; the site build includes every registry class.
+  const css = readdirSync("dist/client/assets").filter((file) => file.endsWith(".css"))
+  for (const file of css) await page.addStyleTag({ path: "dist/client/assets/" + file })
+  await page.addScriptTag({ content: bundle.output[0].code })
+  const table = page.locator("#fields")
+  await page.waitForFunction(() => document.querySelector("#fields colgroup"))
+  const layout = () => table.getAttribute("data-layout")
+  const setWidth = (width) => page.evaluate((width) => { document.querySelector("#frame").style.width = width + "px" }, width)
+
+  assert.equal(await table.locator("tbody.custom-row").count(), 2)
+  const totalCell = table.locator('tbody [data-slot="table-row"]').first().locator("td").last()
+  assert.equal(await totalCell.evaluate((cell) => getComputedStyle(cell).textAlign), "end")
+  assert.equal(await table.getByRole("columnheader", { name: "Total" }).evaluate((cell) => getComputedStyle(cell).textAlign), "end")
+
+  for (let width = 700; width > 200 && (await layout()) !== "collapsed"; width -= 10) {
+    await setWidth(width)
+    await page.evaluate(() => new Promise(requestAnimationFrame))
+  }
+  assert.equal(await layout(), "collapsed")
+  await table.locator("thead").getByRole("combobox", { name: "Sort by" }).waitFor()
+
+  await setWidth(200)
+  await page.locator('#fields[data-layout="stacked"]').waitFor()
+  const facts = table.locator('[data-slot="pleat-table-facts"]').first()
+  assert.equal(await facts.evaluate((node) => getComputedStyle(node).flexDirection), "column")
+  assert.equal(await facts.textContent(), "Status: Paid")
+  await table.getByRole("button", { name: "Show details" }).first().click()
+  const details = table.locator('[data-slot="pleat-table-details"] dl')
+  assert.equal(await details.evaluate((node) => getComputedStyle(node).flexDirection), "column")
+  assert.deepEqual(await details.locator("dt").allInnerTexts(), ["Team", "Total"])
   assert.deepEqual(errors, [])
 })
 

@@ -27,6 +27,7 @@ export type PleatViewColumn<T> = PleatColumn & {
   cell: (row: T) => React.ReactNode
   hasValue?: (row: T) => boolean
   ariaSort?: React.AriaAttributes["aria-sort"]
+  align?: "start" | "end"
 }
 
 export type PleatTableViewProps<T> = Omit<React.ComponentProps<"div">, "children"> & {
@@ -37,6 +38,8 @@ export type PleatTableViewProps<T> = Omit<React.ComponentProps<"div">, "children
   getRowId: (row: T) => string
   onLayoutChange?: (layout: PleatLayout) => void
   sortControl?: React.ReactNode
+  rowClassName?: string
+  fieldLayout?: "wrap" | "rows"
   selection?: {
     count: number
     isSelected: (row: T) => boolean
@@ -45,13 +48,14 @@ export type PleatTableViewProps<T> = Omit<React.ComponentProps<"div">, "children
   }
 }
 
+type FieldLayout = NonNullable<PleatTableViewProps<unknown>["fieldLayout"]>
+
 function columnLabel({ id, header, label }: { id: string; header: React.ReactNode; label?: string }) {
   return label ?? (typeof header === "string" ? header : id)
 }
 
 const EXPANDER_CELL_CLASS = "px-1 text-center"
-const DETAIL_TRACK_WIDTH = 104
-const DETAIL_COLUMN_GAP = 16
+const FIELD_ROW_CLASS = "flex min-w-0 items-center justify-between gap-4"
 const ROW_SELECTOR = 'tbody > tr[data-slot="table-row"]'
 const ROW_NAVIGATION_KEYS = ["ArrowUp", "ArrowDown", "Home", "End"]
 const CONTROL_GROUP_ATTRIBUTE = "data-pleat-controls"
@@ -116,8 +120,8 @@ function controlInTargetRow(event: React.KeyboardEvent<HTMLElement>) {
   if (rowIndex < 0) return undefined
   const targetRowIndex =
     key === "Home" ? 0 : key === "End" ? rows.length - 1 : rowIndex + (key === "ArrowDown" ? 1 : -1)
-  if (targetRowIndex < 0 || targetRowIndex >= rows.length || targetRowIndex === rowIndex) return undefined
   const targetRow = rows[targetRowIndex]
+  if (!targetRow || targetRow === row) return undefined
 
   const group = target.closest(`[${CONTROL_GROUP_ATTRIBUTE}]`)
   const groupKey = group?.getAttribute(CONTROL_GROUP_ATTRIBUTE)
@@ -137,6 +141,8 @@ export function PleatTableView<T>({
   getRowId,
   selection,
   sortControl,
+  rowClassName,
+  fieldLayout = "wrap",
   className,
   onLayoutChange,
   ...props
@@ -178,6 +184,8 @@ export function PleatTableView<T>({
         layout={layout}
         selection={selection}
         sortControl={sortControl}
+        rowClassName={rowClassName}
+        fieldLayout={fieldLayout}
       />
       {/* After the view, so a fixed id rendered in a cell resolves to the visible copy. */}
       <MemoMeasure
@@ -217,6 +225,7 @@ function PleatTableMeasure<T>({
   return (
     <div
       ref={attachOwnForm}
+      data-slot="pleat-measure"
       aria-hidden
       inert
       className="pointer-events-none invisible absolute inset-x-0 top-0 h-0 overflow-hidden"
@@ -274,7 +283,10 @@ function PleatTableBody<T>({
   layout,
   selection,
   sortControl,
-}: Pick<PleatTableViewProps<T>, "data" | "columns" | "getRowId" | "selection" | "sortControl"> & {
+  rowClassName,
+  fieldLayout,
+}: Pick<PleatTableViewProps<T>, "data" | "columns" | "getRowId" | "selection" | "sortControl" | "rowClassName"> & {
+  fieldLayout: FieldLayout
   layout: PleatLayout
 }) {
   const [expandedRowIds, setExpandedRowIds] = React.useState<ReadonlySet<string>>(new Set())
@@ -300,6 +312,8 @@ function PleatTableBody<T>({
   const selectionActions = selection?.actions
   const showsSelectionBar = selectionActions !== undefined && selectedCount > 0
   const titleLabel = titleColumn && columnLabel(titleColumn)
+  // Folded columns take their sortable headers with them, so the menu stands in for them.
+  const showsSortInTitle = layout.kind === "collapsed" && Boolean(sortControl)
 
   React.useEffect(() => {
     if (showsSelectionBar || !isFocusInSelectionBar.current) return
@@ -411,9 +425,20 @@ function PleatTableBody<T>({
                       key={column.id}
                       aria-sort={column.ariaSort}
                       aria-label={isCovered ? label : undefined}
-                      className="overflow-hidden text-ellipsis"
+                      className={cn(
+                        "overflow-hidden text-ellipsis",
+                        column.align === "end" && column !== titleColumn && "text-end"
+                      )}
                     >
-                      {!isCovered && column.header}
+                      {!isCovered &&
+                        (showsSortInTitle && column === titleColumn ? (
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="truncate">{titleLabel}</span>
+                            {sortControl}
+                          </div>
+                        ) : (
+                          column.header
+                        ))}
                       {index === 0 && selectionBar && (
                         <div
                           className="absolute inset-y-0 end-0 flex items-center px-2"
@@ -442,11 +467,13 @@ function PleatTableBody<T>({
               rowId={rowId}
               row={row}
               selected={selection?.isSelected(row)}
-              detailWidths={expandedRowIds.has(rowId) ? layout.columnWidths : undefined}
+              expanded={expandedRowIds.has(rowId)}
               toggleRow={toggleRow}
               groups={groups}
               isStacked={isStacked}
               restColumnCount={restColumnCount}
+              className={rowClassName}
+              fieldLayout={fieldLayout}
             />
           )
         })}
@@ -466,20 +493,24 @@ function PleatTableRow<T>({
   rowId,
   row,
   selected,
-  detailWidths,
+  expanded,
   toggleRow,
   groups,
   isStacked,
   restColumnCount,
+  className,
+  fieldLayout,
 }: {
   rowId: string
   row: T
   selected?: boolean
-  detailWidths?: PleatLayout["columnWidths"]
+  expanded: boolean
   toggleRow: (rowId: string) => void
   groups: ReturnType<typeof partitionPleatColumns<PleatViewColumn<T>>>
   isStacked: boolean
   restColumnCount: number
+  className?: string
+  fieldLayout: FieldLayout
 }) {
   const { visible, startColumns, details, facts, actions, hasExpanderColumn } = groups
   // Always the same element, so switching layouts doesn't remount cell content and drop focus.
@@ -490,7 +521,7 @@ function PleatTableRow<T>({
   )
 
   const hasValue = (column: PleatViewColumn<T>) => column.hasValue?.(row) ?? true
-  const rowDetails = detailWidths ? details.filter(hasValue) : undefined
+  const rowDetails = expanded ? details.filter(hasValue) : undefined
   const hasDetails = rowDetails ? rowDetails.length > 0 : details.some(hasValue)
   const hasRowControls = isStacked && (actions.length > 0 || hasDetails)
   const isExpanded = hasDetails && rowDetails !== undefined
@@ -512,7 +543,10 @@ function PleatTableRow<T>({
       data-slot="pleat-table-row-group"
       data-state={selected ? "selected" : undefined}
       data-expanded={isExpanded || undefined}
-      className="hover:bg-muted/30 data-[state=selected]:bg-muted/50 transition-colors [&>tr:last-child>td]:border-b last:[&>tr:last-child>td]:border-b-0"
+      className={cn(
+        "hover:bg-muted/30 data-[state=selected]:bg-muted/50 transition-colors [&>tr:last-child>td]:border-b last:[&>tr:last-child>td]:border-b-0",
+        className
+      )}
     >
       <tr
         data-slot="table-row"
@@ -550,16 +584,25 @@ function PleatTableRow<T>({
                 {facts.length > 0 && (
                   <div
                     data-slot="pleat-table-facts"
-                    className="col-span-full row-start-2 mt-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1"
+                    className={cn(
+                      "col-span-full row-start-2 mt-2 flex min-w-0",
+                      fieldLayout === "rows" ? "flex-col gap-1" : "flex-wrap items-center gap-x-3 gap-y-1"
+                    )}
                   >
                     {facts.map((fact) => (
                       <div
                         key={fact.id}
                         {...{ [CONTROL_GROUP_ATTRIBUTE]: fact.id }}
-                        className="flex min-w-0 items-center"
+                        className={fieldLayout === "rows" ? FIELD_ROW_CLASS : "flex min-w-0 items-center"}
                       >
-                        <span className="sr-only">{columnLabel(fact)}: </span>
-                        {fact.cell(row)}
+                        <span
+                          data-slot="pleat-table-fact-label"
+                          className={cn("text-muted-foreground shrink-0", fieldLayout === "wrap" && "me-1.5")}
+                        >
+                          {columnLabel(fact)}
+                          <span className="sr-only">: </span>
+                        </span>
+                        <div className={cn("min-w-0", fieldLayout === "rows" && "text-end")}>{fact.cell(row)}</div>
                       </div>
                     ))}
                   </div>
@@ -590,7 +633,7 @@ function PleatTableRow<T>({
             <TableCell
               key={column.id}
               {...{ [CONTROL_GROUP_ATTRIBUTE]: column.id }}
-              className={cn("overflow-hidden", isStacked && "align-top")}
+              className={cn("overflow-hidden", isStacked && "align-top", column.align === "end" && "text-end")}
             >
               {firstLine(column.cell(row))}
             </TableCell>
@@ -605,11 +648,11 @@ function PleatTableRow<T>({
           </TableCell>
         )}
       </tr>
-      {isExpanded && detailWidths && (
+      {isExpanded && (
         <tr data-slot="pleat-table-details" id={detailsId}>
           {startColumns.length > 0 && <TableCell colSpan={startColumns.length} />}
           <TableCell colSpan={restColumnCount} className="pt-1 pb-3 whitespace-normal">
-            <PleatTableDetails row={row} columns={rowDetails} columnWidths={detailWidths} />
+            <PleatTableDetails row={row} columns={rowDetails} fieldLayout={fieldLayout} />
           </TableCell>
         </tr>
       )}
@@ -676,29 +719,32 @@ function PleatTableExpandButton({
   )
 }
 
-// Snapping widths to shared tracks keeps detail items aligned in columns across wrapped lines.
-function detailItemWidth(naturalWidth: number) {
-  const trackCount = Math.max(1, Math.ceil(naturalWidth / DETAIL_TRACK_WIDTH))
-  return trackCount * DETAIL_TRACK_WIDTH + (trackCount - 1) * DETAIL_COLUMN_GAP
-}
-
 function PleatTableDetails<T>({
   row,
   columns,
-  columnWidths,
+  fieldLayout,
 }: {
   row: T
   columns: PleatViewColumn<T>[]
-  columnWidths: PleatLayout["columnWidths"]
+  fieldLayout: FieldLayout
 }) {
+  if (fieldLayout === "rows") {
+    return (
+      <dl className="flex max-w-md flex-col gap-1">
+        {columns.map((column) => (
+          <div key={column.id} className={FIELD_ROW_CLASS}>
+            <dt className="text-muted-foreground shrink-0">{columnLabel(column)}</dt>
+            <dd className="min-w-0 text-end [overflow-wrap:anywhere]">{column.cell(row)}</dd>
+          </div>
+        ))}
+      </dl>
+    )
+  }
   return (
-    <dl className="flex flex-wrap gap-y-3" style={{ columnGap: DETAIL_COLUMN_GAP }}>
+    // At most two columns, so a few details read as a tidy grid instead of a ragged wrap.
+    <dl className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(9rem,calc(50%-0.5rem))),1fr))] gap-x-4 gap-y-3">
       {columns.map((column) => (
-        <div
-          key={column.id}
-          className="max-w-full min-w-0"
-          style={{ flexBasis: detailItemWidth(columnWidths[column.id] ?? 0) }}
-        >
+        <div key={column.id} className="min-w-0">
           <dt className="text-muted-foreground text-xs">{columnLabel(column)}</dt>
           <dd className="mt-0.5 [overflow-wrap:anywhere]">
             {column.cell(row)}

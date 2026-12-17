@@ -10,7 +10,8 @@ import { PleatTablePagination } from "@/registry/new-york/blocks/pleat-table-pag
 import { columns, features, type Issue } from "@/registry/new-york/blocks/pleat-table-demo/columns"
 import { shortIssues } from "@/registry/new-york/blocks/pleat-table-demo/sample-issues"
 
-const PAGE_SIZES = [5, 10, 20]
+const INITIAL_PAGE_SIZE = 5
+const PAGE_SIZES = [INITIAL_PAGE_SIZE, 10, 20]
 
 export function PleatTableDemo({
   initialIssues = shortIssues,
@@ -28,7 +29,7 @@ export function PleatTableDemo({
     initialState: {
       columnPinning: { start: ["select"], end: ["actions"] },
       sorting: [{ id: "dueInDays", desc: false }],
-      pagination: { pageIndex: 0, pageSize: PAGE_SIZES[0] },
+      pagination: { pageIndex: 0, pageSize: INITIAL_PAGE_SIZE },
     },
   })
 
