@@ -38,7 +38,7 @@ export function PaginatedIssueTable({ issues }: { issues: Issue[] }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <PleatTable table={table} className="rounded-md border" />
+      <PleatTable table={table} className="bg-background rounded-lg border" />
       <PleatTablePagination table={table} pageSizes={[5, 10, 20]} />
     </div>
   )

@@ -1,7 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router"
 
 import { CodeBlock } from "@/components/code-block"
+import { ComponentPreview } from "@/components/component-preview"
 import { DocsPage, InlineCode, PropertyList, SectionHeading } from "@/components/docs"
+import { PaginatedIssueTable } from "@/components/examples/paginated-issue-table"
+import { Installation } from "@/components/installation"
 
 export const Route = createFileRoute("/_site/docs/pagination")({
   head: () => ({ meta: [{ title: "PleatTablePagination · Pleat UI" }] }),
@@ -9,12 +12,30 @@ export const Route = createFileRoute("/_site/docs/pagination")({
 })
 
 const TOC = [
-  { id: "install", title: "Install" },
+  { id: "installation", title: "Installation" },
   { id: "usage", title: "Usage" },
   { id: "props", title: "Props" },
   { id: "narrow-containers", title: "Narrow containers" },
-  { id: "full-example", title: "Full example" },
 ]
+
+const TITLES = [
+  "Fix checkout",
+  "Add dark mode",
+  "Sign in with passkeys",
+  "Export invoices",
+  "Faster search",
+  "Retry webhooks",
+  "Archive old projects",
+  "Translate onboarding",
+]
+const STATUSES = ["Open", "In progress", "Done"]
+const ASSIGNEES = ["Ada", "Ben", "Cam", "Dana", "Eli"]
+
+const sampleIssues = Array.from({ length: 24 }, (_, index) => ({
+  title: `${TITLES[index % TITLES.length]} #${index + 1}`,
+  status: STATUSES[index % STATUSES.length],
+  assignee: ASSIGNEES[index % ASSIGNEES.length],
+}))
 
 const PAGINATION_PROPS = [
   { name: "table", type: "Table<TFeatures, TData>", description: "Required. Pass the same table you use to display the rows. It must include rowPaginationFeature." },
@@ -31,9 +52,12 @@ function PaginationPage() {
       toc={TOC}
       source="src/routes/_site.docs.pagination.tsx"
     >
+      <ComponentPreview code="paginatedTable" codeTitle="components/paginated-issue-table.tsx">
+        <PaginatedIssueTable issues={sampleIssues} />
+      </ComponentPreview>
       <section>
-        <SectionHeading id="install">Install</SectionHeading>
-        <CodeBlock name="installPagination" />
+        <SectionHeading id="installation">Installation</SectionHeading>
+        <Installation item="table-pagination" command="installPagination" />
       </section>
       <section>
         <SectionHeading id="usage">Usage</SectionHeading>
@@ -59,10 +83,6 @@ function PaginationPage() {
           Below 512 px, the bar hides the “Rows per page” label. Below 448 px, it hides the menu too.
           Below 320 px, only the page count and the previous and next buttons remain.
         </p>
-      </section>
-      <section>
-        <SectionHeading id="full-example">Full example</SectionHeading>
-        <CodeBlock title="components/paginated-issue-table.tsx" name="paginatedTable" />
       </section>
     </DocsPage>
   )

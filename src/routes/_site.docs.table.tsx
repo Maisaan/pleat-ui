@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import { CodeBlock } from "@/components/code-block"
 import { ComponentPreview } from "@/components/component-preview"
 import { DocsPage, InlineCode, PropertyList, SectionHeading } from "@/components/docs"
+import { Installation } from "@/components/installation"
 import { TeamIssueTable } from "@/components/examples/team-issue-table"
 
 export const Route = createFileRoute("/_site/docs/table")({
@@ -11,10 +12,14 @@ export const Route = createFileRoute("/_site/docs/table")({
 })
 
 const TOC = [
+  { id: "installation", title: "Installation" },
   { id: "usage", title: "Usage" },
   { id: "props", title: "Props" },
   { id: "layout-changes", title: "Layout changes" },
 ]
+
+// Starts narrow so some columns have already folded into row details.
+const PREVIEW_START_WIDTH = 420
 
 const TABLE_PROPS = [
   { name: "table", type: "Table<TFeatures, TData>", description: "Required. Pass the table you create with useTable and pleatTableFeatures." },
@@ -39,9 +44,13 @@ function TablePage() {
       toc={TOC}
       source="src/routes/_site.docs.table.tsx"
     >
-      <ComponentPreview code="teamIssueTable" codeTitle="components/team-issue-table.tsx">
+      <ComponentPreview code="teamIssueTable" codeTitle="components/team-issue-table.tsx" initialWidth={PREVIEW_START_WIDTH}>
         <TeamIssueTable />
       </ComponentPreview>
+      <section>
+        <SectionHeading id="installation">Installation</SectionHeading>
+        <Installation item="table" command="installTable" />
+      </section>
       <section>
         <SectionHeading id="usage">Usage</SectionHeading>
         <p>

@@ -31,5 +31,5 @@ const sampleIssues: Issue[] = [
 
 export function IssueTable({ issues = sampleIssues }: { issues?: Issue[] }) {
   const table = useTable({ features, columns, data: issues })
-  return <PleatTable table={table} />
+  return <PleatTable table={table} className="bg-background rounded-lg border" />
 }

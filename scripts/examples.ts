@@ -5,12 +5,18 @@ import type { Plugin } from "vite"
 
 import { REGISTRY_URL } from "../src/lib/site.ts"
 
+// Rewrites this repo's registry imports to the paths shadcn installs into (components.json aliases).
+function withInstalledImports(code: string) {
+  return code
+    .replace(/@\/registry\/new-york\/ui\//g, "@/components/ui/")
+    .replace(/@\/registry\/new-york\/blocks\/[^/]+\/(components|hooks|lib)\//g, "@/$1/")
+}
+
 function snippets(watch: (path: string) => void) {
   function example(file: string) {
     const path = resolve("src/components/examples", file)
     watch(path)
-    return readFileSync(path, "utf8")
-      .replace(/@\/registry\/new-york\/blocks\/[^/]+\/components\//g, "@/components/")
+    return withInstalledImports(readFileSync(path, "utf8"))
   }
 
   return {
@@ -26,7 +32,7 @@ export default function Page() {
 
 function IssueTable({ issues }: { issues: Issue[] }) {
   const table = useTable({ features, columns, data: issues })
-  return <PleatTable table={table} className="rounded-md border" />
+  return <PleatTable table={table} className="bg-background rounded-lg border" />
 }`,
     pinning: `initialState: {
   columnPinning: { start: ["select"], end: ["actions"] },
@@ -95,24 +101,71 @@ const features = tableFeatures({ ...pleatTableFeatures, rowSelectionFeature })`,
 
 export type ExampleName = keyof ReturnType<typeof snippets>
 
+const INSTALL_FOLDER: Record<string, string> = {
+  "registry:component": "components",
+  "registry:hook": "hooks",
+  "registry:lib": "lib",
+}
+
+type RegistryItem = {
+  name: string
+  dependencies?: string[]
+  registryDependencies?: string[]
+  files: { path: string; type: string }[]
+}
+
+export type RegistrySourceName = "table" | "table-pagination"
+const SOURCE_ITEMS: RegistrySourceName[] = ["table", "table-pagination"]
+
+function highlight(code: string, lang: "tsx" | "bash") {
+  return codeToHtml(code, {
+    lang,
+    themes: { light: "github-light", dark: "github-dark" },
+    defaultColor: false,
+  })
+}
+
+async function registrySources(watch: (path: string) => void) {
+  const registryPath = resolve("registry.json")
+  watch(registryPath)
+  const { items } = JSON.parse(readFileSync(registryPath, "utf8")) as { items: RegistryItem[] }
+  const entries = await Promise.all(SOURCE_ITEMS.map(async (name) => {
+    const item = items.find((candidate) => candidate.name === name)
+    if (!item) throw new Error(`registry.json has no item named ${name}`)
+    const dependencies = `npm install ${(item.dependencies ?? []).join(" ")}`
+    const components = `npx shadcn@latest add ${(item.registryDependencies ?? []).join(" ")}`
+    const files = await Promise.all(item.files.map(async (file) => {
+      const path = resolve(file.path)
+      watch(path)
+      const code = withInstalledImports(readFileSync(path, "utf8"))
+      const fileName = file.path.split("/").at(-1)
+      return { target: `${INSTALL_FOLDER[file.type]}/${fileName}`, code, html: await highlight(code, "tsx"), lang: "tsx" }
+    }))
+    return [name, {
+      dependencies: { code: dependencies, html: await highlight(dependencies, "bash"), lang: "bash" },
+      components: { code: components, html: await highlight(components, "bash"), lang: "bash" },
+      files,
+    }]
+  }))
+  return Object.fromEntries(entries)
+}
+
 // Share pre-highlighted examples between the static HTML and client-side navigation.
 export function docsExamples(): Plugin {
   return {
     name: "pleat-docs-examples",
     resolveId(id) {
-      if (id === "virtual:examples") return "\0virtual:examples"
+      if (id === "virtual:examples" || id === "virtual:registry-sources") return `\0${id}`
     },
     async load(id) {
+      const watch = (path: string) => this.addWatchFile(path)
+      if (id === "\0virtual:registry-sources") {
+        return `export default ${JSON.stringify(await registrySources(watch))}`
+      }
       if (id !== "\0virtual:examples") return
-      const examples = snippets((path) => this.addWatchFile(path))
-      const entries = await Promise.all(Object.entries(examples).map(async ([name, code]) => {
+      const entries = await Promise.all(Object.entries(snippets(watch)).map(async ([name, code]) => {
         const lang = code.startsWith("npx ") ? "bash" : "tsx"
-        const html = await codeToHtml(code, {
-          lang,
-          themes: { light: "github-light", dark: "github-dark" },
-          defaultColor: false,
-        })
-        return [name, { code, html, lang }]
+        return [name, { code, html: await highlight(code, lang), lang }]
       }))
       return `export default ${JSON.stringify(Object.fromEntries(entries))}`
     },
