@@ -31,6 +31,7 @@ export type PleatViewColumn<T> = PleatColumn & {
 
 export type PleatTableViewProps<T> = Omit<React.ComponentProps<"div">, "children"> & {
   data: readonly T[]
+  measureData?: readonly T[]
   columns: readonly PleatViewColumn<T>[]
   getRowId: (row: T) => string
   onLayoutChange?: (layout: PleatLayout) => void
@@ -129,6 +130,7 @@ function controlInTargetRow(event: React.KeyboardEvent<HTMLElement>) {
 export function PleatTableView<T>({
   ref,
   data,
+  measureData = data,
   columns,
   getRowId,
   selection,
@@ -144,7 +146,7 @@ export function PleatTableView<T>({
     if (typeof ref === "function") return ref(node)
     if (ref) ref.current = node
   }, [ref])
-  const layout = usePleatLayout({ container, measureElement, columns, data })
+  const layout = usePleatLayout({ container, measureElement, columns, data: measureData })
   const measuredColumns = React.useMemo(
     () => columns.filter((column) => column.width === undefined),
     [columns]
@@ -178,7 +180,7 @@ export function PleatTableView<T>({
       {/* After the view, so a fixed id rendered in a cell resolves to the visible copy. */}
       <MemoMeasure
         tableRef={setMeasureElement}
-        data={data}
+        data={measureData}
         columns={measuredColumns}
         getRowId={getRowId}
       />

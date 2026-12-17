@@ -71,7 +71,7 @@ Always spread `pleatTableFeatures` into the features. Add other TanStack feature
 - Set `meta.width` (pixels) on fixed-width columns to skip measurement.
 - Pleat renders one header row. Don't rely on header groups.
 - Don't add horizontal scrolling or `overflow-x-auto` wrappers around a Pleat table. Folding replaces it.
-- Paginate large datasets. Pleat renders auto-sized cells twice for measuring.
+- Pleat measures auto-sized columns across every row, including other pages, so sorting and paging never shift columns. For large datasets, set `meta.width` to avoid rendering all rows off-screen.
 
 ## Verify
 

@@ -46,6 +46,7 @@ Columns pinned to the start stay beside the title.
 ## Widths
 
 - Pleat measures each column's header and cells in an invisible copy of the table.
+- `PleatTable` measures every row, not just the current page. Sorting, filtering and paging don't change widths.
 - Set a fixed `width` in pixels to skip measuring a column.
 - The title keeps up to `minWidth` pixels (180 by default) before other columns fold.
 - When widening, Pleat waits for 20 extra pixels before restoring a column. A scrollbar appearing can't make the layout flicker.

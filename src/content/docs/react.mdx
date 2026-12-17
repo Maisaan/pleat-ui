@@ -33,7 +33,7 @@ export function IssueTable({ issues }: { issues: Issue[] }) {
 
 Each column needs a unique `id` and a [role](/docs/concepts/#column-roles). Exactly one column is the `title`.
 
-You handle filtering, sorting and pagination. Pass the rows to show, in order.
+You handle filtering, sorting and pagination. Pass the rows to show, in order, as `data`. If `data` is one page or a filtered subset, pass every row as `measureData` so columns keep their widths when the shown rows change.
 
 ## Performance
 
@@ -41,6 +41,7 @@ You handle filtering, sorting and pagination. Pass the rows to show, in order.
 - When a row changes, replace that object in a new array. Pleat skips unchanged rows.
 - Set `width` on a column to skip measuring it.
 - Keep data fetching out of cells. Pleat also renders them in an invisible copy for measuring.
+- Every row in `measureData` is rendered in that copy. For large datasets, set `width` on columns to skip it.
 
 ## usePleatLayout
 
@@ -70,6 +71,7 @@ The hook observes resizes and cleans up. You handle row expansion and keyboard i
 | Prop | Type | Description |
 | --- | --- | --- |
 | `data` | `readonly T[]` | Rows to show, in order. |
+| `measureData` | `readonly T[]` | Rows that set column widths. Default `data`. |
 | `columns` | `readonly PleatViewColumn<T>[]` | Column definitions. |
 | `getRowId` | `(row: T) => string` | A stable, unique ID per row. |
 | `selection` | `{ count, isSelected, clear, actions? }` | Selected count, a row predicate, a clear callback and optional bulk action buttons. |
