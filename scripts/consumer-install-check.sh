@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs the pleat registry items into a fresh shadcn TanStack Start app and builds it.
 # Usage: scripts/consumer-install-check.sh <empty-work-dir> [table-item-url] [radix|base]
-# radix copies the site demo (it uses the Radix Checkbox); base checks the items alone on shadcn's default Base UI style.
+# Both type-check the site demo. radix also renders it; base renders a minimal table on shadcn's default Base UI style.
 set -euo pipefail
 
 work_dir=$1
@@ -17,19 +17,19 @@ cd start-app
 CI=1 pnpm dlx shadcn@latest add "$item_url" -y </dev/null
 CI=1 pnpm dlx shadcn@latest add "${item_url%table.json}table-pagination.json" -y </dev/null
 
-if [ "$component_base" = radix ]; then
-  CI=1 pnpm dlx shadcn@latest add checkbox -y </dev/null
-  mkdir -p src/components/demo
-  rewrite_imports() {
-    sed -e 's#@/registry/new-york/ui/#@/components/ui/#' \
-        -e 's#@/registry/new-york/blocks/pleat-table/components/pleat-table#@/components/pleat-table#' \
-        -e 's#@/registry/new-york/blocks/pleat-table-pagination/components/pleat-table-pagination#@/components/pleat-table-pagination#' \
-        -e 's#@/registry/new-york/blocks/pleat-table-demo/#@/components/demo/#' "$1"
-  }
-  for file in columns.tsx pleat-table-demo.tsx selection-cells.tsx sample-issues.ts; do
-    rewrite_imports "$demo_dir/$file" > "src/components/demo/$file"
-  done
+CI=1 pnpm dlx shadcn@latest add checkbox -y </dev/null
+mkdir -p src/components/demo
+rewrite_imports() {
+  sed -e 's#@/registry/new-york/ui/#@/components/ui/#' \
+      -e 's#@/registry/new-york/blocks/pleat-table/components/pleat-table#@/components/pleat-table#' \
+      -e 's#@/registry/new-york/blocks/pleat-table-pagination/components/pleat-table-pagination#@/components/pleat-table-pagination#' \
+      -e 's#@/registry/new-york/blocks/pleat-table-demo/#@/components/demo/#' "$1"
+}
+for file in columns.tsx pleat-table-demo.tsx selection-cells.tsx sample-issues.ts; do
+  rewrite_imports "$demo_dir/$file" > "src/components/demo/$file"
+done
 
+if [ "$component_base" = radix ]; then
   cat > src/routes/index.tsx <<'PAGE'
 import { createFileRoute } from "@tanstack/react-router"
 import { PleatTableDemo } from "@/components/demo/pleat-table-demo"

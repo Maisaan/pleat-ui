@@ -4,8 +4,8 @@ import { memo } from "react"
 
 import { Checkbox } from "@/registry/new-york/ui/checkbox"
 
-const INDETERMINATE_CHECKBOX_CLASS =
-  "data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary dark:data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground [&[data-state=indeterminate]_svg]:hidden data-[state=indeterminate]:after:mx-auto data-[state=indeterminate]:after:block data-[state=indeterminate]:after:h-0.5 data-[state=indeterminate]:after:w-2 data-[state=indeterminate]:after:rounded-full data-[state=indeterminate]:after:bg-current data-[state=indeterminate]:after:content-['']"
+const MIXED_CHECKBOX_CLASS =
+  "aria-[checked=mixed]:border-primary aria-[checked=mixed]:bg-primary dark:aria-[checked=mixed]:bg-primary aria-[checked=mixed]:text-primary-foreground aria-[checked=mixed]:before:m-auto aria-[checked=mixed]:before:block aria-[checked=mixed]:before:h-0.5 aria-[checked=mixed]:before:w-2 aria-[checked=mixed]:before:rounded-full aria-[checked=mixed]:before:bg-current aria-[checked=mixed]:before:content-['']"
 
 type PageSelection = {
   getIsAllPageRowsSelected: () => boolean
@@ -20,11 +20,14 @@ type RowSelection = {
 
 export function SelectPageCheckbox({ table }: { table: PageSelection }) {
   const isAllSelected = table.getIsAllPageRowsSelected()
+  const isPartlySelected = !isAllSelected && table.getIsSomePageRowsSelected()
   return (
     <Checkbox
       aria-label="Select all on this page"
-      className={INDETERMINATE_CHECKBOX_CLASS}
-      checked={isAllSelected || (table.getIsSomePageRowsSelected() && "indeterminate")}
+      // Radix and Base UI take different props for the mixed state, but both pass aria-checked through.
+      aria-checked={isPartlySelected ? "mixed" : isAllSelected}
+      className={MIXED_CHECKBOX_CLASS}
+      checked={isAllSelected}
       onCheckedChange={(checked) => table.toggleAllPageRowsSelected(checked === true)}
     />
   )
