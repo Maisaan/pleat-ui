@@ -75,3 +75,7 @@ pnpm test:browser
 ```
 
 The browser tests read the production build from disk. For a subpath deployment, set the same `PAGES_BASE_PATH` for the build and browser tests. To verify an actual shadcn install, serve the built site locally and run `scripts/consumer-install-check.sh <empty-directory> <local-table.json-url> radix` or use `base` in a separate empty directory. This downloads a fresh app and its dependencies.
+
+## License
+
+[MIT](LICENSE)
